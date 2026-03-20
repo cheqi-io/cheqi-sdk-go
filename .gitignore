@@ -1,0 +1,31 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Go
+vendor/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.prof
+
+# OpenAPI Generator
+.openapi-generator/FILES
+
+# Secrets
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
