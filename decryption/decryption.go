@@ -1,0 +1,183 @@
+package decryption
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"log"
+
+	"github.com/cheqi/cheqi-sdk-go/models"
+	"github.com/cheqi/cheqi-sdk-go/utils"
+)
+
+const (
+	gcmIVLength = 12
+	gcmTagSize  = 16
+)
+
+// Service provides hybrid decryption for receipts and credit notes.
+type Service struct{}
+
+// NewService creates a new decryption service.
+func NewService() *Service {
+	log.Printf("[INFO] DecryptionService initialized with AES-256-GCM and RSA-OAEP")
+	return &Service{}
+}
+
+// DecryptedReceipt contains the decrypted receipt content.
+type DecryptedReceipt struct {
+	ReceiptContent   string
+	CustomerDetails  string
+	ReceiptEnvelope  *models.ReceiptEnvelope
+}
+
+// DecryptedCreditNote contains the decrypted credit note content.
+type DecryptedCreditNote struct {
+	Content string
+}
+
+// DecryptReceipt decrypts a hybrid-encrypted receipt using the client's private key.
+func (s *Service) DecryptReceipt(encryptedReceipt *models.EncryptedReceipt, privateKeyBase64 string) (*DecryptedReceipt, error) {
+	log.Printf("[INFO] Starting receipt decryption recipientId=%s", encryptedReceipt.RecipientID)
+
+	// Step 1: Decrypt the receipt AES key using RSA private key
+	receiptAESKey, err := rsaDecryptKey(encryptedReceipt.EncryptedSymmetricKey, privateKeyBase64)
+	if err != nil {
+		return nil, &models.DecryptionError{Message: "failed to decrypt receipt AES key", Cause: err}
+	}
+
+	// Step 2: Decrypt the receipt content
+	receiptContent, err := aesDecrypt(encryptedReceipt.EncryptedReceipt, receiptAESKey)
+	if err != nil {
+		return nil, &models.DecryptionError{Message: "failed to decrypt receipt content", Cause: err}
+	}
+
+	// Step 3: Decrypt customer details if present
+	var customerDetails string
+	if encryptedReceipt.EncryptedCustomerDetails != "" && encryptedReceipt.EncryptedCustomerAesKey != "" {
+		customerAESKey, err := rsaDecryptKey(encryptedReceipt.EncryptedCustomerAesKey, privateKeyBase64)
+		if err != nil {
+			return nil, &models.DecryptionError{Message: "failed to decrypt customer AES key", Cause: err}
+		}
+		customerDetails, err = aesDecrypt(encryptedReceipt.EncryptedCustomerDetails, customerAESKey)
+		if err != nil {
+			return nil, &models.DecryptionError{Message: "failed to decrypt customer details", Cause: err}
+		}
+	}
+
+	// Parse receipt envelope
+	var envelope models.ReceiptEnvelope
+	if err := json.Unmarshal([]byte(receiptContent), &envelope); err != nil {
+		log.Printf("[DEBUG] Receipt content is not a standard envelope format error=%v", err)
+	}
+
+	log.Printf("[INFO] Receipt decrypted successfully recipientId=%s", encryptedReceipt.RecipientID)
+
+	return &DecryptedReceipt{
+		ReceiptContent:  receiptContent,
+		CustomerDetails: customerDetails,
+		ReceiptEnvelope: &envelope,
+	}, nil
+}
+
+// DecryptCreditNote decrypts a hybrid-encrypted credit note using the issuer's private key.
+func (s *Service) DecryptCreditNote(encrypted *models.EncryptedCreditNoteInitiationRequest, privateKeyBase64 string) (*DecryptedCreditNote, error) {
+	log.Printf("[INFO] Starting credit note decryption cheqiReceiptId=%s", encrypted.CheqiReceiptID)
+
+	// Step 1: Decrypt the AES key
+	aesKey, err := rsaDecryptKey(encrypted.EncryptedSymmetricKey, privateKeyBase64)
+	if err != nil {
+		return nil, &models.DecryptionError{Message: "failed to decrypt AES key", Cause: err}
+	}
+
+	// Step 2: Decrypt the credit note content
+	content, err := aesDecrypt(encrypted.EncryptedCreditNoteInitiationRequest, aesKey)
+	if err != nil {
+		return nil, &models.DecryptionError{Message: "failed to decrypt credit note content", Cause: err}
+	}
+
+	log.Printf("[INFO] Credit note decrypted successfully cheqiReceiptId=%s", encrypted.CheqiReceiptID)
+
+	return &DecryptedCreditNote{Content: content}, nil
+}
+
+// aesDecrypt decrypts AES-GCM encrypted data. Input is base64(IV + ciphertext + tag).
+func aesDecrypt(encryptedBase64 string, aesKey []byte) (string, error) {
+	combined, err := base64.StdEncoding.DecodeString(encryptedBase64)
+	if err != nil {
+		return "", fmt.Errorf("failed to decode base64: %w", err)
+	}
+
+	if len(combined) < gcmIVLength+gcmTagSize {
+		return "", fmt.Errorf("encrypted data too short")
+	}
+
+	// Extract IV, ciphertext, tag
+	iv := combined[:gcmIVLength]
+	ciphertext := combined[gcmIVLength : len(combined)-gcmTagSize]
+	tag := combined[len(combined)-gcmTagSize:]
+
+	// Reconstruct ciphertext+tag for Go's GCM (expects tag appended)
+	ciphertextWithTag := make([]byte, len(ciphertext)+len(tag))
+	copy(ciphertextWithTag, ciphertext)
+	copy(ciphertextWithTag[len(ciphertext):], tag)
+
+	block, err := aes.NewCipher(aesKey)
+	if err != nil {
+		return "", fmt.Errorf("failed to create AES cipher: %w", err)
+	}
+
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", fmt.Errorf("failed to create GCM: %w", err)
+	}
+
+	plaintext, err := gcm.Open(nil, iv, ciphertextWithTag, nil)
+	if err != nil {
+		return "", fmt.Errorf("AES-GCM decryption failed: %w", err)
+	}
+
+	return string(plaintext), nil
+}
+
+// rsaDecryptKey decrypts an RSA-OAEP encrypted AES key.
+func rsaDecryptKey(encryptedKeyBase64, privateKeyBase64 string) ([]byte, error) {
+	encryptedKey, err := base64.StdEncoding.DecodeString(encryptedKeyBase64)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode encrypted key: %w", err)
+	}
+
+	keyBytes, err := utils.DecodeKey(privateKeyBase64)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode private key: %w", err)
+	}
+
+	privKey, err := x509.ParsePKCS8PrivateKey(keyBytes)
+	if err != nil {
+		// Try PKCS1 format
+		privKey2, err2 := x509.ParsePKCS1PrivateKey(keyBytes)
+		if err2 != nil {
+			return nil, fmt.Errorf("failed to parse private key (tried PKCS8 and PKCS1): %w", err)
+		}
+		privKey = privKey2
+	}
+
+	rsaKey, ok := privKey.(*rsa.PrivateKey)
+	if !ok {
+		return nil, fmt.Errorf("private key is not RSA")
+	}
+
+	// RSA-OAEP with SHA-256
+	decrypted, err := rsa.DecryptOAEP(sha256.New(), rand.Reader, rsaKey, encryptedKey, nil)
+	if err != nil {
+		return nil, fmt.Errorf("RSA-OAEP decryption failed: %w", err)
+	}
+
+	return decrypted, nil
+}
