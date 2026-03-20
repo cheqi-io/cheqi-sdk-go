@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"log"
 
-	"github.com/cheqi/cheqi-sdk-go/utils"
+	"github.com/cheqi-io/cheqi-sdk-go/utils"
 )
 
 // Service provides receipt integrity verification through canonicalization and hashing.

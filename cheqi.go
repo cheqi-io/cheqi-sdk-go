@@ -21,15 +21,15 @@
 package cheqi
 
 import (
-	"github.com/cheqi/cheqi-sdk-go/config"
-	"github.com/cheqi/cheqi-sdk-go/company"
-	"github.com/cheqi/cheqi-sdk-go/creditnote"
-	"github.com/cheqi/cheqi-sdk-go/decryption"
-	"github.com/cheqi/cheqi-sdk-go/encryption"
-	"github.com/cheqi/cheqi-sdk-go/httpclient"
-	"github.com/cheqi/cheqi-sdk-go/matching"
-	"github.com/cheqi/cheqi-sdk-go/receipt"
-	"github.com/cheqi/cheqi-sdk-go/verification"
+	"github.com/cheqi-io/cheqi-sdk-go/config"
+	"github.com/cheqi-io/cheqi-sdk-go/company"
+	"github.com/cheqi-io/cheqi-sdk-go/creditnote"
+	"github.com/cheqi-io/cheqi-sdk-go/decryption"
+	"github.com/cheqi-io/cheqi-sdk-go/encryption"
+	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/matching"
+	"github.com/cheqi-io/cheqi-sdk-go/receipt"
+	"github.com/cheqi-io/cheqi-sdk-go/verification"
 )
 
 // Re-export environment constants for convenience.

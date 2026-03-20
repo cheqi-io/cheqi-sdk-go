@@ -6,8 +6,8 @@ import (
 	"log"
 	"strings"
 
-	"github.com/cheqi/cheqi-sdk-go/httpclient"
-	"github.com/cheqi/cheqi-sdk-go/models"
+	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/models"
 )
 
 // Service handles customer matching using payment details.

@@ -1,3 +1,3 @@
-module github.com/cheqi/cheqi-sdk-go
+module github.com/cheqi-io/cheqi-sdk-go
 
-go 1.17
+go 1.21

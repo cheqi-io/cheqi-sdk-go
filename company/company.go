@@ -4,8 +4,8 @@ import (
 	"context"
 	"log"
 
-	"github.com/cheqi/cheqi-sdk-go/httpclient"
-	"github.com/cheqi/cheqi-sdk-go/models"
+	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/models"
 )
 
 // CompanyService handles company provisioning.

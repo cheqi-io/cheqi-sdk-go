@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cheqi/cheqi-sdk-go/config"
-	"github.com/cheqi/cheqi-sdk-go/models"
+	"github.com/cheqi-io/cheqi-sdk-go/config"
+	"github.com/cheqi-io/cheqi-sdk-go/models"
 )
 
 const userAgent = "CheqiSDK-Go/1.0"

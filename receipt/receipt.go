@@ -7,11 +7,11 @@ import (
 	"log"
 	"strings"
 
-	"github.com/cheqi/cheqi-sdk-go/encryption"
-	"github.com/cheqi/cheqi-sdk-go/httpclient"
-	"github.com/cheqi/cheqi-sdk-go/matching"
-	"github.com/cheqi/cheqi-sdk-go/models"
-	"github.com/cheqi/cheqi-sdk-go/utils"
+	"github.com/cheqi-io/cheqi-sdk-go/encryption"
+	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/matching"
+	"github.com/cheqi-io/cheqi-sdk-go/models"
+	"github.com/cheqi-io/cheqi-sdk-go/utils"
 )
 
 // Result represents the outcome of receipt processing.

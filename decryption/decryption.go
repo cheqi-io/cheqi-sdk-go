@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/cheqi/cheqi-sdk-go/models"
-	"github.com/cheqi/cheqi-sdk-go/utils"
+	"github.com/cheqi-io/cheqi-sdk-go/models"
+	"github.com/cheqi-io/cheqi-sdk-go/utils"
 )
 
 const (
