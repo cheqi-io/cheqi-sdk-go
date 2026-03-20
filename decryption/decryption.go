@@ -88,21 +88,19 @@ func (s *Service) DecryptReceipt(encryptedReceipt *models.EncryptedReceipt, priv
 
 // DecryptCreditNote decrypts a hybrid-encrypted credit note using the issuer's private key.
 func (s *Service) DecryptCreditNote(encrypted *models.EncryptedCreditNoteInitiationRequest, privateKeyBase64 string) (*DecryptedCreditNote, error) {
-	log.Printf("[INFO] Starting credit note decryption cheqiReceiptId=%s", encrypted.CheqiReceiptID)
+	log.Printf("[INFO] Starting credit note decryption cheqiReceiptId=%s", models.Deref(encrypted.CheqiReceiptId))
 
-	// Step 1: Decrypt the AES key
-	aesKey, err := rsaDecryptKey(encrypted.EncryptedSymmetricKey, privateKeyBase64)
+	aesKey, err := rsaDecryptKey(models.Deref(encrypted.EncryptedSymmetricKey), privateKeyBase64)
 	if err != nil {
 		return nil, &models.DecryptionError{Message: "failed to decrypt AES key", Cause: err}
 	}
 
-	// Step 2: Decrypt the credit note content
-	content, err := aesDecrypt(encrypted.EncryptedCreditNoteInitiationRequest, aesKey)
+	content, err := aesDecrypt(models.Deref(encrypted.EncryptedCreditNoteInitiationRequest), aesKey)
 	if err != nil {
 		return nil, &models.DecryptionError{Message: "failed to decrypt credit note content", Cause: err}
 	}
 
-	log.Printf("[INFO] Credit note decrypted successfully cheqiReceiptId=%s", encrypted.CheqiReceiptID)
+	log.Printf("[INFO] Credit note decrypted successfully cheqiReceiptId=%s", models.Deref(encrypted.CheqiReceiptId))
 
 	return &DecryptedCreditNote{Content: content}, nil
 }

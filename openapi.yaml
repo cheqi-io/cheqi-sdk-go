@@ -267,6 +267,38 @@ paths:
       - cheqi_oauth:
         - write_receipts
       x-accessible-for: "Company, Client Application"
+  /credit-note/initiate:
+    post:
+      tags:
+      - Credit Note Management
+      summary: Initiate credit note request
+      description: |-
+        Initiates a credit note (refund) request from a customer's device. The request is encrypted and queued for processing.
+
+        **Accessible for:** User
+      operationId: createCreditNote
+      parameters:
+      - name: X-Device-ID
+        in: header
+        description: Device ID of the requesting device
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EncryptedCreditNoteInitiationRequest"
+        required: true
+      responses:
+        "403":
+          description: Not authorized to initiate credit notes
+        "200":
+          description: Credit note initiation request accepted
+        "400":
+          description: Invalid request data
+      x-accessible-for: User
   /credit-note/encrypted:
     post:
       tags:
@@ -324,14 +356,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "200":
-          description: Secret rotated successfully
+        "403":
+          description: Not authorized to rotate webhook secret for this client application
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/WebhookSecretRotationResponse"
-        "403":
-          description: Not authorized to rotate webhook secret for this client application
+        "200":
+          description: Secret rotated successfully
           content:
             '*/*':
               schema:
@@ -362,14 +394,14 @@ paths:
           type: string
           format: uuid
       responses:
-        "404":
-          description: Client application not found or public key not configured
+        "200":
+          description: Public key retrieved successfully
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicKeyResponse"
-        "200":
-          description: Public key retrieved successfully
+        "404":
+          description: Client application not found or public key not configured
           content:
             application/json:
               schema:
@@ -1061,6 +1093,486 @@ components:
           description: The label of the tax
           example: VAT 21%
       description: The list of taxes applied to the receipt
+    AddressDto:
+      type: object
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zipCode:
+          type: string
+        country:
+          type: string
+      description: The addressDto of the receiving party
+    CheqiReceipt:
+      type: object
+      properties:
+        totalAmount:
+          type: number
+          description: The total amount of the receipt
+          example: 10.0
+        documentNumber:
+          type: string
+          description: "The document number of the receipt, given by the seller, for\
+            \ example invoice number."
+          example: INV-12356
+        identifiers:
+          type: array
+          description: "The identifiers for the purchase, given by the seller, for\
+            \ example order reference, transaction number"
+          example: "ORD-12356, TRN-12356"
+          items:
+            $ref: "#/components/schemas/Identifier"
+        issueDate:
+          type: string
+          description: The issue date of the receipt
+          format: date-time
+          example: 2024-01-01T00:00:00Z
+        currency:
+          type: string
+          description: The currency of the receipt
+          example: EUR
+        receiptSubtotal:
+          type: number
+          description: The subtotal of the receipt
+          example: 10.0
+        totalBeforeTax:
+          type: number
+          description: The total before tax of the receipt
+          example: 10.0
+        totalTaxAmount:
+          type: number
+          description: The total tax amount of the receipt
+          example: 10.0
+        products:
+          type: array
+          description: The list of products included in the receipt. Must contain
+            at least one product.
+          items:
+            $ref: "#/components/schemas/Product"
+        discounts:
+          type: array
+          description: "The list of discounts applied to the receipt on total receipt\
+            \ level. Example: discount on total receipt level, 20% discount on complete\
+            \ order, etc."
+          items:
+            $ref: "#/components/schemas/Discount"
+        charges:
+          type: array
+          description: "The list of charges applied to the receipt on total receipt\
+            \ level. Example: service fee, shipping fee, etc."
+          items:
+            $ref: "#/components/schemas/Charge"
+        taxes:
+          type: array
+          description: The list of taxes applied to the receipt
+          items:
+            $ref: "#/components/schemas/Tax"
+        period:
+          $ref: "#/components/schemas/Period"
+        note:
+          type: string
+          description: The note of the receipt.
+          example: "Thank you for your purchase, have a nice day!"
+        sellingParty:
+          $ref: "#/components/schemas/SellingParty"
+        receivingParty:
+          $ref: "#/components/schemas/ReceivingParty"
+        barcodes:
+          type: array
+          description: Optional list of barcodes or QR codes embedded in the receipt
+          items:
+            $ref: "#/components/schemas/Barcode"
+        verificationNonce:
+          type: string
+          description: The verification nonce of the receipt
+      description: "Cheqi JSON receipt template object. This contains a complete CheqiReceipt\
+        \ structure with products, taxes, parties, and all receipt details."
+    CompanyIdentifierDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of this company identifier entry
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        identifierType:
+          type: string
+          description: The broad category of this identifier
+          example: VAT
+          enum:
+          - COMPANY_REGISTRATION
+          - VAT
+          - TAX
+          - EIN
+          - DUNS
+          - OTHER
+          - COMPANY_REGISTRATION
+          - VAT
+          - TAX
+          - EIN
+          - DUNS
+          - OTHER
+        registrationScheme:
+          type: string
+          description: The local registration scheme or registry name. Use a known
+            value or a custom string for unsupported registries.
+          example: KVK
+          enum:
+          - KVK
+          - HRB
+          - HRA
+          - SIREN
+          - SIRET
+          - KBO
+          - COMPANIES_HOUSE
+          - CNPJ
+          - ABN
+          - CIK
+          - OTHER
+        value:
+          type: string
+          description: The actual identifier value
+          example: "12345678"
+        countryCode:
+          type: string
+          description: ISO 3166-1 alpha-2 country code
+          example: NL
+        isVerified:
+          type: boolean
+          description: Whether this identifier has been verified by Cheqi
+          example: false
+        verifiedAt:
+          type: string
+          description: Timestamp when this identifier was verified
+          format: date-time
+          example: 2024-01-15T10:30:00Z
+    ReceiptTemplateResponse:
+      type: object
+      properties:
+        ubl:
+          type: string
+          description: "UBL 2.4 XML receipt template as a serialized XML string following\
+            \ the PurchaseReceipt schema. See [UBL XML Receipt Format](https://docs.cheqi.io/receipts/ubl-format)\
+            \ for the full structure and field reference."
+          example: <?xml version="1.0" encoding="UTF-8"?><PurchaseReceipt xmlns="urn:oasis:names:specification:ubl:schema:xsd:PurchaseReceipt-2">...</PurchaseReceipt>
+        cheqi:
+          $ref: "#/components/schemas/CheqiReceipt"
+        vatMetadata:
+          $ref: "#/components/schemas/VatMetadata"
+    ReceivingParty:
+      type: object
+      properties:
+        companyLegalName:
+          type: string
+          description: The legal name of the receiving company (B2B only). Use this
+            for business recipients.
+          example: Acme Corporation B.V.
+        taxNumber:
+          type: string
+          description: The tax number of the receiving party (B2B only)
+          example: "987654321"
+        companyIdentifiers:
+          type: array
+          description: The company identifiers of the receiving party (B2B only)
+          example: 987654321
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        consumerName:
+          type: string
+          description: The full name of the consumer (B2C only). Use this for individual
+            recipients.
+          example: John Doe
+        email:
+          type: string
+          description: The email addressDto of the receiving party
+          example: john.doe@example.com
+        phone:
+          type: string
+          description: The phone number of the receiving party
+          example: "+31612345678"
+        address:
+          $ref: "#/components/schemas/AddressDto"
+        companyRegistration:
+          type: array
+          writeOnly: true
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+      description: The receiving party of the receipt (the buyer/customer).
+    SellingParty:
+      type: object
+      properties:
+        companyName:
+          type: string
+          description: The name of the company
+          example: Cheqi
+        companyLegalName:
+          type: string
+          description: The legal name of the company
+          example: Cheqi B.V.
+        taxNumber:
+          type: string
+          description: The tax number of the selling party
+          example: "123456789"
+        identifiers:
+          type: array
+          description: All company identifiers of the selling party
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        address:
+          $ref: "#/components/schemas/AddressDto"
+      description: The selling party of the receipt.
+    VatMetadata:
+      type: object
+      properties:
+        supplierCountry:
+          type: string
+        buyerCountry:
+          type: string
+        crossBorder:
+          type: boolean
+        recipientEntityType:
+          type: string
+          enum:
+          - BUSINESS
+          - CONSUMER
+        vatOnReceipt:
+          type: boolean
+        vatRegime:
+          type: string
+          enum:
+          - DOMESTIC
+          - DOMESTIC_NO_VAT
+          - REVERSE_CHARGE_EU
+          - REVERSE_CHARGE_NON_EU
+          - INTRA_EU_VAT_CHARGED
+          - EXPORT
+          - FOREIGN_VAT
+          - TAX_EXEMPT
+        taxesApplied:
+          type: boolean
+      description: "VAT metadata for cross-border tax handling. Contains supplier/buyer\
+        \ countries, VAT regime classification, and whether VAT was charged on the\
+        \ receipt."
+    EncryptedReceiptRequestDto:
+      type: object
+      properties:
+        recipientId:
+          type: string
+        receiptId:
+          type: string
+        receiverType:
+          type: string
+          enum:
+          - DEVICE
+          - CLIENT_APPLICATION
+          - COMPANY
+        receiptFormats:
+          type: array
+          items:
+            type: string
+            enum:
+            - CHEQI
+            - UBL_XML
+        encryptedReceipt:
+          type: string
+        encryptedSymmetricKey:
+          type: string
+        finalHash:
+          type: string
+        publicKey:
+          type: string
+        supplierPartyId:
+          type: string
+          format: uuid
+        notificationDisplayCode:
+          $ref: "#/components/schemas/NotificationDisplayCode"
+      description: The encrypted receipts
+    EncryptedReceiptsRequest:
+      required:
+      - encryptedReceipts
+      - matchId
+      - templateHash
+      type: object
+      properties:
+        encryptedReceipts:
+          uniqueItems: true
+          type: array
+          description: The encrypted receipts
+          items:
+            $ref: "#/components/schemas/EncryptedReceiptRequestDto"
+        matchId:
+          type: string
+          description: The match ID that was return during the recipient matching
+            process
+        templateHash:
+          type: string
+          description: The template hash that was return during the recipient matching
+            process
+      description: Encrypted receipt request with device-specific encryption
+    NotificationDisplayCode:
+      required:
+      - data
+      - type
+      type: object
+      properties:
+        type:
+          type: string
+          description: The type of barcode or scannable code
+          enum:
+          - QR_CODE
+          - EAN_13
+          - EAN_8
+          - CODE_128
+          - UPC_A
+          - DATA_MATRIX
+        data:
+          type: string
+    ReceiptCreatedResponse:
+      type: object
+      properties:
+        cheqiReceiptId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        templateHash:
+          type: string
+    EmailReceiptRequest:
+      required:
+      - cheqiReceipt
+      - customerEmail
+      type: object
+      properties:
+        customerEmail:
+          type: string
+        cheqiReceipt:
+          $ref: "#/components/schemas/CheqiReceipt"
+      description: Email receipt request with customer email and receipt details
+    CreditNoteTemplateGenerationRequest:
+      required:
+      - creditNoteTemplateRequest
+      - formats
+      type: object
+      properties:
+        creditNoteTemplateRequest:
+          $ref: "#/components/schemas/CreditNoteTemplateRequest"
+        formats:
+          type: array
+          description: List of formats for the receipt template
+          items:
+            type: string
+            description: List of formats for the receipt template
+            enum:
+            - CHEQI
+            - UBL_XML
+      description: Credit note template request with refund details
+    CreditNoteTemplateRequest:
+      required:
+      - creditNoteSubtotal
+      - currency
+      - documentNumber
+      - issueDate
+      - originatorDocumentReference
+      - products
+      - taxes
+      - totalAmount
+      - totalBeforeTax
+      - totalTaxAmount
+      type: object
+      properties:
+        childCompanyId:
+          type: string
+          description: "The UUID of the child company (franchisee location or branch\
+            \ store) issuing this credit note. Required for franchise organizations\
+            \ managing multiple locations. If not provided, the receipt will be issued\
+            \ under the parent company."
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        documentNumber:
+          type: string
+          description: "This document number is a unique identifier provided by the\
+            \ seller, you use this number to uniquely identify this value in your\
+            \ system."
+          example: CREDIT-NOTE-123456
+        originatorDocumentReference:
+          type: string
+          description: This is the document number of the original purchase receipt
+            this credit note refers to.
+          example: RECEIPT-123456
+        identifiers:
+          type: array
+          description: "A list of identifiers for the credit note. For example order\
+            \ number, purchase order number, etc."
+          example: "ORDER-123456, PURCHASE-ORDER-123456s"
+          items:
+            $ref: "#/components/schemas/Identifier"
+        issueDate:
+          type: string
+          description: The date when the credit note was issued.
+          format: date-time
+          example: 2022-01-01T00:00:00Z
+        currency:
+          type: string
+          description: The currency in which the credit note is issued.
+          example: "EUR, USD, GBP"
+        creditNoteSubtotal:
+          type: number
+          description: "The subtotal of the credit note, calculated as the sum of\
+            \ all line items before any overall credit note-level adjustments or taxes.\
+            \ This amount represents the total value of goods or services listed on\
+            \ the credit note."
+          example: 100.0
+        totalBeforeTax:
+          type: number
+          description: "The total amount of the credit note excluding taxes, but including\
+            \ any overall discounts or charges. This amount may differ from the creditNoteSubtotal\
+            \ if there are invoice-level adjustments."
+          example: 100.0
+        totalTaxAmount:
+          type: number
+          description: The total tax amount for the credit note. This should equal
+            the sum of all tax amounts in the taxes list.
+          example: 100.0
+        totalAmount:
+          type: number
+          description: The total amount charged to the customer. Should equal totalBeforeTax
+            + totalTaxAmount.
+          example: 100.0
+        products:
+          type: array
+          description: The list of products included in the credit note. Must contain
+            at least one product.
+          items:
+            $ref: "#/components/schemas/Product"
+        discounts:
+          type: array
+          description: "Overall discounts applied at the credit note level (not product-specific).\
+            \ Examples: \"Loyalty discount\", \"Coupon code\", \"Volume discount\""
+          items:
+            $ref: "#/components/schemas/Discount"
+        period:
+          $ref: "#/components/schemas/Period"
+        charges:
+          type: array
+          description: "Overall charges applied at the credit note level (not product-specific).\
+            \ Examples: \"Delivery fee\", \"Administration free\", \"Services charge\""
+          items:
+            $ref: "#/components/schemas/Charge"
+        taxes:
+          type: array
+          description: "Tax breakdown for the credit note. Each Tax entry represents\
+            \ a tax category applied to the credit note (e.g., VAT 21%, VAT 9%). The\
+            \ total tax amount is the sum of all tax amounts in this list."
+          items:
+            $ref: "#/components/schemas/Tax"
+        note:
+          type: string
+          description: A note that the seller wants to include on the credit note
+      description: Receipt template request with transaction details
     Address:
       type: object
       properties:
@@ -1192,20 +1704,6 @@ components:
           $ref: "#/components/schemas/Country"
         locationCoordinate:
           $ref: "#/components/schemas/LocationCoordinate"
-    AddressDto:
-      type: object
-      properties:
-        street:
-          type: string
-        city:
-          type: string
-        state:
-          type: string
-        zipCode:
-          type: string
-        country:
-          type: string
-      description: The addressDto of the receiving party
     AddressLine:
       type: object
       properties:
@@ -1389,90 +1887,6 @@ components:
             namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
           items:
             $ref: "#/components/schemas/Signature"
-    CheqiReceipt:
-      type: object
-      properties:
-        totalAmount:
-          type: number
-          description: The total amount of the receipt
-          example: 10.0
-        documentNumber:
-          type: string
-          description: "The document number of the receipt, given by the seller, for\
-            \ example invoice number."
-          example: INV-12356
-        identifiers:
-          type: array
-          description: "The identifiers for the purchase, given by the seller, for\
-            \ example order reference, transaction number"
-          example: "ORD-12356, TRN-12356"
-          items:
-            $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          description: The issue date of the receipt
-          format: date-time
-          example: 2024-01-01T00:00:00Z
-        currency:
-          type: string
-          description: The currency of the receipt
-          example: EUR
-        receiptSubtotal:
-          type: number
-          description: The subtotal of the receipt
-          example: 10.0
-        totalBeforeTax:
-          type: number
-          description: The total before tax of the receipt
-          example: 10.0
-        totalTaxAmount:
-          type: number
-          description: The total tax amount of the receipt
-          example: 10.0
-        products:
-          type: array
-          description: The list of products included in the receipt. Must contain
-            at least one product.
-          items:
-            $ref: "#/components/schemas/Product"
-        discounts:
-          type: array
-          description: "The list of discounts applied to the receipt on total receipt\
-            \ level. Example: discount on total receipt level, 20% discount on complete\
-            \ order, etc."
-          items:
-            $ref: "#/components/schemas/Discount"
-        charges:
-          type: array
-          description: "The list of charges applied to the receipt on total receipt\
-            \ level. Example: service fee, shipping fee, etc."
-          items:
-            $ref: "#/components/schemas/Charge"
-        taxes:
-          type: array
-          description: The list of taxes applied to the receipt
-          items:
-            $ref: "#/components/schemas/Tax"
-        period:
-          $ref: "#/components/schemas/Period"
-        note:
-          type: string
-          description: The note of the receipt.
-          example: "Thank you for your purchase, have a nice day!"
-        sellingParty:
-          $ref: "#/components/schemas/SellingParty"
-        receivingParty:
-          $ref: "#/components/schemas/ReceivingParty"
-        barcodes:
-          type: array
-          description: Optional list of barcodes or QR codes embedded in the receipt
-          items:
-            $ref: "#/components/schemas/Barcode"
-        verificationNonce:
-          type: string
-          description: The verification nonce of the receipt
-      description: "Cheqi JSON receipt template object. This contains a complete CheqiReceipt\
-        \ structure with products, taxes, parties, and all receipt details."
     Clause:
       type: object
       properties:
@@ -1558,65 +1972,6 @@ components:
           xml:
             name: Value
             namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-    CompanyIdentifierDTO:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier of this company identifier entry
-          format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        identifierType:
-          type: string
-          description: The broad category of this identifier
-          example: VAT
-          enum:
-          - COMPANY_REGISTRATION
-          - VAT
-          - TAX
-          - EIN
-          - DUNS
-          - OTHER
-          - COMPANY_REGISTRATION
-          - VAT
-          - TAX
-          - EIN
-          - DUNS
-          - OTHER
-        registrationScheme:
-          type: string
-          description: The local registration scheme or registry name. Use a known
-            value or a custom string for unsupported registries.
-          example: KVK
-          enum:
-          - KVK
-          - HRB
-          - HRA
-          - SIREN
-          - SIRET
-          - KBO
-          - COMPANIES_HOUSE
-          - CNPJ
-          - ABN
-          - CIK
-          - OTHER
-        value:
-          type: string
-          description: The actual identifier value
-          example: "12345678"
-        countryCode:
-          type: string
-          description: ISO 3166-1 alpha-2 country code
-          example: NL
-        isVerified:
-          type: boolean
-          description: Whether this identifier has been verified by Cheqi
-          example: false
-        verifiedAt:
-          type: string
-          description: Timestamp when this identifier was verified
-          format: date-time
-          example: 2024-01-15T10:30:00Z
     Contact:
       type: object
       properties:
@@ -1682,6 +2037,95 @@ components:
       properties:
         accountID:
           $ref: "#/components/schemas/Identifier"
+    CreditNote:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/Identifier"
+        issueDate:
+          type: string
+          xml:
+            name: IssueDate
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        issueTime:
+          type: string
+          xml:
+            name: IssueTime
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        documentCurrencyCode:
+          type: string
+          xml:
+            name: DocumentCurrencyCode
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        note:
+          type: string
+          xml:
+            name: Note
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        creditNoteTypeCode:
+          $ref: "#/components/schemas/Code"
+        accountingSupplierParty:
+          $ref: "#/components/schemas/Party"
+        accountingCustomerParty:
+          $ref: "#/components/schemas/Party"
+        legalMonetaryTotal:
+          $ref: "#/components/schemas/MonetaryTotal"
+        originatorDocumentReference:
+          type: array
+          xml:
+            name: OriginatorDocumentReference
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
+          items:
+            $ref: "#/components/schemas/DocumentReference"
+        creditNoteLine:
+          type: array
+          xml:
+            name: CreditNoteLine
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+          items:
+            $ref: "#/components/schemas/CreditNoteLine"
+        taxTotal:
+          type: array
+          xml:
+            name: TaxTotal
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
+          items:
+            $ref: "#/components/schemas/TaxTotal"
+        verificationNonce:
+          type: string
+          xml:
+            name: VerificationNonce
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+      xml:
+        name: CreditNote
+        namespace: urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2
+    CreditNoteLine:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/Identifier"
+        creditedQuantity:
+          $ref: "#/components/schemas/Quantity"
+        lineExtensionAmount:
+          $ref: "#/components/schemas/Amount"
+        invoicePeriod:
+          $ref: "#/components/schemas/Period"
+        item:
+          $ref: "#/components/schemas/Item"
+        price:
+          $ref: "#/components/schemas/Price"
+        note:
+          type: string
+          xml:
+            name: Note
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
+        taxTotal:
+          type: array
+          xml:
+            name: TaxTotal
+            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
+          items:
+            $ref: "#/components/schemas/TaxTotal"
     Dimension:
       type: object
       properties:
@@ -2650,142 +3094,6 @@ components:
           $ref: "#/components/schemas/Identifier"
         issuerParty:
           $ref: "#/components/schemas/Party"
-    PurchaseReceipt:
-      type: object
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          xml:
-            name: IssueDate
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        issueTime:
-          type: string
-          xml:
-            name: IssueTime
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        purchaseDate:
-          type: string
-          xml:
-            name: PurchaseDate
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        purchaseTime:
-          type: string
-          xml:
-            name: PurchaseTime
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        note:
-          type: string
-          xml:
-            name: Note
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        documentCurrencyCode:
-          type: string
-          xml:
-            name: DocumentCurrencyCode
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        accountingSupplierParty:
-          $ref: "#/components/schemas/Party"
-        accountingCustomerParty:
-          $ref: "#/components/schemas/Party"
-        paymentMeans:
-          type: array
-          xml:
-            name: PaymentMeans
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/PaymentMeans"
-        taxTotals:
-          type: array
-          xml:
-            name: TaxTotal
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/TaxTotal"
-        legalMonetaryTotal:
-          $ref: "#/components/schemas/MonetaryTotal"
-        purchaseReceiptLines:
-          type: array
-          xml:
-            name: PurchaseReceiptLine
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/PurchaseReceiptLine"
-        verificationNonce:
-          type: string
-          xml:
-            name: VerificationNonce
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-      description: "UBL 2.1 XML receipt template as string. This contains a complete\
-        \ PurchaseReceipt structure in XML format. Parse this XML to access the full\
-        \ UBL-compliant receipt with all nested objects (Party, PaymentMeans, TaxTotal,\
-        \ etc.)."
-      example: <?xml version="1.0" encoding="UTF-8"?><PurchaseReceipt xmlns="urn:oasis:names:specification:ubl:schema:xsd:PurchaseReceipt-2">...</PurchaseReceipt>
-      xml:
-        name: PurchaseReceipt
-        namespace: urn:oasis:names:specification:ubl:schema:xsd:PurchaseReceipt-2
-    PurchaseReceiptLine:
-      required:
-      - id
-      - item
-      type: object
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifier"
-        uuid:
-          type: string
-          format: uuid
-          xml:
-            name: UUID
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        note:
-          type: array
-          xml:
-            name: Note
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-          items:
-            type: string
-            xml:
-              name: Note
-        quantity:
-          $ref: "#/components/schemas/Quantity"
-        lineExtensionAmount:
-          $ref: "#/components/schemas/Amount"
-        taxInclusiveLineExtensionAmount:
-          $ref: "#/components/schemas/Amount"
-        purchaseLinePeriod:
-          $ref: "#/components/schemas/Period"
-        purchaseReference:
-          $ref: "#/components/schemas/PurchaseReference"
-        allowanceCharges:
-          type: array
-          xml:
-            name: AllowanceCharge
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/AllowanceCharge"
-        taxTotals:
-          type: array
-          xml:
-            name: TaxTotal
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/TaxTotal"
-        item:
-          $ref: "#/components/schemas/Item"
-        price:
-          $ref: "#/components/schemas/Price"
-    PurchaseReference:
-      type: object
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifier"
-        description:
-          type: string
-          xml:
-            name: Description
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
     Quantity:
       type: object
       properties:
@@ -2807,54 +3115,6 @@ components:
           type: string
           xml:
             attribute: true
-    ReceiptTemplateResponse:
-      type: object
-      properties:
-        ubl:
-          $ref: "#/components/schemas/PurchaseReceipt"
-        cheqi:
-          $ref: "#/components/schemas/CheqiReceipt"
-        vatMetadata:
-          $ref: "#/components/schemas/VatMetadata"
-    ReceivingParty:
-      type: object
-      properties:
-        companyLegalName:
-          type: string
-          description: The legal name of the receiving company (B2B only). Use this
-            for business recipients.
-          example: Acme Corporation B.V.
-        taxNumber:
-          type: string
-          description: The tax number of the receiving party (B2B only)
-          example: "987654321"
-        companyIdentifiers:
-          type: array
-          description: The company identifiers of the receiving party (B2B only)
-          example: 987654321
-          items:
-            $ref: "#/components/schemas/CompanyIdentifierDTO"
-        consumerName:
-          type: string
-          description: The full name of the consumer (B2C only). Use this for individual
-            recipients.
-          example: John Doe
-        email:
-          type: string
-          description: The email addressDto of the receiving party
-          example: john.doe@example.com
-        phone:
-          type: string
-          description: The phone number of the receiving party
-          example: "+31612345678"
-        address:
-          $ref: "#/components/schemas/AddressDto"
-        companyRegistration:
-          type: array
-          writeOnly: true
-          items:
-            $ref: "#/components/schemas/CompanyIdentifierDTO"
-      description: The receiving party of the receipt (the buyer/customer).
     ResultOfVerification:
       type: object
       properties:
@@ -2892,29 +3152,6 @@ components:
             namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
         signatoryParty:
           $ref: "#/components/schemas/Party"
-    SellingParty:
-      type: object
-      properties:
-        companyName:
-          type: string
-          description: The name of the company
-          example: Cheqi
-        companyLegalName:
-          type: string
-          description: The legal name of the company
-          example: Cheqi B.V.
-        taxNumber:
-          type: string
-          description: The tax number of the selling party
-          example: "123456789"
-        identifiers:
-          type: array
-          description: All company identifiers of the selling party
-          items:
-            $ref: "#/components/schemas/CompanyIdentifierDTO"
-        address:
-          $ref: "#/components/schemas/AddressDto"
-      description: The selling party of the receipt.
     Signature:
       type: object
       properties:
@@ -3127,343 +3364,6 @@ components:
             namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
           items:
             $ref: "#/components/schemas/DocumentReference"
-    VatMetadata:
-      type: object
-      properties:
-        supplierCountry:
-          type: string
-        buyerCountry:
-          type: string
-        crossBorder:
-          type: boolean
-        recipientEntityType:
-          type: string
-          enum:
-          - BUSINESS
-          - CONSUMER
-        vatOnReceipt:
-          type: boolean
-        vatRegime:
-          type: string
-          enum:
-          - DOMESTIC
-          - DOMESTIC_NO_VAT
-          - REVERSE_CHARGE_EU
-          - REVERSE_CHARGE_NON_EU
-          - INTRA_EU_VAT_CHARGED
-          - EXPORT
-          - FOREIGN_VAT
-          - TAX_EXEMPT
-        taxesApplied:
-          type: boolean
-      description: "VAT metadata for cross-border tax handling. Contains supplier/buyer\
-        \ countries, VAT regime classification, and whether VAT was charged on the\
-        \ receipt."
-    EncryptedReceiptRequestDto:
-      type: object
-      properties:
-        recipientId:
-          type: string
-        receiptId:
-          type: string
-        receiverType:
-          type: string
-          enum:
-          - DEVICE
-          - CLIENT_APPLICATION
-          - COMPANY
-        receiptFormats:
-          type: array
-          items:
-            type: string
-            enum:
-            - CHEQI
-            - UBL_XML
-        encryptedReceipt:
-          type: string
-        encryptedSymmetricKey:
-          type: string
-        finalHash:
-          type: string
-        publicKey:
-          type: string
-        supplierPartyId:
-          type: string
-          format: uuid
-        notificationDisplayCode:
-          $ref: "#/components/schemas/NotificationDisplayCode"
-      description: The encrypted receipts
-    EncryptedReceiptsRequest:
-      required:
-      - encryptedReceipts
-      - matchId
-      - templateHash
-      type: object
-      properties:
-        encryptedReceipts:
-          uniqueItems: true
-          type: array
-          description: The encrypted receipts
-          items:
-            $ref: "#/components/schemas/EncryptedReceiptRequestDto"
-        matchId:
-          type: string
-          description: The match ID that was return during the recipient matching
-            process
-        templateHash:
-          type: string
-          description: The template hash that was return during the recipient matching
-            process
-      description: Encrypted receipt request with device-specific encryption
-    NotificationDisplayCode:
-      required:
-      - data
-      - type
-      type: object
-      properties:
-        type:
-          type: string
-          description: The type of barcode or scannable code
-          enum:
-          - QR_CODE
-          - EAN_13
-          - EAN_8
-          - CODE_128
-          - UPC_A
-          - DATA_MATRIX
-        data:
-          type: string
-    ReceiptCreatedResponse:
-      type: object
-      properties:
-        cheqiReceiptId:
-          type: string
-        createdAt:
-          type: string
-          format: date-time
-        templateHash:
-          type: string
-    EmailReceiptRequest:
-      required:
-      - cheqiReceipt
-      - customerEmail
-      type: object
-      properties:
-        customerEmail:
-          type: string
-        cheqiReceipt:
-          $ref: "#/components/schemas/CheqiReceipt"
-      description: Email receipt request with customer email and receipt details
-    CreditNoteTemplateGenerationRequest:
-      required:
-      - creditNoteTemplateRequest
-      - formats
-      type: object
-      properties:
-        creditNoteTemplateRequest:
-          $ref: "#/components/schemas/CreditNoteTemplateRequest"
-        formats:
-          type: array
-          description: List of formats for the receipt template
-          items:
-            type: string
-            description: List of formats for the receipt template
-            enum:
-            - CHEQI
-            - UBL_XML
-      description: Credit note template request with refund details
-    CreditNoteTemplateRequest:
-      required:
-      - creditNoteSubtotal
-      - currency
-      - documentNumber
-      - issueDate
-      - originatorDocumentReference
-      - products
-      - taxes
-      - totalAmount
-      - totalBeforeTax
-      - totalTaxAmount
-      type: object
-      properties:
-        childCompanyId:
-          type: string
-          description: "The UUID of the child company (franchisee location or branch\
-            \ store) issuing this credit note. Required for franchise organizations\
-            \ managing multiple locations. If not provided, the receipt will be issued\
-            \ under the parent company."
-          format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        documentNumber:
-          type: string
-          description: "This document number is a unique identifier provided by the\
-            \ seller, you use this number to uniquely identify this value in your\
-            \ system."
-          example: CREDIT-NOTE-123456
-        originatorDocumentReference:
-          type: string
-          description: This is the document number of the original purchase receipt
-            this credit note refers to.
-          example: RECEIPT-123456
-        identifiers:
-          type: array
-          description: "A list of identifiers for the credit note. For example order\
-            \ number, purchase order number, etc."
-          example: "ORDER-123456, PURCHASE-ORDER-123456s"
-          items:
-            $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          description: The date when the credit note was issued.
-          format: date-time
-          example: 2022-01-01T00:00:00Z
-        currency:
-          type: string
-          description: The currency in which the credit note is issued.
-          example: "EUR, USD, GBP"
-        creditNoteSubtotal:
-          type: number
-          description: "The subtotal of the credit note, calculated as the sum of\
-            \ all line items before any overall credit note-level adjustments or taxes.\
-            \ This amount represents the total value of goods or services listed on\
-            \ the credit note."
-          example: 100.0
-        totalBeforeTax:
-          type: number
-          description: "The total amount of the credit note excluding taxes, but including\
-            \ any overall discounts or charges. This amount may differ from the creditNoteSubtotal\
-            \ if there are invoice-level adjustments."
-          example: 100.0
-        totalTaxAmount:
-          type: number
-          description: The total tax amount for the credit note. This should equal
-            the sum of all tax amounts in the taxes list.
-          example: 100.0
-        totalAmount:
-          type: number
-          description: The total amount charged to the customer. Should equal totalBeforeTax
-            + totalTaxAmount.
-          example: 100.0
-        products:
-          type: array
-          description: The list of products included in the credit note. Must contain
-            at least one product.
-          items:
-            $ref: "#/components/schemas/Product"
-        discounts:
-          type: array
-          description: "Overall discounts applied at the credit note level (not product-specific).\
-            \ Examples: \"Loyalty discount\", \"Coupon code\", \"Volume discount\""
-          items:
-            $ref: "#/components/schemas/Discount"
-        period:
-          $ref: "#/components/schemas/Period"
-        charges:
-          type: array
-          description: "Overall charges applied at the credit note level (not product-specific).\
-            \ Examples: \"Delivery fee\", \"Administration free\", \"Services charge\""
-          items:
-            $ref: "#/components/schemas/Charge"
-        taxes:
-          type: array
-          description: "Tax breakdown for the credit note. Each Tax entry represents\
-            \ a tax category applied to the credit note (e.g., VAT 21%, VAT 9%). The\
-            \ total tax amount is the sum of all tax amounts in this list."
-          items:
-            $ref: "#/components/schemas/Tax"
-        note:
-          type: string
-          description: A note that the seller wants to include on the credit note
-      description: Receipt template request with transaction details
-    CreditNote:
-      type: object
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          xml:
-            name: IssueDate
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        issueTime:
-          type: string
-          xml:
-            name: IssueTime
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        documentCurrencyCode:
-          type: string
-          xml:
-            name: DocumentCurrencyCode
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        note:
-          type: string
-          xml:
-            name: Note
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        creditNoteTypeCode:
-          $ref: "#/components/schemas/Code"
-        accountingSupplierParty:
-          $ref: "#/components/schemas/Party"
-        accountingCustomerParty:
-          $ref: "#/components/schemas/Party"
-        legalMonetaryTotal:
-          $ref: "#/components/schemas/MonetaryTotal"
-        originatorDocumentReference:
-          type: array
-          xml:
-            name: OriginatorDocumentReference
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/DocumentReference"
-        creditNoteLine:
-          type: array
-          xml:
-            name: CreditNoteLine
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-          items:
-            $ref: "#/components/schemas/CreditNoteLine"
-        taxTotal:
-          type: array
-          xml:
-            name: TaxTotal
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/TaxTotal"
-        verificationNonce:
-          type: string
-          xml:
-            name: VerificationNonce
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-      xml:
-        name: CreditNote
-        namespace: urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2
-    CreditNoteLine:
-      type: object
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifier"
-        creditedQuantity:
-          $ref: "#/components/schemas/Quantity"
-        lineExtensionAmount:
-          $ref: "#/components/schemas/Amount"
-        invoicePeriod:
-          $ref: "#/components/schemas/Period"
-        item:
-          $ref: "#/components/schemas/Item"
-        price:
-          $ref: "#/components/schemas/Price"
-        note:
-          type: string
-          xml:
-            name: Note
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2
-        taxTotal:
-          type: array
-          xml:
-            name: TaxTotal
-            namespace: urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2
-          items:
-            $ref: "#/components/schemas/TaxTotal"
     CheqiCreditNote:
       type: object
       properties:
@@ -3557,9 +3457,29 @@ components:
       type: object
       properties:
         ubl:
-          $ref: "#/components/schemas/CreditNote"
+          type: string
+          description: "UBL XML credit note template as a serialized XML string following\
+            \ the CreditNote schema. See [UBL XML Credit Note Format](https://docs.cheqi.io/creditNote/ubl-format)\
+            \ for the full structure and field reference."
         cheqi:
           $ref: "#/components/schemas/CheqiCreditNote"
+    EncryptedCreditNoteInitiationRequest:
+      type: object
+      properties:
+        cheqiReceiptId:
+          type: string
+          description: The Cheqi receipt ID for the original receipt
+        publicKey:
+          type: string
+          description: The public key of the requesting device
+        encryptedCreditNoteInitiationRequest:
+          type: string
+          description: The encrypted credit note initiation request payload
+        encryptedSymmetricKey:
+          type: string
+          description: The AES symmetric key encrypted with the recipient's RSA public
+            key
+      description: Encrypted credit note initiation request
     EncryptedCreditNoteRequestDto:
       required:
       - encryptedCreditNote

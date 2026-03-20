@@ -21,17 +21,12 @@ const userAgent = "CheqiSDK-Go/1.0"
 
 // Endpoint paths for the Cheqi API.
 const (
-	TemplateEndpoint             = "/receipt/template"
-	CustomerMatchEndpoint        = "/recipient/resolve"
-	EncryptedReceiptEndpoint     = "/receipt/encrypted"
-	EncryptedCreditNoteEndpoint  = "/credit-note/encrypted"
-	CreditNoteTemplateEndpoint   = "/credit-note/template"
-	EmailReceiptEndpoint         = "/receipt/email"
-	CompanyProvisionEndpoint     = "/company/provision"
-	CompanyStoresEndpoint        = "/company/%s/stores"
-	CompanyStoreEndpoint         = "/company/%s/stores/%s"
-	CompanyStoreActivateEndpoint = "/company/%s/stores/%s/activate"
-	CompanyStoreDeactivateEndpoint = "/company/%s/stores/%s/deactivate"
+	TemplateEndpoint            = "/receipt/template"
+	CustomerMatchEndpoint       = "/recipient/resolve"
+	EncryptedReceiptEndpoint    = "/receipt/encrypted"
+	EncryptedCreditNoteEndpoint = "/credit-note/encrypted"
+	CreditNoteTemplateEndpoint  = "/credit-note/template"
+	EmailReceiptEndpoint        = "/receipt/email"
 )
 
 // Client handles HTTP communication with the Cheqi API.
@@ -43,9 +38,9 @@ type Client struct {
 // NewClient creates a new API client.
 func NewClient(cfg *config.Config) *Client {
 	transport := &http.Transport{
-		MaxIdleConns:        10,
-		IdleConnTimeout:     5 * time.Minute,
-		DisableCompression:  false,
+		MaxIdleConns:       10,
+		IdleConnTimeout:    5 * time.Minute,
+		DisableCompression: false,
 	}
 
 	httpClient := &http.Client{
@@ -118,7 +113,7 @@ func (c *Client) MatchCustomer(ctx context.Context, request *models.Identificati
 	if err := c.postJSON(ctx, CustomerMatchEndpoint, request, &result, accessToken); err != nil {
 		return nil, err
 	}
-	log.Printf("[INFO] Customer match successful customerFound=%v", result.CustomerFound)
+	log.Printf("[INFO] Customer match successful customerFound=%v", models.Deref(result.CustomerFound))
 	return &result, nil
 }
 
@@ -132,7 +127,7 @@ func (c *Client) MatchCustomerWithAPIKey(ctx context.Context, request *models.Id
 	if err := c.postJSONWithAPIKey(ctx, CustomerMatchEndpoint, request, &result); err != nil {
 		return nil, err
 	}
-	log.Printf("[INFO] Customer match successful customerFound=%v", result.CustomerFound)
+	log.Printf("[INFO] Customer match successful customerFound=%v", models.Deref(result.CustomerFound))
 	return &result, nil
 }
 
@@ -146,7 +141,7 @@ func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encr
 	}
 
 	request := &models.EncryptedReceiptsRequest{
-		MatchID:           matchID,
+		MatchId:           matchID,
 		EncryptedReceipts: encryptedReceipts,
 		TemplateHash:      templateHash,
 	}
@@ -165,7 +160,7 @@ func (c *Client) SendEncryptedReceiptsWithAPIKey(ctx context.Context, matchID st
 	}
 
 	request := &models.EncryptedReceiptsRequest{
-		MatchID:           matchID,
+		MatchId:           matchID,
 		EncryptedReceipts: encryptedReceipts,
 		TemplateHash:      templateHash,
 	}
@@ -178,7 +173,7 @@ func (c *Client) SendEncryptedReceiptsWithAPIKey(ctx context.Context, matchID st
 }
 
 // SendEncryptedCreditNotes sends encrypted credit notes with an access token.
-func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNote, templateHash, accessToken string) (*models.CreditNoteCreatedResponse, error) {
+func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNoteRequestDto, templateHash, accessToken string) (*models.CreditNoteCreatedResponse, error) {
 	if accessToken == "" {
 		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
@@ -187,8 +182,8 @@ func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCh
 	}
 
 	request := &models.EncryptedCreditNotesRequest{
-		MatchID:              matchID,
-		ParentCheqiReceiptID: parentCheqiReceiptID,
+		MatchId:              matchID,
+		ParentCheqiReceiptId: parentCheqiReceiptID,
 		EncryptedCreditNotes: encryptedCreditNotes,
 		TemplateHash:         templateHash,
 	}
@@ -201,14 +196,14 @@ func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCh
 }
 
 // SendEncryptedCreditNotesWithAPIKey sends encrypted credit notes using the API key.
-func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNote, templateHash string) (*models.CreditNoteCreatedResponse, error) {
+func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNoteRequestDto, templateHash string) (*models.CreditNoteCreatedResponse, error) {
 	if len(encryptedCreditNotes) == 0 {
 		return nil, models.NewAPIError("Encrypted credit notes cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
 	}
 
 	request := &models.EncryptedCreditNotesRequest{
-		MatchID:              matchID,
-		ParentCheqiReceiptID: parentCheqiReceiptID,
+		MatchId:              matchID,
+		ParentCheqiReceiptId: parentCheqiReceiptID,
 		EncryptedCreditNotes: encryptedCreditNotes,
 		TemplateHash:         templateHash,
 	}
@@ -221,7 +216,7 @@ func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID
 }
 
 // SendReceiptViaEmail sends a receipt via email using the API key.
-func (c *Client) SendReceiptViaEmail(ctx context.Context, customerEmail string, cheqiReceipt *models.CheqiReceipt) error {
+func (c *Client) SendReceiptViaEmail(ctx context.Context, customerEmail string, cheqiReceipt models.CheqiReceipt) error {
 	request := &models.EmailReceiptRequest{
 		CustomerEmail: customerEmail,
 		CheqiReceipt:  cheqiReceipt,
@@ -230,82 +225,12 @@ func (c *Client) SendReceiptViaEmail(ctx context.Context, customerEmail string, 
 }
 
 // SendReceiptViaEmailWithToken sends a receipt via email using an access token.
-func (c *Client) SendReceiptViaEmailWithToken(ctx context.Context, customerEmail string, cheqiReceipt *models.CheqiReceipt, accessToken string) error {
+func (c *Client) SendReceiptViaEmailWithToken(ctx context.Context, customerEmail string, cheqiReceipt models.CheqiReceipt, accessToken string) error {
 	request := &models.EmailReceiptRequest{
 		CustomerEmail: customerEmail,
 		CheqiReceipt:  cheqiReceipt,
 	}
 	return c.postJSON(ctx, EmailReceiptEndpoint, request, nil, accessToken)
-}
-
-// ProvisionCompany provisions a new company.
-func (c *Client) ProvisionCompany(ctx context.Context, request *models.ProvisionCompanyRequest) (*models.ProvisionCompanyResponse, error) {
-	var result models.ProvisionCompanyResponse
-	if err := c.postJSONWithAPIKey(ctx, CompanyProvisionEndpoint, request, &result); err != nil {
-		return nil, err
-	}
-	return &result, nil
-}
-
-// CreateStore creates a new store for a company.
-func (c *Client) CreateStore(ctx context.Context, companyID string, request *models.CreateStoreRequest, accessToken string) (*models.Store, error) {
-	path := fmt.Sprintf(CompanyStoresEndpoint, companyID)
-	var result models.Store
-	if err := c.postJSON(ctx, path, request, &result, accessToken); err != nil {
-		return nil, err
-	}
-	return &result, nil
-}
-
-// GetStores retrieves stores for a company.
-func (c *Client) GetStores(ctx context.Context, companyID string, activeOnly bool, accessToken string) ([]models.Store, error) {
-	path := fmt.Sprintf(CompanyStoresEndpoint, companyID)
-	if activeOnly {
-		path += "?active=true"
-	}
-	var result []models.Store
-	if err := c.getJSON(ctx, path, &result, accessToken); err != nil {
-		return nil, err
-	}
-	return result, nil
-}
-
-// GetStore retrieves a single store.
-func (c *Client) GetStore(ctx context.Context, companyID, storeID, accessToken string) (*models.Store, error) {
-	path := fmt.Sprintf(CompanyStoreEndpoint, companyID, storeID)
-	var result models.Store
-	if err := c.getJSON(ctx, path, &result, accessToken); err != nil {
-		return nil, err
-	}
-	return &result, nil
-}
-
-// UpdateStore updates a store.
-func (c *Client) UpdateStore(ctx context.Context, companyID, storeID string, request *models.CreateStoreRequest, accessToken string) (*models.Store, error) {
-	path := fmt.Sprintf(CompanyStoreEndpoint, companyID, storeID)
-	var result models.Store
-	if err := c.putJSON(ctx, path, request, &result, accessToken); err != nil {
-		return nil, err
-	}
-	return &result, nil
-}
-
-// DeleteStore deletes a store.
-func (c *Client) DeleteStore(ctx context.Context, companyID, storeID, accessToken string) error {
-	path := fmt.Sprintf(CompanyStoreEndpoint, companyID, storeID)
-	return c.doRequest(ctx, http.MethodDelete, path, nil, nil, accessToken)
-}
-
-// ActivateStore activates a store.
-func (c *Client) ActivateStore(ctx context.Context, companyID, storeID, accessToken string) error {
-	path := fmt.Sprintf(CompanyStoreActivateEndpoint, companyID, storeID)
-	return c.doRequest(ctx, http.MethodPatch, path, nil, nil, accessToken)
-}
-
-// DeactivateStore deactivates a store.
-func (c *Client) DeactivateStore(ctx context.Context, companyID, storeID, accessToken string) error {
-	path := fmt.Sprintf(CompanyStoreDeactivateEndpoint, companyID, storeID)
-	return c.doRequest(ctx, http.MethodPatch, path, nil, nil, accessToken)
 }
 
 // postJSON sends a POST request with JSON body and deserializes the response.
@@ -359,7 +284,6 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 			case <-time.After(backoff):
 			}
 
-			// Re-create body reader for retry
 			if body != nil {
 				jsonBytes, _ := json.Marshal(body)
 				bodyReader = bytes.NewReader(jsonBytes)
@@ -391,7 +315,6 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 			continue
 		}
 
-		// Success
 		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 			if result != nil && len(respBody) > 0 {
 				if err := json.Unmarshal(respBody, result); err != nil {
@@ -401,7 +324,6 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 			return nil
 		}
 
-		// Non-retryable error
 		if resp.StatusCode < 500 && resp.StatusCode != 429 {
 			errMsg := string(respBody)
 			return models.NewAPIError(
@@ -412,7 +334,6 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 			)
 		}
 
-		// Retryable error
 		lastErr = models.NewAPIError(
 			fmt.Sprintf("API error (%d): %s", resp.StatusCode, string(respBody)),
 			resp.StatusCode,

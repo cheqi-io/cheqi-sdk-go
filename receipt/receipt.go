@@ -16,8 +16,8 @@ import (
 
 // Result represents the outcome of receipt processing.
 type Result struct {
-	Success        bool                          `json:"success"`
-	DeliveryStatus models.DeliveryStatus         `json:"deliveryStatus"`
+	Success        bool                           `json:"success"`
+	DeliveryStatus models.DeliveryStatus          `json:"deliveryStatus"`
 	Response       *models.ReceiptCreatedResponse `json:"response,omitempty"`
 	CanonicalJSON  string                         `json:"canonicalJson,omitempty"`
 	Email          string                         `json:"email,omitempty"`
@@ -41,12 +41,7 @@ func NewService(apiClient *httpclient.Client, encSvc *encryption.Service, matchS
 	}
 }
 
-// ProcessCompleteReceipt handles the complete receipt workflow with an access token:
-// 1. Match customer using payment details
-// 2. If not found and no email, return early
-// 3. Generate receipt template
-// 4. If found: encrypt and send to backend
-// 5. If not found but email: send via email
+// ProcessCompleteReceipt handles the complete receipt workflow with an access token.
 func (s *Service) ProcessCompleteReceipt(ctx context.Context, details *models.IdentificationDetails, request *models.ReceiptTemplateRequest, accessToken string) (*Result, error) {
 	return s.ProcessCompleteReceiptWithNotification(ctx, details, request, accessToken, nil)
 }
@@ -76,7 +71,7 @@ func (s *Service) ProcessCompleteReceiptWithAPIKeyAndNotification(ctx context.Co
 }
 
 // GenerateReceiptTemplate generates a receipt template with an access token.
-func (s *Service) GenerateReceiptTemplate(ctx context.Context, request *models.ReceiptTemplateRequest, formats []models.ReceiptFormat, accessToken string) (*models.ReceiptTemplateResponse, error) {
+func (s *Service) GenerateReceiptTemplate(ctx context.Context, request *models.ReceiptTemplateRequest, formats []models.ReceiptTemplateGenerationRequestFormats, buyerCountryCode string, recipientEntityType models.ReceiptTemplateGenerationRequestRecipientEntityType, taxesApplied bool, accessToken string) (*models.ReceiptTemplateResponse, error) {
 	if request == nil {
 		return nil, models.NewSDKError("Receipt template request cannot be null", models.ErrorCodeValidation, 400, nil)
 	}
@@ -85,28 +80,28 @@ func (s *Service) GenerateReceiptTemplate(ctx context.Context, request *models.R
 	}
 
 	genRequest := &models.ReceiptTemplateGenerationRequest{
-		ReceiptTemplateRequest: request,
-		ReceiptFormats:         formats,
-		BuyerCountryCode:       request.BuyerCountryCode,
-		RecipientEntityType:    request.RecipientEntityType,
-		TaxesApplied:           request.TaxesApplied,
+		ReceiptTemplateRequest: *request,
+		Formats:                formats,
+		BuyerCountryCode:       buyerCountryCode,
+		RecipientEntityType:    recipientEntityType,
+		TaxesApplied:           taxesApplied,
 	}
 
 	return s.apiClient.GenerateReceiptTemplate(ctx, genRequest, accessToken)
 }
 
 // GenerateReceiptTemplateWithAPIKey generates a receipt template using the API key.
-func (s *Service) GenerateReceiptTemplateWithAPIKey(ctx context.Context, request *models.ReceiptTemplateRequest, formats []models.ReceiptFormat) (*models.ReceiptTemplateResponse, error) {
+func (s *Service) GenerateReceiptTemplateWithAPIKey(ctx context.Context, request *models.ReceiptTemplateRequest, formats []models.ReceiptTemplateGenerationRequestFormats, buyerCountryCode string, recipientEntityType models.ReceiptTemplateGenerationRequestRecipientEntityType, taxesApplied bool) (*models.ReceiptTemplateResponse, error) {
 	if request == nil {
 		return nil, models.NewSDKError("Receipt template request cannot be null", models.ErrorCodeValidation, 400, nil)
 	}
 
 	genRequest := &models.ReceiptTemplateGenerationRequest{
-		ReceiptTemplateRequest: request,
-		ReceiptFormats:         formats,
-		BuyerCountryCode:       request.BuyerCountryCode,
-		RecipientEntityType:    request.RecipientEntityType,
-		TaxesApplied:           request.TaxesApplied,
+		ReceiptTemplateRequest: *request,
+		Formats:                formats,
+		BuyerCountryCode:       buyerCountryCode,
+		RecipientEntityType:    recipientEntityType,
+		TaxesApplied:           taxesApplied,
 	}
 
 	return s.apiClient.GenerateReceiptTemplateWithAPIKey(ctx, genRequest)
@@ -120,7 +115,7 @@ func (s *Service) SendEncryptedReceipts(ctx context.Context, encryptedReceipts [
 	if strings.TrimSpace(accessToken) == "" {
 		return nil, models.NewSDKError("Access token cannot be null or empty", models.ErrorCodeAuthFailed, 401, nil)
 	}
-	return s.apiClient.SendEncryptedReceipts(ctx, matchResponse.MatchID, encryptedReceipts, templateHash, accessToken)
+	return s.apiClient.SendEncryptedReceipts(ctx, models.Deref(matchResponse.MatchId), encryptedReceipts, templateHash, accessToken)
 }
 
 // SendEncryptedReceiptsWithAPIKey sends encrypted receipts using the API key.
@@ -128,16 +123,13 @@ func (s *Service) SendEncryptedReceiptsWithAPIKey(ctx context.Context, encrypted
 	if err := validateSendInputs(encryptedReceipts, templateHash, matchResponse); err != nil {
 		return nil, err
 	}
-	return s.apiClient.SendEncryptedReceiptsWithAPIKey(ctx, matchResponse.MatchID, encryptedReceipts, templateHash)
+	return s.apiClient.SendEncryptedReceiptsWithAPIKey(ctx, models.Deref(matchResponse.MatchId), encryptedReceipts, templateHash)
 }
 
 // SendReceiptViaEmail sends a receipt via email using the API key.
-func (s *Service) SendReceiptViaEmail(ctx context.Context, email string, cheqiReceipt *models.CheqiReceipt) (*Result, error) {
+func (s *Service) SendReceiptViaEmail(ctx context.Context, email string, cheqiReceipt models.CheqiReceipt) (*Result, error) {
 	if err := validateEmail(email); err != nil {
 		return nil, err
-	}
-	if cheqiReceipt == nil {
-		return nil, models.NewSDKError("Purchase receipt cannot be null", models.ErrorCodeValidation, 400, nil)
 	}
 
 	if err := s.apiClient.SendReceiptViaEmail(ctx, email, cheqiReceipt); err != nil {
@@ -152,12 +144,9 @@ func (s *Service) SendReceiptViaEmail(ctx context.Context, email string, cheqiRe
 }
 
 // SendReceiptViaEmailWithToken sends a receipt via email using an access token.
-func (s *Service) SendReceiptViaEmailWithToken(ctx context.Context, email string, cheqiReceipt *models.CheqiReceipt, accessToken string) (*Result, error) {
+func (s *Service) SendReceiptViaEmailWithToken(ctx context.Context, email string, cheqiReceipt models.CheqiReceipt, accessToken string) (*Result, error) {
 	if err := validateEmail(email); err != nil {
 		return nil, err
-	}
-	if cheqiReceipt == nil {
-		return nil, models.NewSDKError("Purchase receipt cannot be null", models.ErrorCodeValidation, 400, nil)
 	}
 	if strings.TrimSpace(accessToken) == "" {
 		return nil, models.NewSDKError("Access token cannot be null or empty", models.ErrorCodeAuthFailed, 401, nil)
@@ -175,7 +164,7 @@ func (s *Service) SendReceiptViaEmailWithToken(ctx context.Context, email string
 }
 
 // CreateEncryptedReceipt creates an encrypted receipt for a single recipient.
-func (s *Service) CreateEncryptedReceipt(purchaseReceipt string, recipient *models.Recipient) (*models.EncryptedReceiptRequestDto, error) {
+func (s *Service) CreateEncryptedReceipt(purchaseReceipt string, recipient *models.RecipientDto) (*models.EncryptedReceiptRequestDto, error) {
 	if strings.TrimSpace(purchaseReceipt) == "" {
 		return nil, models.NewSDKError("Purchase receipt cannot be null or empty", models.ErrorCodeValidation, 400, nil)
 	}
@@ -205,7 +194,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		return nil, fmt.Errorf("customer matching failed: %w", err)
 	}
 
-	if !matchResponse.CustomerFound && details.RecipientEmail == "" {
+	if !models.Deref(matchResponse.CustomerFound) && details.RecipientEmail == nil {
 		log.Printf("[INFO] Customer not found and no email provided - skipping template generation")
 		return &Result{
 			Success:        false,
@@ -213,44 +202,38 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		}, nil
 	}
 
-	// Determine receipt formats from recipients
-	formatSet := make(map[models.ReceiptFormat]struct{})
-	for _, r := range matchResponse.Recipients {
-		for _, f := range r.AcceptedFormats {
-			formatSet[f] = struct{}{}
+	formatSet := make(map[models.ReceiptTemplateGenerationRequestFormats]struct{})
+	for _, r := range models.Deref(matchResponse.Recipients) {
+		for _, f := range models.Deref(r.AcceptedFormats) {
+			formatSet[models.ReceiptTemplateGenerationRequestFormats(f)] = struct{}{}
 		}
 	}
-	formats := make([]models.ReceiptFormat, 0, len(formatSet))
+	formats := make([]models.ReceiptTemplateGenerationRequestFormats, 0, len(formatSet))
 	for f := range formatSet {
 		formats = append(formats, f)
 	}
 
-	// Enrich request with VAT context from match response
-	enrichedRequest := *request
-	if enrichedRequest.BuyerCountryCode == "" {
-		enrichedRequest.BuyerCountryCode = matchResponse.BuyerCountryCode
-	}
-	if enrichedRequest.RecipientEntityType == "" {
-		enrichedRequest.RecipientEntityType = matchResponse.RecipientEntityType
-	}
+	buyerCountryCode := models.Deref(matchResponse.BuyerCountryCode)
+	recipientEntityType := models.ReceiptTemplateGenerationRequestRecipientEntityType(models.Deref(matchResponse.RecipientEntityType))
 
 	log.Printf("[DEBUG] Generating receipt template authMode=%s", authMode)
 
 	var templateResponse *models.ReceiptTemplateResponse
 	if withAccessToken {
-		templateResponse, err = s.GenerateReceiptTemplate(ctx, &enrichedRequest, formats, *accessToken)
+		templateResponse, err = s.GenerateReceiptTemplate(ctx, request, formats, buyerCountryCode, recipientEntityType, true, *accessToken)
 	} else {
-		templateResponse, err = s.GenerateReceiptTemplateWithAPIKey(ctx, &enrichedRequest, formats)
+		templateResponse, err = s.GenerateReceiptTemplateWithAPIKey(ctx, request, formats, buyerCountryCode, recipientEntityType, true)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("template generation failed: %w", err)
 	}
 
-	if matchResponse.CustomerFound {
-		log.Printf("[DEBUG] Creating encrypted receipts recipientCount=%d", len(matchResponse.Recipients))
+	if models.Deref(matchResponse.CustomerFound) {
+		recipients := models.Deref(matchResponse.Recipients)
+		log.Printf("[DEBUG] Creating encrypted receipts recipientCount=%d", len(recipients))
 
 		var encryptedReceipts []models.EncryptedReceiptRequestDto
-		for _, recipient := range matchResponse.Recipients {
+		for _, recipient := range recipients {
 			envelope := buildEnvelopeForRecipient(&recipient, templateResponse)
 			envelopeJSON, err := json.Marshal(envelope)
 			if err != nil {
@@ -259,22 +242,27 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 
 			encDTO, err := s.encryptionService.EncryptReceiptForRecipient(string(envelopeJSON), &recipient)
 			if err != nil {
-				return nil, fmt.Errorf("failed to encrypt receipt for recipient %s: %w", recipient.ID, err)
+				return nil, fmt.Errorf("failed to encrypt receipt for recipient %s: %w", models.Deref(recipient.Id), err)
 			}
 
-			// Enrich with accepted formats and notification
-			encDTO.ReceiptFormats = recipient.AcceptedFormats
 			encDTO.NotificationDisplayCode = notificationDisplayCode
+
+			// Set receiptFormats from the recipient's accepted formats
+			if recipient.AcceptedFormats != nil {
+				rf := make([]models.EncryptedReceiptRequestDtoReceiptFormats, 0, len(*recipient.AcceptedFormats))
+				for _, f := range *recipient.AcceptedFormats {
+					rf = append(rf, models.EncryptedReceiptRequestDtoReceiptFormats(f))
+				}
+				encDTO.ReceiptFormats = &rf
+			}
+
 			encryptedReceipts = append(encryptedReceipts, *encDTO)
 		}
 
-		// Calculate template hash
 		var templateContent string
 		if templateResponse.Cheqi != nil {
 			cheqiBytes, _ := json.Marshal(templateResponse.Cheqi)
 			templateContent = string(cheqiBytes)
-		} else {
-			templateContent = templateResponse.UBL
 		}
 		templateHash := utils.SHA256Hex(templateContent)
 
@@ -299,28 +287,28 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		}, nil
 	}
 
-	// Customer not found but email provided - send via email
 	log.Printf("[INFO] Customer not found, sending receipt via email")
-	emailReceipt := templateResponse.Cheqi
-
-	if withAccessToken {
-		return s.SendReceiptViaEmailWithToken(ctx, details.RecipientEmail, emailReceipt, *accessToken)
+	if templateResponse.Cheqi != nil {
+		if withAccessToken {
+			return s.SendReceiptViaEmailWithToken(ctx, models.Deref(details.RecipientEmail), *templateResponse.Cheqi, *accessToken)
+		}
+		return s.SendReceiptViaEmail(ctx, models.Deref(details.RecipientEmail), *templateResponse.Cheqi)
 	}
-	return s.SendReceiptViaEmail(ctx, details.RecipientEmail, emailReceipt)
+	return nil, fmt.Errorf("no cheqi receipt available for email delivery")
 }
 
-func buildEnvelopeForRecipient(recipient *models.Recipient, response *models.ReceiptTemplateResponse) *models.ReceiptEnvelope {
+func buildEnvelopeForRecipient(recipient *models.RecipientDto, response *models.ReceiptTemplateResponse) *models.ReceiptEnvelope {
 	envelope := &models.ReceiptEnvelope{}
 
-	for _, format := range recipient.AcceptedFormats {
+	for _, format := range models.Deref(recipient.AcceptedFormats) {
 		switch format {
-		case models.ReceiptFormatCheqi:
+		case models.RecipientDtoAcceptedFormatsCHEQI:
 			if response.Cheqi != nil {
 				envelope.CheqiReceipt = response.Cheqi
 			}
-		case models.ReceiptFormatUBLXML:
-			if response.UBL != "" {
-				envelope.UblXml = response.UBL
+		case models.RecipientDtoAcceptedFormatsUBLXML:
+			if response.Ubl != nil {
+				envelope.UblXml = *response.Ubl
 			}
 		}
 	}
@@ -352,7 +340,7 @@ func validateSendInputs(receipts []models.EncryptedReceiptRequestDto, hash strin
 	if match == nil {
 		return models.NewSDKError("Customer match response cannot be null", models.ErrorCodeValidation, 400, nil)
 	}
-	if !match.CustomerFound {
+	if !models.Deref(match.CustomerFound) {
 		return models.NewSDKError("Cannot send receipts: customer was not found", models.ErrorCodeCustomerNotFound, 400, nil)
 	}
 	return nil

@@ -40,6 +40,22 @@ jobs:
           fi
           echo "OpenAPI spec is up to date."
 
+  generate-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Generate models
+        run: make generate
+      - name: Check for uncommitted changes
+        run: |
+          if ! git diff --exit-code models/generated.go; then
+            echo "::error::Generated models are out of date. Run 'make generate' and commit."
+            exit 1
+          fi
+
   test:
     runs-on: ubuntu-latest
     strategy:

@@ -11,8 +11,6 @@ import (
 )
 
 // Service handles customer matching using payment details.
-// The backend determines the best matching strategy based on available identifiers
-// (tried in priority order): pairing code -> card details -> payment account -> email.
 type Service struct {
 	apiClient *httpclient.Client
 }
@@ -38,8 +36,8 @@ func (s *Service) MatchCustomer(ctx context.Context, details *models.Identificat
 		return nil, err
 	}
 
-	if resp.CustomerFound {
-		log.Printf("[INFO] Customer matched successfully recipientCount=%d", len(resp.Recipients))
+	if models.Deref(resp.CustomerFound) {
+		log.Printf("[INFO] Customer matched successfully recipientCount=%d", len(models.Deref(resp.Recipients)))
 	} else {
 		log.Printf("[INFO] No customer match found")
 	}
@@ -63,8 +61,8 @@ func (s *Service) MatchCustomerWithAPIKey(ctx context.Context, details *models.I
 		return nil, err
 	}
 
-	if resp.CustomerFound {
-		log.Printf("[INFO] Customer matched successfully recipientCount=%d", len(resp.Recipients))
+	if models.Deref(resp.CustomerFound) {
+		log.Printf("[INFO] Customer matched successfully recipientCount=%d", len(models.Deref(resp.Recipients)))
 	} else {
 		log.Printf("[INFO] No customer match found")
 	}
@@ -78,28 +76,28 @@ func hasValidIdentifiers(details *models.IdentificationDetails) bool {
 	}
 	return hasCardDetails(details) ||
 		hasPaymentAccountDetails(details) ||
-		isNotEmpty(details.RecipientEmail) ||
-		isNotEmpty(details.PairingCode) ||
-		isNotEmpty(details.CheqiReceiptID)
+		ptrNotEmpty(details.RecipientEmail) ||
+		ptrNotEmpty(details.PairingCode) ||
+		ptrNotEmpty(details.CheqiReceiptId)
 }
 
 func hasCardDetails(details *models.IdentificationDetails) bool {
 	if details.CardDetails == nil {
 		return false
 	}
-	return isNotEmpty(details.CardDetails.PaymentAccountNumber) ||
-		isNotEmpty(details.CardDetails.PaymentAccountReference)
+	return ptrNotEmpty(details.CardDetails.PaymentAccountNumber) ||
+		ptrNotEmpty(details.CardDetails.PaymentAccountReference)
 }
 
 func hasPaymentAccountDetails(details *models.IdentificationDetails) bool {
 	if details.PaymentAccountDetails == nil {
 		return false
 	}
-	return isNotEmpty(details.PaymentAccountDetails.Identifier)
+	return ptrNotEmpty(details.PaymentAccountDetails.Identifier)
 }
 
-func isNotEmpty(s string) bool {
-	return strings.TrimSpace(s) != ""
+func ptrNotEmpty(s *string) bool {
+	return s != nil && strings.TrimSpace(*s) != ""
 }
 
 func logAvailableIdentifiers(details *models.IdentificationDetails) {
@@ -110,13 +108,13 @@ func logAvailableIdentifiers(details *models.IdentificationDetails) {
 	if hasPaymentAccountDetails(details) {
 		identifiers = append(identifiers, "PaymentAccount")
 	}
-	if isNotEmpty(details.RecipientEmail) {
+	if ptrNotEmpty(details.RecipientEmail) {
 		identifiers = append(identifiers, "Email")
 	}
-	if isNotEmpty(details.CheqiReceiptID) {
+	if ptrNotEmpty(details.CheqiReceiptId) {
 		identifiers = append(identifiers, "CheqiReceiptId")
 	}
-	if isNotEmpty(details.PairingCode) {
+	if ptrNotEmpty(details.PairingCode) {
 		identifiers = append(identifiers, "PairingCode")
 	}
 	log.Printf("[DEBUG] Available identifiers identifiers=%v", identifiers)
