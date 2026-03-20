@@ -1,4 +1,4 @@
-SPEC_URL := http://test.api.cheqi.io/v3/api-docs.yaml
+SPEC_URL := https://test.api.cheqi.io/v3/api-docs.yaml
 
 .PHONY: fetch-spec build test vet
 
