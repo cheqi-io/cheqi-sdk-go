@@ -11,10 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Fetch latest OpenAPI spec
         env:
-          CI_SPEC_TOKEN: "${{ secrets.CI_SPEC_TOKEN }}"
-        run: curl -fsSL -H "X-CI-Token: ${CI_SPEC_TOKEN}" https://test.api.cheqi.io/v3/api-docs.yaml -o openapi-latest.yaml
+          CI_SPEC_TOKEN: ${{ secrets.CI_SPEC_TOKEN }}
+        run: |
+          curl -fsSL \
+            -H "X-CI-Token: ${CI_SPEC_TOKEN}" \
+            https://test.api.cheqi.io/v3/api-docs.yaml \
+            -o openapi-latest.yaml
+
       - name: Check for spec drift
         run: |
           if ! diff -q openapi.yaml openapi-latest.yaml > /dev/null 2>&1; then
@@ -28,15 +34,20 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        go-version: ['1.21', '1.22', '1.23']
+        go-version: ["1.21", "1.22", "1.23"]
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-go@v5
         with:
-          go-version: "${{ matrix.go-version }}"
+          go-version: ${{ matrix.go-version }}
+
       - name: Build
         run: go build ./...
+
       - name: Test
         run: go test ./... -v
+
       - name: Vet
         run: go vet ./...
