@@ -132,7 +132,7 @@ func (c *Client) MatchCustomerWithAPIKey(ctx context.Context, request *models.Id
 }
 
 // SendEncryptedReceipts sends encrypted receipts with an access token.
-func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encryptedReceipts []models.EncryptedReceiptRequestDto, templateHash, accessToken string) (*models.ReceiptCreatedResponse, error) {
+func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encryptedReceipts []models.EncryptedReceiptRequest, templateHash, accessToken string) (*models.ReceiptCreatedResponse, error) {
 	if accessToken == "" {
 		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
@@ -142,7 +142,7 @@ func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encr
 
 	request := &models.EncryptedReceiptsRequest{
 		MatchId:           matchID,
-		EncryptedReceipts: encryptedReceipts,
+		EncryptedReceiptRequests: encryptedReceipts,
 		TemplateHash:      templateHash,
 	}
 
@@ -154,14 +154,14 @@ func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encr
 }
 
 // SendEncryptedReceiptsWithAPIKey sends encrypted receipts using the API key.
-func (c *Client) SendEncryptedReceiptsWithAPIKey(ctx context.Context, matchID string, encryptedReceipts []models.EncryptedReceiptRequestDto, templateHash string) (*models.ReceiptCreatedResponse, error) {
+func (c *Client) SendEncryptedReceiptsWithAPIKey(ctx context.Context, matchID string, encryptedReceipts []models.EncryptedReceiptRequest, templateHash string) (*models.ReceiptCreatedResponse, error) {
 	if len(encryptedReceipts) == 0 {
 		return nil, models.NewAPIError("Encrypted receipts cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
 	}
 
 	request := &models.EncryptedReceiptsRequest{
 		MatchId:           matchID,
-		EncryptedReceipts: encryptedReceipts,
+		EncryptedReceiptRequests: encryptedReceipts,
 		TemplateHash:      templateHash,
 	}
 
@@ -173,7 +173,7 @@ func (c *Client) SendEncryptedReceiptsWithAPIKey(ctx context.Context, matchID st
 }
 
 // SendEncryptedCreditNotes sends encrypted credit notes with an access token.
-func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNoteRequestDto, templateHash, accessToken string) (*models.CreditNoteCreatedResponse, error) {
+func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNote, templateHash, accessToken string) (*models.CreditNoteCreatedResponse, error) {
 	if accessToken == "" {
 		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
@@ -196,7 +196,7 @@ func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCh
 }
 
 // SendEncryptedCreditNotesWithAPIKey sends encrypted credit notes using the API key.
-func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNoteRequestDto, templateHash string) (*models.CreditNoteCreatedResponse, error) {
+func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNote, templateHash string) (*models.CreditNoteCreatedResponse, error) {
 	if len(encryptedCreditNotes) == 0 {
 		return nil, models.NewAPIError("Encrypted credit notes cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
 	}

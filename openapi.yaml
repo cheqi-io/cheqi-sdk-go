@@ -12,12 +12,17 @@ servers:
 security:
 - cheqi_oauth: []
 tags:
+- name: Store Management
+  description: Endpoints for managing company stores/locations
 - name: Client Application Management
   description: "Endpoints for managing OAuth2 client applications, including registration,\
     \ secret management, and public key configuration"
 - name: Credit Note Management
   description: "Endpoints for creating, managing, and retrieving credit notes (refund\
     \ receipts)"
+- name: Company Management
+  description: "Endpoints for managing companies, including creation, configuration,\
+    \ webhooks, and public key management"
 - name: Recipient Management
   description: Endpoints for resolving and matching receipt recipients
 - name: Receipt Management
@@ -27,6 +32,190 @@ tags:
   description: Endpoints for managing webhook subscriptions to receive real-time event
     notifications
 paths:
+  /company/{companyId}/stores/{storeId}:
+    get:
+      tags:
+      - Store Management
+      summary: Get store by ID
+      description: Get a specific store by its ID
+      operationId: getStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: storeId
+        in: path
+        description: Store ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Store retrieved successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to view this store
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "404":
+          description: Store or company not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Store Management
+      summary: Update store
+      description: Update an existing store
+      operationId: updateStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: storeId
+        in: path
+        description: Store ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStoreRequest"
+        required: true
+      responses:
+        "404":
+          description: Store or company not found
+          content:
+            '*/*':
+              schema:
+                type: object
+        "200":
+          description: Store updated successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to update this store
+          content:
+            '*/*':
+              schema:
+                type: object
+        "400":
+          description: Invalid request data
+          content:
+            '*/*':
+              schema:
+                type: object
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Store Management
+      summary: Delete store
+      description: Permanently delete a store
+      operationId: deleteStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: storeId
+        in: path
+        description: Store ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: Not authorized to delete this store
+        "404":
+          description: Store or company not found
+        "204":
+          description: Store deleted successfully
+      security:
+      - bearerAuth: []
+  /company/{companyId}/members/{userId}/role:
+    put:
+      tags:
+      - Company Management
+      summary: Change member role
+      description: |-
+        Changes the role of a company member. Only company administrators can change member roles.
+
+        **Accessible for:** User, Company
+      operationId: changeMemberRole
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        description: User ID of the member
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeMemberRoleRequest"
+        required: true
+      responses:
+        "403":
+          description: Not authorized to change member roles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyMemberResponse"
+        "200":
+          description: Member role updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyMemberResponse"
+        "404":
+          description: Company or member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyMemberResponse"
+        "400":
+          description: Cannot demote the last admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyMemberResponse"
+      x-accessible-for: "User, Company"
   /webhook/subscription:
     post:
       tags:
@@ -44,12 +233,6 @@ paths:
               $ref: "#/components/schemas/WebhookRequestBody"
         required: true
       responses:
-        "200":
-          description: Webhook subscription created successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WebhookResponse"
         "400":
           description: Invalid webhook request data
           content:
@@ -66,6 +249,12 @@ paths:
           description: Insufficient permissions - requires read_receipts scope
           content:
             '*/*':
+              schema:
+                $ref: "#/components/schemas/WebhookResponse"
+        "200":
+          description: Webhook subscription created successfully
+          content:
+            application/json:
               schema:
                 $ref: "#/components/schemas/WebhookResponse"
       security:
@@ -89,6 +278,12 @@ paths:
               $ref: "#/components/schemas/IdentificationDetails"
         required: true
       responses:
+        "200":
+          description: Recipient successfully resolved and matched
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecipientResolutionResponse"
         "403":
           description: Insufficient permissions - requires write_receipts scope
           content:
@@ -97,12 +292,6 @@ paths:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
         "404":
           description: No recipient found matching the provided identification details
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/RecipientResolutionResponse"
-        "200":
-          description: Recipient successfully resolved and matched
           content:
             '*/*':
               schema:
@@ -338,6 +527,423 @@ paths:
       - cheqi_oauth:
         - write_receipts
       x-accessible-for: "Company, Client Application"
+  /company/{parentId}/children:
+    post:
+      tags:
+      - Company Management
+      summary: Create child company
+      description: |-
+        Creates a child company under an existing parent company. The authenticated user must be an admin of the parent company.
+
+        **Accessible for:** User
+      operationId: addChildCompany
+      parameters:
+      - name: parentId
+        in: path
+        description: ID of the parent company
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateChildCompanyRequest"
+        required: true
+      responses:
+        "403":
+          description: User is not authorized to create child companies for this parent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyDTO"
+        "404":
+          description: Parent company not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyDTO"
+        "201":
+          description: Child company created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyDTO"
+      x-accessible-for: User
+  /company/{id}/receipt-token:
+    post:
+      tags:
+      - Company Management
+      summary: Issue short-lived receipt token
+      description: |-
+        Exchanges the authenticated user session for a short-lived company-scoped token that can be used by mobile receipt issuance flows and SDK calls.
+
+        **Accessible for:** User
+      operationId: issueReceiptToken
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Receipt token issued successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptAccessTokenResponse"
+        "404":
+          description: Company not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptAccessTokenResponse"
+        "403":
+          description: User is not affiliated with the requested company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptAccessTokenResponse"
+      x-accessible-for: User
+  /company/{id}/invite/employees:
+    post:
+      tags:
+      - Company Management
+      summary: Invite employees to company
+      description: |-
+        Sends invitation emails to one or more employees to join the company with a specified role
+
+        **Accessible for:** User, Company
+      operationId: inviteEmployees
+      parameters:
+      - name: id
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteEmployeeRequest"
+        required: true
+      responses:
+        "200":
+          description: Invitations sent successfully
+        "404":
+          description: Company not found
+        "403":
+          description: Not authorized to invite employees to this company
+      x-accessible-for: "User, Company"
+  /company/{companyId}/webhook/rotate-secret:
+    post:
+      tags:
+      - Company Management
+      summary: Rotate webhook signing secret
+      description: |-
+        Generates a new signing secret for all webhook subscriptions owned by this company. The old secret will be invalidated immediately.
+
+        **Accessible for:** User, Company
+      operationId: rotateCompanyWebhookSecret
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: Not authorized to rotate webhook secret for this company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecretRotationResponse"
+        "404":
+          description: Company not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecretRotationResponse"
+        "200":
+          description: Secret rotated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecretRotationResponse"
+      x-accessible-for: "User, Company"
+  /company/{companyId}/stores:
+    get:
+      tags:
+      - Store Management
+      summary: Get all stores
+      description: Get all stores for a company
+      operationId: getStores
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: active
+        in: query
+        description: Filter by active status
+        required: false
+        schema:
+          type: boolean
+      responses:
+        "404":
+          description: Company not found
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreDTO"
+        "200":
+          description: Stores retrieved successfully
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to view stores for this company
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreDTO"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Store Management
+      summary: Create a new store
+      description: Create a new store/location for a company
+      operationId: createStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStoreRequest"
+        required: true
+      responses:
+        "201":
+          description: Store created successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to create stores for this company
+          content:
+            '*/*':
+              schema:
+                type: object
+        "404":
+          description: Company not found
+          content:
+            '*/*':
+              schema:
+                type: object
+        "400":
+          description: Invalid request data
+          content:
+            '*/*':
+              schema:
+                type: object
+      security:
+      - bearerAuth: []
+  /company/{companyId}/public-key:
+    get:
+      tags:
+      - Company Management
+      summary: Get company public key
+      description: |-
+        Retrieves the company's public key information including the key data, algorithm, and upload timestamp. This key is used to verify receipt signatures.
+
+        **Accessible for:** Company, User
+      operationId: getCompanyPublicKey
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Public key retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicKeyResponse"
+        "403":
+          description: Not authorized to access this company's public key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicKeyResponse"
+        "404":
+          description: Company not found or public key not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicKeyResponse"
+      x-accessible-for: "Company, User"
+    post:
+      tags:
+      - Company Management
+      summary: Upload company public key (User auth)
+      description: |-
+        Uploads the company's public key for receipt signature verification. Used when authenticating as a user with access to the company. The public key is used to verify receipts signed by the company's private key.
+
+        **Accessible for:** User
+      operationId: uploadPublicKeyWithUser
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadPublicKeyRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid public key format
+        "200":
+          description: Public key uploaded successfully
+        "404":
+          description: Company not found
+        "403":
+          description: User not authorized to manage keys for this company
+      x-accessible-for: User
+  /company/{companyId}/card-authorization:
+    post:
+      tags:
+      - company-card-authorization-controller
+      operationId: authorizeCard
+      parameters:
+      - name: companyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompanyCardAuthorizationRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompanyCardAuthorizationResponse"
+  /company/{companyId}/card-authorization/bulk:
+    post:
+      tags:
+      - company-card-authorization-controller
+      operationId: authorizeCardsBulk
+      parameters:
+      - name: companyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/CompanyCardAuthorizationRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BulkAuthorizationResponse"
+  /company/public-key:
+    post:
+      tags:
+      - Company Management
+      summary: Upload company public key (API Key auth)
+      description: |-
+        Uploads the company's public key for receipt signature verification. Used when authenticating with API Key (company token). The public key is used to verify receipts signed by the company's private key.
+
+        **Accessible for:** Company
+      operationId: uploadPublicKeyWithApiKey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadPublicKeyRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid public key format
+        "200":
+          description: Public key uploaded successfully
+        "403":
+          description: Not authorized - API Key authentication required
+      x-accessible-for: Company
+  /company/provision:
+    post:
+      tags:
+      - Company Management
+      operationId: provisionCompany
+      parameters:
+      - name: Authorization
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProvisionCompanyRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ProvisionCompanyResponse"
   /client-application/{id}/webhook/rotate-secret:
     post:
       tags:
@@ -446,6 +1052,92 @@ paths:
         "404":
           description: Client application not found
       x-accessible-for: "Company, User"
+  /company/{companyId}/stores/{storeId}/deactivate:
+    patch:
+      tags:
+      - Store Management
+      summary: Deactivate store
+      description: Deactivate a store without deleting it
+      operationId: deactivateStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: storeId
+        in: path
+        description: Store ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: Store or company not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to deactivate this store
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "200":
+          description: Store deactivated successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+      security:
+      - bearerAuth: []
+  /company/{companyId}/stores/{storeId}/activate:
+    patch:
+      tags:
+      - Store Management
+      summary: Activate store
+      description: Activate a previously deactivated store
+      operationId: activateStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: storeId
+        in: path
+        description: Store ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: Store or company not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to activate this store
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "200":
+          description: Store activated successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+      security:
+      - bearerAuth: []
   /credit-note:
     get:
       tags:
@@ -472,8 +1164,232 @@ paths:
                 items:
                   $ref: "#/components/schemas/EncryptedCreditNoteDto"
       x-accessible-for: "Company, Client Application"
+  /company/{id}/members:
+    get:
+      tags:
+      - Company Management
+      summary: Get company members
+      description: |-
+        Returns all members of the company with their roles. Only company administrators can view the member list.
+
+        **Accessible for:** User, Company
+      operationId: getCompanyMembers
+      parameters:
+      - name: id
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Member list retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompanyMemberResponse"
+        "404":
+          description: Company not found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompanyMemberResponse"
+        "403":
+          description: Not authorized to view members of this company
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompanyMemberResponse"
+      x-accessible-for: "User, Company"
+  /company/{id}:
+    delete:
+      tags:
+      - Company Management
+      summary: Deactivate company
+      description: |-
+        Deactivates a company account. Revokes all API keys and removes memberships. The company data is retained for legal/tax compliance but can no longer be used.
+
+        **Accessible for:** User
+      operationId: deactivateCompany
+      parameters:
+      - name: id
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Company deactivated successfully
+        "403":
+          description: Not authorized — must be company admin
+        "404":
+          description: Company not found
+      x-accessible-for: User
+  /company/{companyId}/members/{userId}:
+    delete:
+      tags:
+      - Company Management
+      summary: Remove member from company
+      description: |-
+        Removes a member from the company. Only company administrators can remove members. Cannot remove the last admin.
+
+        **Accessible for:** User, Company
+      operationId: removeMember
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        description: User ID of the member to remove
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: Company or member not found
+        "204":
+          description: Member removed successfully
+        "403":
+          description: Not authorized to remove members
+        "400":
+          description: Cannot remove the last admin
+      x-accessible-for: "User, Company"
 components:
   schemas:
+    AddressDTO:
+      required:
+      - cityName
+      - countryIsoCode
+      - postalZone
+      - streetName
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        streetName:
+          type: string
+        additionalStreetName:
+          type: string
+        addressLine:
+          type: string
+        region:
+          type: string
+        cityName:
+          type: string
+        postalZone:
+          type: string
+        countryIsoCode:
+          type: string
+    UpdateStoreRequest:
+      type: object
+      properties:
+        storeName:
+          maxLength: 255
+          minLength: 0
+          type: string
+        addressDto:
+          $ref: "#/components/schemas/AddressDTO"
+        phoneNumber:
+          maxLength: 20
+          minLength: 0
+          type: string
+        email:
+          maxLength: 255
+          minLength: 0
+          type: string
+        isActive:
+          type: boolean
+        openingHours:
+          maxLength: 500
+          minLength: 0
+          type: string
+    StoreDTO:
+      required:
+      - storeCode
+      - storeName
+      type: object
+      properties:
+        active:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        storeName:
+          maxLength: 255
+          minLength: 0
+          type: string
+        storeCode:
+          maxLength: 50
+          minLength: 0
+          type: string
+        addressDto:
+          $ref: "#/components/schemas/AddressDTO"
+        phoneNumber:
+          maxLength: 20
+          minLength: 0
+          type: string
+        email:
+          maxLength: 255
+          minLength: 0
+          type: string
+        isActive:
+          type: boolean
+        openingHours:
+          maxLength: 500
+          minLength: 0
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ChangeMemberRoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: "#/components/schemas/CompanyRole"
+      description: New role for the member
+    CompanyRole:
+      type: string
+      description: The role of a user in a company
+      example: COMPANY_ADMIN
+      enum:
+      - COMPANY_ADMIN
+      - COMPANY_USER
+    CompanyMemberResponse:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: "#/components/schemas/CompanyRole"
     WebhookRequestBody:
       type: object
       properties:
@@ -602,26 +1518,44 @@ components:
         institutionName:
           type: string
       description: "The payment account details, for now only IBAN/WERO is supported"
-    RecipientDto:
+    BuyerType:
+      type: string
+      description: Type of recipient entity
+      enum:
+      - BUSINESS
+      - CONSUMER
+    MatchedRecipient:
       type: object
       properties:
         id:
           type: string
+          description: Temporary opaque recipient identifier for this match session.
         publicKey:
           type: string
+          description: Public key for encrypting receipts for this recipient.
         keyAlgorithm:
           type: string
+          description: "Algorithm used for the public key (e.g., \"RSA\", \"RSA_2048\"\
+            )."
         acceptedFormats:
           type: array
+          description: "Receipt formats this recipient accepts (e.g., CHEQI, UBL_XML)."
           items:
-            type: string
-            enum:
-            - CHEQI
-            - UBL_XML
+            $ref: "#/components/schemas/ReceiptFormat"
       description: The list of recipients found for the given recipient
+    ReceiptFormat:
+      type: string
+      description: Receipt output format
+      enum:
+      - CHEQI
+      - UBL_XML
     RecipientResolutionResponse:
       type: object
       properties:
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatchedRecipient"
         customerFound:
           type: boolean
           description: Indicates if a customer was found for the given recipient
@@ -630,11 +1564,11 @@ components:
           type: string
           description: The unique identifier for the matching process
           example: 123e4567-e89b-12d3-a456-426614174000
-        recipients:
+        matchedRecipients:
           type: array
           description: The list of recipients found for the given recipient
           items:
-            $ref: "#/components/schemas/RecipientDto"
+            $ref: "#/components/schemas/MatchedRecipient"
         expiresAt:
           type: string
           description: The expiration time for the matching process
@@ -647,13 +1581,8 @@ components:
           type: string
           description: The country code of the buyer
           example: NL
-        recipientEntityType:
-          type: string
-          description: The type of the recipient
-          example: BUSINESS/CONSUMER
-          enum:
-          - BUSINESS
-          - CONSUMER
+        buyerType:
+          $ref: "#/components/schemas/BuyerType"
     Barcode:
       type: object
       properties:
@@ -670,6 +1599,17 @@ components:
           description: A human-readable label for the barcode
           example: Return code
       description: Optional list of barcodes or QR codes embedded in the receipt
+    BarcodeType:
+      type: string
+      description: The type of barcode or scannable code
+      example: QR_CODE
+      enum:
+      - QR_CODE
+      - EAN_13
+      - EAN_8
+      - CODE_128
+      - UPC_A
+      - DATA_MATRIX
     Charge:
       required:
       - amount
@@ -817,64 +1757,7 @@ components:
           format: double
           example: 20
         unitCode:
-          type: string
-          description: The unit of measure code
-          example: C62
-          enum:
-          - C62
-          - EA
-          - KGM
-          - GRM
-          - MGM
-          - TNE
-          - LBR
-          - ONZ
-          - LTR
-          - MLT
-          - CLT
-          - HLT
-          - MTQ
-          - CMQ
-          - GLL
-          - GLI
-          - MTR
-          - CMT
-          - MMT
-          - KMT
-          - INH
-          - FOT
-          - YRD
-          - SMI
-          - MTK
-          - CMK
-          - FTK
-          - INK
-          - SEC
-          - MIN
-          - HUR
-          - DAY
-          - WEE
-          - MON
-          - ANN
-          - SET
-          - PR
-          - DZN
-          - NMP
-          - XPK
-          - BX
-          - CT
-          - CS
-          - PK
-          - PF
-          - BO
-          - CA
-          - BG
-          - E48
-          - ACT
-          - E51
-          - AD
-          - 2P
-          - 4L
+          $ref: "#/components/schemas/UnitCode"
         period:
           $ref: "#/components/schemas/Period"
         unitPrice:
@@ -915,9 +1798,9 @@ components:
     ReceiptTemplateGenerationRequest:
       required:
       - buyerCountryCode
+      - buyerType
       - formats
       - receiptTemplateRequest
-      - recipientEntityType
       - taxesApplied
       type: object
       properties:
@@ -927,25 +1810,17 @@ components:
           type: array
           description: List of formats for the receipt template
           items:
-            type: string
-            description: List of formats for the receipt template
-            enum:
-            - CHEQI
-            - UBL_XML
+            $ref: "#/components/schemas/ReceiptFormat"
         buyerCountryCode:
           type: string
           description: "ISO country code of the buyer, used for tax metadata enrichment"
-        recipientEntityType:
-          type: string
-          description: "Entity type of the recipient: BUSINESS or CONSUMER"
-          enum:
-          - BUSINESS
-          - CONSUMER
+        buyerType:
+          $ref: "#/components/schemas/BuyerType"
         taxesApplied:
           type: boolean
           description: "Whether taxes were applied to this transaction. Set to false\
             \ when no taxes apply (e.g. US sales tax not charged, non-VAT jurisdiction).\
-            \ When false, the taxes list can be empty."
+            \ When false, the taxes list can be empty in the ReceiptTemplateRequest."
       description: Receipt template request with transaction details
     ReceiptTemplateRequest:
       required:
@@ -954,7 +1829,6 @@ components:
       - issueDate
       - products
       - receiptSubtotal
-      - taxes
       - totalAmount
       - totalBeforeTax
       - totalTaxAmount
@@ -1093,20 +1967,65 @@ components:
           description: The label of the tax
           example: VAT 21%
       description: The list of taxes applied to the receipt
-    AddressDto:
-      type: object
-      properties:
-        street:
-          type: string
-        city:
-          type: string
-        state:
-          type: string
-        zipCode:
-          type: string
-        country:
-          type: string
-      description: The addressDto of the receiving party
+    UnitCode:
+      type: string
+      description: Unit of measure codes based on UN/ECE Recommendation 20
+      example: C62
+      enum:
+      - C62
+      - EA
+      - KGM
+      - GRM
+      - MGM
+      - TNE
+      - LBR
+      - ONZ
+      - LTR
+      - MLT
+      - CLT
+      - HLT
+      - MTQ
+      - CMQ
+      - GLL
+      - GLI
+      - MTR
+      - CMT
+      - MMT
+      - KMT
+      - INH
+      - FOT
+      - YRD
+      - SMI
+      - MTK
+      - CMK
+      - FTK
+      - INK
+      - SEC
+      - MIN
+      - HUR
+      - DAY
+      - WEE
+      - MON
+      - ANN
+      - SET
+      - PR
+      - DZN
+      - NMP
+      - XPK
+      - BX
+      - CT
+      - CS
+      - PK
+      - PF
+      - BO
+      - CA
+      - BG
+      - E48
+      - ACT
+      - E51
+      - AD
+      - 2P
+      - 4L
     CheqiReceipt:
       type: object
       properties:
@@ -1200,22 +2119,7 @@ components:
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
         identifierType:
-          type: string
-          description: The broad category of this identifier
-          example: VAT
-          enum:
-          - COMPANY_REGISTRATION
-          - VAT
-          - TAX
-          - EIN
-          - DUNS
-          - OTHER
-          - COMPANY_REGISTRATION
-          - VAT
-          - TAX
-          - EIN
-          - DUNS
-          - OTHER
+          $ref: "#/components/schemas/CompanyIdentifierType"
         registrationScheme:
           type: string
           description: The local registration scheme or registry name. Use a known
@@ -1250,6 +2154,37 @@ components:
           description: Timestamp when this identifier was verified
           format: date-time
           example: 2024-01-15T10:30:00Z
+    CompanyIdentifierType:
+      type: string
+      description: The type of identifier for a company
+      example: COMPANY_REGISTRATION
+      enum:
+      - COMPANY_REGISTRATION
+      - VAT
+      - TAX
+      - EIN
+      - DUNS
+      - OTHER
+      - COMPANY_REGISTRATION
+      - VAT
+      - TAX
+      - EIN
+      - DUNS
+      - OTHER
+    PartyAddress:
+      type: object
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zipCode:
+          type: string
+        country:
+          type: string
+      description: The addressDto of the receiving party
     ReceiptTemplateResponse:
       type: object
       properties:
@@ -1295,7 +2230,7 @@ components:
           description: The phone number of the receiving party
           example: "+31612345678"
         address:
-          $ref: "#/components/schemas/AddressDto"
+          $ref: "#/components/schemas/PartyAddress"
         companyRegistration:
           type: array
           writeOnly: true
@@ -1323,7 +2258,7 @@ components:
           items:
             $ref: "#/components/schemas/CompanyIdentifierDTO"
         address:
-          $ref: "#/components/schemas/AddressDto"
+          $ref: "#/components/schemas/PartyAddress"
       description: The selling party of the receipt.
     VatMetadata:
       type: object
@@ -1334,76 +2269,73 @@ components:
           type: string
         crossBorder:
           type: boolean
-        recipientEntityType:
-          type: string
-          enum:
-          - BUSINESS
-          - CONSUMER
+        buyerType:
+          $ref: "#/components/schemas/BuyerType"
         vatOnReceipt:
           type: boolean
         vatRegime:
-          type: string
-          enum:
-          - DOMESTIC
-          - DOMESTIC_NO_VAT
-          - REVERSE_CHARGE_EU
-          - REVERSE_CHARGE_NON_EU
-          - INTRA_EU_VAT_CHARGED
-          - EXPORT
-          - FOREIGN_VAT
-          - TAX_EXEMPT
+          $ref: "#/components/schemas/VatRegime"
         taxesApplied:
           type: boolean
       description: "VAT metadata for cross-border tax handling. Contains supplier/buyer\
         \ countries, VAT regime classification, and whether VAT was charged on the\
         \ receipt."
-    EncryptedReceiptRequestDto:
+    VatRegime:
+      type: string
+      description: The VAT regime compute for given selling party and recipient
+      enum:
+      - DOMESTIC
+      - DOMESTIC_NO_VAT
+      - REVERSE_CHARGE_EU
+      - REVERSE_CHARGE_NON_EU
+      - INTRA_EU_VAT_CHARGED
+      - EXPORT
+      - FOREIGN_VAT
+      - TAX_EXEMPT
+    EncryptedReceiptRequest:
       type: object
       properties:
         recipientId:
           type: string
-        receiptId:
-          type: string
-        receiverType:
-          type: string
-          enum:
-          - DEVICE
-          - CLIENT_APPLICATION
-          - COMPANY
+          description: ID of the recipient
         receiptFormats:
           type: array
+          description: List of receipt formats to generate for this recipient
           items:
-            type: string
-            enum:
-            - CHEQI
-            - UBL_XML
+            $ref: "#/components/schemas/ReceiptFormat"
         encryptedReceipt:
           type: string
+          description: Encrypted receipt
         encryptedSymmetricKey:
           type: string
+          description: The symmetric key that is encrypted with the public key of
+            the recipient
         finalHash:
           type: string
+          description: The final hash of the canonnicalized CheqiReceipt
         publicKey:
           type: string
+          description: The public key that is used to encrypt the receipt
         supplierPartyId:
           type: string
+          description: The id of the selling party
           format: uuid
         notificationDisplayCode:
           $ref: "#/components/schemas/NotificationDisplayCode"
       description: The encrypted receipts
     EncryptedReceiptsRequest:
       required:
-      - encryptedReceipts
+      - encryptedReceiptRequests
       - matchId
       - templateHash
       type: object
       properties:
-        encryptedReceipts:
+        encryptedReceiptRequests:
           uniqueItems: true
           type: array
           description: The encrypted receipts
           items:
-            $ref: "#/components/schemas/EncryptedReceiptRequestDto"
+            $ref: "#/components/schemas/EncryptedReceiptRequest"
         matchId:
           type: string
           description: The match ID that was return during the recipient matching
@@ -1420,17 +2352,11 @@ components:
       type: object
       properties:
         type:
-          type: string
-          description: The type of barcode or scannable code
-          enum:
-          - QR_CODE
-          - EAN_13
-          - EAN_8
-          - CODE_128
-          - UPC_A
-          - DATA_MATRIX
+          $ref: "#/components/schemas/BarcodeType"
         data:
           type: string
+      description: With this object the selling party can inject a barcode into the
+        notification of the receipt (e.g. QR code)
     ReceiptCreatedResponse:
       type: object
       properties:
@@ -1454,8 +2380,11 @@ components:
       description: Email receipt request with customer email and receipt details
     CreditNoteTemplateGenerationRequest:
       required:
+      - buyerCountryCode
+      - buyerType
       - creditNoteTemplateRequest
       - formats
+      - taxesApplied
       type: object
       properties:
         creditNoteTemplateRequest:
@@ -1464,11 +2393,17 @@ components:
           type: array
           description: List of formats for the receipt template
           items:
-            type: string
-            description: List of formats for the receipt template
-            enum:
-            - CHEQI
-            - UBL_XML
+            $ref: "#/components/schemas/ReceiptFormat"
+        buyerCountryCode:
+          type: string
+          description: "ISO country code of the buyer, used for tax metadata enrichment"
+        buyerType:
+          $ref: "#/components/schemas/BuyerType"
+        taxesApplied:
+          type: boolean
+          description: "Whether taxes were applied to this transaction. Set to false\
+            \ when no taxes apply (e.g. US sales tax not charged, non-VAT jurisdiction).\
+            \ When false, the taxes list can be empty."
       description: Credit note template request with refund details
     CreditNoteTemplateRequest:
       required:
@@ -3480,7 +4415,7 @@ components:
           description: The AES symmetric key encrypted with the recipient's RSA public
             key
       description: Encrypted credit note initiation request
-    EncryptedCreditNoteRequestDto:
+    EncryptedCreditNote:
       required:
       - encryptedCreditNote
       - encryptedCustomerAesKey
@@ -3491,13 +4426,9 @@ components:
       type: object
       properties:
         receiptFormats:
-          uniqueItems: true
           type: array
           items:
-            type: string
-            enum:
-            - CHEQI
-            - UBL_XML
+            $ref: "#/components/schemas/ReceiptFormat"
         recipientId:
           type: string
           description: The recipient ID of the credit note
@@ -3511,13 +4442,7 @@ components:
           description: The original receipt ID
           example: UUID
         receiverType:
-          type: string
-          description: The receiver type of the credit note
-          example: WEBHOOK/DEVICE
-          enum:
-          - DEVICE
-          - CLIENT_APPLICATION
-          - COMPANY
+          $ref: "#/components/schemas/ReceiverType"
         encryptedCreditNote:
           type: string
           description: The encrypted credit note
@@ -3562,11 +4487,19 @@ components:
           type: array
           description: A set of encrypted credit notes
           items:
-            $ref: "#/components/schemas/EncryptedCreditNoteRequestDto"
+            $ref: "#/components/schemas/EncryptedCreditNote"
         templateHash:
           type: string
           description: The hash of the credit note template
       description: Encrypted credit note request with device-specific encryption
+    ReceiverType:
+      type: string
+      description: Type of receiver for this receipt
+      example: WEBHOOK/DEVICE
+      enum:
+      - DEVICE
+      - CLIENT_APPLICATION
+      - COMPANY
     CreditNoteCreatedResponse:
       type: object
       properties:
@@ -3587,6 +4520,300 @@ components:
           description: The timestamp of the credit note creation
           format: date-time
           example: 1970-01-01T00:00:00Z
+    ClientApplicationDTO:
+      required:
+      - applicationName
+      - clientId
+      - companyId
+      - id
+      - scopes
+      - status
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        companyName:
+          type: string
+        companyLegalName:
+          type: string
+        companyWebsite:
+          type: string
+        company:
+          $ref: "#/components/schemas/CompanyDTO"
+        applicationName:
+          type: string
+        clientId:
+          type: string
+        clientSecrets:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientApplicationSecretHistoryDTO"
+        redirectUris:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+        scopes:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+            enum:
+            - READ_RECEIPTS
+            - WRITE_RECEIPTS
+            - READ_STORES
+            - WRITE_STORES
+            - COMPANY_ACCESS
+            - ACCOUNT_ACCESS
+        formatPreferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptFormat"
+        applicationDescription:
+          type: string
+        applicationWebsite:
+          type: string
+        applicationPrivacyPolicyUrl:
+          type: string
+        applicationTermsUrl:
+          type: string
+        rejectionReason:
+          type: string
+        suspensionReason:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+          - SUSPENDED
+        reviewedBy:
+          $ref: "#/components/schemas/UserDTO"
+        reviewedAt:
+          type: string
+          format: date-time
+        hasPublicKey:
+          type: boolean
+    ClientApplicationSecretHistoryDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientSecret:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type: string
+          format: date-time
+    CompanyDTO:
+      required:
+      - addressDto
+      - companyEmail
+      - companyLegalName
+      - companyName
+      - taxNumber
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyName:
+          type: string
+        companyLegalName:
+          type: string
+        taxNumber:
+          type: string
+        addressDto:
+          $ref: "#/components/schemas/AddressDTO"
+        companyEmail:
+          type: string
+        phoneNumber:
+          type: string
+        contactDetails:
+          uniqueItems: true
+          type: array
+          items:
+            $ref: "#/components/schemas/ContactDetailDto"
+        identifiers:
+          uniqueItems: true
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        website:
+          type: string
+        returnDays:
+          type: integer
+          format: int32
+        companyReceiptText:
+          type: string
+        companyLogoUrl:
+          type: string
+        companyLogoUrlExpiresAt:
+          type: string
+          format: date-time
+        clientApplications:
+          uniqueItems: true
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientApplicationDTO"
+        returnProcessingMode:
+          $ref: "#/components/schemas/ReturnProcessingMode"
+        userRole:
+          $ref: "#/components/schemas/CompanyRole"
+        accountPaused:
+          type: boolean
+        accountPausedReason:
+          type: string
+        notificationCodeEnabled:
+          type: boolean
+    ContactDetailDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        contactType:
+          type: string
+        contactValue:
+          type: string
+        displayName:
+          type: string
+    CreateChildCompanyRequest:
+      type: object
+      properties:
+        company:
+          $ref: "#/components/schemas/CompanyDTO"
+        adminEmail:
+          type: string
+      description: Child company details
+    DeviceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        appDeviceId:
+          type: string
+        pushToken:
+          type: string
+        keyAlgorithm:
+          type: string
+        keyCreatedAt:
+          type: string
+          format: date-time
+        deviceName:
+          type: string
+        publicKey:
+          type: string
+        platform:
+          type: string
+          enum:
+          - IOS
+          - ANDROID
+          - SERVER
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        userId:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+    EmailDto:
+      type: object
+      properties:
+        primary:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        isPrimary:
+          type: boolean
+    ReturnProcessingMode:
+      type: string
+      description: The processing mode for returns
+      example: MANUAL
+      enum:
+      - MANUAL
+      - AUTOMATED
+    UserDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          uniqueItems: true
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailDto"
+        phoneNumber:
+          type: string
+        gender:
+          type: string
+          enum:
+          - MALE
+          - FEMALE
+          - OTHER
+        hasCompletedOnboarding:
+          type: boolean
+        addressDto:
+          $ref: "#/components/schemas/AddressDTO"
+        profileImageId:
+          type: string
+        roles:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+            enum:
+            - USER
+            - ADMIN
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceDto"
+    ReceiptAccessTokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        token_type:
+          type: string
+    InviteEmployeeRequest:
+      required:
+      - role
+      type: object
+      properties:
+        emails:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+        role:
+          $ref: "#/components/schemas/CompanyRole"
+      description: Invitation request with email addresses and role
     WebhookSecretRotationResponse:
       type: object
       properties:
@@ -3602,6 +4829,44 @@ components:
           format: date-time
         message:
           type: string
+    CreateStoreRequest:
+      required:
+      - addressDto
+      - storeCode
+      - storeName
+      type: object
+      properties:
+        storeName:
+          maxLength: 255
+          minLength: 0
+          type: string
+        storeCode:
+          maxLength: 50
+          minLength: 0
+          type: string
+        addressDto:
+          $ref: "#/components/schemas/AddressDTO"
+        phoneNumber:
+          maxLength: 20
+          minLength: 0
+          type: string
+        email:
+          maxLength: 255
+          minLength: 0
+          type: string
+        openingHours:
+          maxLength: 500
+          minLength: 0
+          type: string
+    KeyAlgorithm:
+      type: string
+      description: Key algorithm for encryption
+      enum:
+      - RSA_2048
+      - RSA_4096
+      - ECDSA_P256
+      - ECDSA_P384
+      - ED25519
     UploadPublicKeyRequest:
       required:
       - keyAlgorithm
@@ -3611,14 +4876,139 @@ components:
         publicKey:
           type: string
         keyAlgorithm:
+          $ref: "#/components/schemas/KeyAlgorithm"
+      description: Public key upload request with key data and algorithm
+    CompanyCardAuthorizationRequest:
+      type: object
+      properties:
+        paymentAccountReference:
+          type: string
+        paymentAccountNumber:
+          type: string
+        cardProvider:
           type: string
           enum:
-          - RSA_2048
-          - RSA_4096
-          - ECDSA_P256
-          - ECDSA_P384
-          - ED25519
-      description: Public key upload request with key data and algorithm
+          - MAESTRO
+          - MASTERCARD
+          - VISA
+          - AMERICAN_EXPRESS
+        lastFourDigits:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        userEmail:
+          type: string
+    CompanyCardAuthorizationResponse:
+      type: object
+      properties:
+        authorizationId:
+          type: string
+          format: uuid
+        paymentAccountReference:
+          type: string
+        cardProvider:
+          type: string
+          enum:
+          - MAESTRO
+          - MASTERCARD
+          - VISA
+          - AMERICAN_EXPRESS
+        lastFourDigits:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - ACTIVE
+          - REVOKED
+          - EXPIRED
+          - CLAIMED
+        companyId:
+          type: string
+          format: uuid
+        authorizedUserId:
+          type: string
+          format: uuid
+        authorizationToken:
+          type: string
+        claimUrl:
+          type: string
+        authorizedAt:
+          type: string
+          format: date-time
+        success:
+          type: boolean
+        message:
+          type: string
+    BulkAuthorizationError:
+      type: object
+      properties:
+        paymentAccountReference:
+          type: string
+        cardProvider:
+          type: string
+        lastFourDigits:
+          type: string
+        errorMessage:
+          type: string
+        errorCode:
+          type: string
+    BulkAuthorizationResponse:
+      type: object
+      properties:
+        totalRequested:
+          type: integer
+          format: int32
+        successCount:
+          type: integer
+          format: int32
+        failureCount:
+          type: integer
+          format: int32
+        successfulAuthorizations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanyCardAuthorizationResponse"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/BulkAuthorizationError"
+        allSuccessful:
+          type: boolean
+        message:
+          type: string
+    ProvisionCompanyRequest:
+      required:
+      - company
+      type: object
+      properties:
+        company:
+          $ref: "#/components/schemas/CompanyDTO"
+        adminEmail:
+          type: string
+    ProvisionCompanyResponse:
+      type: object
+      properties:
+        companyId:
+          type: string
+        status:
+          type: string
+        message:
+          type: string
+        invitationSent:
+          type: boolean
+        requiresOAuth:
+          type: boolean
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        tokenType:
+          type: string
     EncryptedCreditNoteDto:
       required:
       - encryptedCreditNote
@@ -3634,10 +5024,7 @@ components:
           uniqueItems: true
           type: array
           items:
-            type: string
-            enum:
-            - CHEQI
-            - UBL_XML
+            $ref: "#/components/schemas/ReceiptFormat"
         recipientId:
           type: string
           description: The recipient ID of the credit note
@@ -3651,13 +5038,7 @@ components:
           description: The original receipt ID
           example: UUID
         receiverType:
-          type: string
-          description: The receiver type of the credit note
-          example: WEBHOOK/DEVICE
-          enum:
-          - DEVICE
-          - CLIENT_APPLICATION
-          - COMPANY
+          $ref: "#/components/schemas/ReceiverType"
         encryptedCreditNote:
           type: string
           description: The encrypted credit note
@@ -3686,13 +5067,7 @@ components:
         publicKey:
           type: string
         keyAlgorithm:
-          type: string
-          enum:
-          - RSA_2048
-          - RSA_4096
-          - ECDSA_P256
-          - ECDSA_P384
-          - ED25519
+          $ref: "#/components/schemas/KeyAlgorithm"
         keyCreatedAt:
           type: string
           format: date-time

@@ -45,7 +45,7 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 	envelopeJSON, _ := json.Marshal(envelope)
 
 	recipientID := "rcpt_test"
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		Id:        &recipientID,
 		PublicKey: &pubB64,
 	}
@@ -88,7 +88,7 @@ func TestDecryptReceipt_WrongKey(t *testing.T) {
 	decSvc := NewService()
 
 	recipientID := "rcpt_test"
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		Id:        &recipientID,
 		PublicKey: &pubB64,
 	}

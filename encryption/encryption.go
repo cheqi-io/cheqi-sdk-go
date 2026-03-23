@@ -32,7 +32,7 @@ func NewService() *Service {
 }
 
 // EncryptReceiptForRecipient encrypts a receipt for a single recipient using hybrid encryption.
-func (s *Service) EncryptReceiptForRecipient(purchaseReceipt string, recipient *models.RecipientDto) (*models.EncryptedReceiptRequestDto, error) {
+func (s *Service) EncryptReceiptForRecipient(purchaseReceipt string, recipient *models.MatchedRecipient) (*models.EncryptedReceiptRequest, error) {
 	if purchaseReceipt == "" {
 		return nil, &models.EncryptionError{Message: "purchase receipt cannot be empty"}
 	}
@@ -57,16 +57,16 @@ func (s *Service) EncryptReceiptForRecipient(purchaseReceipt string, recipient *
 		return nil, &models.EncryptionError{Message: "RSA key encryption failed", Cause: err}
 	}
 
-	return &models.EncryptedReceiptRequestDto{
-		RecipientId:          recipient.Id,
-		PublicKey:            recipient.PublicKey,
-		EncryptedReceipt:     &encryptedData,
+	return &models.EncryptedReceiptRequest{
+		RecipientId:           recipient.Id,
+		PublicKey:             recipient.PublicKey,
+		EncryptedReceipt:      &encryptedData,
 		EncryptedSymmetricKey: &encryptedKey,
 	}, nil
 }
 
 // EncryptCreditNoteForRecipient encrypts a credit note for a single recipient.
-func (s *Service) EncryptCreditNoteForRecipient(creditNote string, recipient *models.RecipientDto) (*models.EncryptedCreditNoteRequestDto, error) {
+func (s *Service) EncryptCreditNoteForRecipient(creditNote string, recipient *models.MatchedRecipient) (*models.EncryptedCreditNote, error) {
 	if creditNote == "" {
 		return nil, &models.EncryptionError{Message: "credit note cannot be empty"}
 	}
@@ -91,7 +91,7 @@ func (s *Service) EncryptCreditNoteForRecipient(creditNote string, recipient *mo
 		return nil, &models.EncryptionError{Message: "RSA key encryption failed", Cause: err}
 	}
 
-	return &models.EncryptedCreditNoteRequestDto{
+	return &models.EncryptedCreditNote{
 		RecipientId:           recipient.Id,
 		PublicKey:             models.Deref(recipient.PublicKey),
 		EncryptedCreditNote:   encryptedData,

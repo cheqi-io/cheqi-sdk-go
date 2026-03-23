@@ -7,9 +7,9 @@ import (
 )
 
 func TestBuildEnvelopeForRecipient_CheqiOnly(t *testing.T) {
-	cheqiFormat := models.RecipientDtoAcceptedFormatsCHEQI
-	formats := []models.RecipientDtoAcceptedFormats{cheqiFormat}
-	recipient := &models.RecipientDto{
+	cheqiFormat := models.CHEQI
+	formats := []models.ReceiptFormat{cheqiFormat}
+	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
 	}
 
@@ -30,9 +30,9 @@ func TestBuildEnvelopeForRecipient_CheqiOnly(t *testing.T) {
 }
 
 func TestBuildEnvelopeForRecipient_UblOnly(t *testing.T) {
-	ublFormat := models.RecipientDtoAcceptedFormatsUBLXML
-	formats := []models.RecipientDtoAcceptedFormats{ublFormat}
-	recipient := &models.RecipientDto{
+	ublFormat := models.UBLXML
+	formats := []models.ReceiptFormat{ublFormat}
+	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
 	}
 
@@ -53,11 +53,11 @@ func TestBuildEnvelopeForRecipient_UblOnly(t *testing.T) {
 }
 
 func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
-	formats := []models.RecipientDtoAcceptedFormats{
-		models.RecipientDtoAcceptedFormatsCHEQI,
-		models.RecipientDtoAcceptedFormatsUBLXML,
+	formats := []models.ReceiptFormat{
+		models.CHEQI,
+		models.UBLXML,
 	}
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
 	}
 
@@ -78,7 +78,7 @@ func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
 }
 
 func TestBuildEnvelopeForRecipient_NilFormats(t *testing.T) {
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		AcceptedFormats: nil,
 	}
 
@@ -98,8 +98,8 @@ func TestBuildEnvelopeForRecipient_NilFormats(t *testing.T) {
 }
 
 func TestBuildEnvelopeForRecipient_VatMetadata(t *testing.T) {
-	formats := []models.RecipientDtoAcceptedFormats{models.RecipientDtoAcceptedFormatsCHEQI}
-	recipient := &models.RecipientDto{
+	formats := []models.ReceiptFormat{models.CHEQI}
+	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
 	}
 
@@ -117,8 +117,8 @@ func TestBuildEnvelopeForRecipient_VatMetadata(t *testing.T) {
 }
 
 func TestBuildEnvelopeForRecipient_NilUblResponse(t *testing.T) {
-	formats := []models.RecipientDtoAcceptedFormats{models.RecipientDtoAcceptedFormatsUBLXML}
-	recipient := &models.RecipientDto{
+	formats := []models.ReceiptFormat{models.UBLXML}
+	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
 	}
 

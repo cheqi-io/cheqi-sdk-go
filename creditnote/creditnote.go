@@ -57,7 +57,7 @@ func (s *Service) ProcessCompleteCreditNoteWithAPIKey(ctx context.Context, detai
 }
 
 // GenerateCreditNoteTemplate generates a credit note template with an access token.
-func (s *Service) GenerateCreditNoteTemplate(ctx context.Context, request *models.CreditNoteTemplateRequest, formats []models.CreditNoteTemplateGenerationRequestFormats, accessToken string) (*models.CreditNoteTemplateResponse, error) {
+func (s *Service) GenerateCreditNoteTemplate(ctx context.Context, request *models.CreditNoteTemplateRequest, formats []models.ReceiptFormat, accessToken string) (*models.CreditNoteTemplateResponse, error) {
 	genRequest := &models.CreditNoteTemplateGenerationRequest{
 		CreditNoteTemplateRequest: *request,
 		Formats:                   formats,
@@ -66,7 +66,7 @@ func (s *Service) GenerateCreditNoteTemplate(ctx context.Context, request *model
 }
 
 // GenerateCreditNoteTemplateWithAPIKey generates a credit note template using the API key.
-func (s *Service) GenerateCreditNoteTemplateWithAPIKey(ctx context.Context, request *models.CreditNoteTemplateRequest, formats []models.CreditNoteTemplateGenerationRequestFormats) (*models.CreditNoteTemplateResponse, error) {
+func (s *Service) GenerateCreditNoteTemplateWithAPIKey(ctx context.Context, request *models.CreditNoteTemplateRequest, formats []models.ReceiptFormat) (*models.CreditNoteTemplateResponse, error) {
 	genRequest := &models.CreditNoteTemplateGenerationRequest{
 		CreditNoteTemplateRequest: *request,
 		Formats:                   formats,
@@ -95,13 +95,13 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		}, nil
 	}
 
-	formatSet := make(map[models.CreditNoteTemplateGenerationRequestFormats]struct{})
+	formatSet := make(map[models.ReceiptFormat]struct{})
 	for _, r := range models.Deref(matchResponse.Recipients) {
 		for _, f := range models.Deref(r.AcceptedFormats) {
-			formatSet[models.CreditNoteTemplateGenerationRequestFormats(f)] = struct{}{}
+			formatSet[models.ReceiptFormat(f)] = struct{}{}
 		}
 	}
-	formats := make([]models.CreditNoteTemplateGenerationRequestFormats, 0, len(formatSet))
+	formats := make([]models.ReceiptFormat, 0, len(formatSet))
 	for f := range formatSet {
 		formats = append(formats, f)
 	}
@@ -116,7 +116,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		return nil, fmt.Errorf("credit note template generation failed: %w", err)
 	}
 
-	var encryptedCreditNotes []models.EncryptedCreditNoteRequestDto
+	var encryptedCreditNotes []models.EncryptedCreditNote
 	for _, recipient := range models.Deref(matchResponse.Recipients) {
 		envelope := buildCreditNoteEnvelopeForRecipient(&recipient, templateResponse)
 		envelopeJSON, err := json.Marshal(envelope)
@@ -131,9 +131,9 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 
 		// Set receiptFormats from the recipient's accepted formats
 		if recipient.AcceptedFormats != nil {
-			rf := make([]models.EncryptedCreditNoteRequestDtoReceiptFormats, 0, len(*recipient.AcceptedFormats))
+			rf := make([]models.ReceiptFormat, 0, len(*recipient.AcceptedFormats))
 			for _, f := range *recipient.AcceptedFormats {
-				rf = append(rf, models.EncryptedCreditNoteRequestDtoReceiptFormats(f))
+				rf = append(rf, models.ReceiptFormat(f))
 			}
 			encCN.ReceiptFormats = &rf
 		}
@@ -166,18 +166,18 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 	}, nil
 }
 
-func buildCreditNoteEnvelopeForRecipient(recipient *models.RecipientDto, response *models.CreditNoteTemplateResponse) *models.ReceiptEnvelope {
+func buildCreditNoteEnvelopeForRecipient(recipient *models.MatchedRecipient, response *models.CreditNoteTemplateResponse) *models.ReceiptEnvelope {
 	envelope := &models.ReceiptEnvelope{}
 	for _, format := range models.Deref(recipient.AcceptedFormats) {
 		switch format {
-		case models.RecipientDtoAcceptedFormatsCHEQI:
+		case models.CHEQI:
 			if response.Cheqi != nil {
 				cheqiBytes, _ := json.Marshal(response.Cheqi)
 				var cheqiReceipt models.CheqiReceipt
 				_ = json.Unmarshal(cheqiBytes, &cheqiReceipt)
 				envelope.CheqiReceipt = &cheqiReceipt
 			}
-		case models.RecipientDtoAcceptedFormatsUBLXML:
+		case models.UBLXML:
 			if response.Ubl != nil {
 				envelope.UblXml = *response.Ubl
 			}

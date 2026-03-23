@@ -35,7 +35,7 @@ func TestEncryptReceiptForRecipient(t *testing.T) {
 	svc := NewService()
 
 	recipientID := "rcpt_test123"
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		Id:        &recipientID,
 		PublicKey: &pubB64,
 	}
@@ -63,7 +63,7 @@ func TestEncryptReceiptForRecipient_EmptyReceipt(t *testing.T) {
 	_, pubB64 := generateTestKeyPair(t)
 	svc := NewService()
 
-	recipient := &models.RecipientDto{PublicKey: &pubB64}
+	recipient := &models.MatchedRecipient{PublicKey: &pubB64}
 	_, err := svc.EncryptReceiptForRecipient("", recipient)
 	if err == nil {
 		t.Error("expected error for empty receipt")
@@ -83,7 +83,7 @@ func TestEncryptCreditNoteForRecipient(t *testing.T) {
 	svc := NewService()
 
 	recipientID := "rcpt_cn_test"
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		Id:        &recipientID,
 		PublicKey: &pubB64,
 	}
@@ -108,7 +108,7 @@ func TestEncryptDecryptRoundTrip(t *testing.T) {
 	plaintext := `{"cheqiReceipt":{"products":[{"name":"Coffee","price":5.00}]}}`
 
 	recipientID := "rcpt_roundtrip"
-	recipient := &models.RecipientDto{
+	recipient := &models.MatchedRecipient{
 		Id:        &recipientID,
 		PublicKey: &pubB64,
 	}
