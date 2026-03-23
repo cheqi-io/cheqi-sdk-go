@@ -2,11 +2,10 @@ package matching
 
 import (
 	"context"
-	"fmt"
-	"log"
 	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 )
 
@@ -22,50 +21,36 @@ func NewService(apiClient *httpclient.Client) *Service {
 
 // MatchCustomer matches a customer using the provided identification details (OAuth mode).
 func (s *Service) MatchCustomer(ctx context.Context, details *models.IdentificationDetails, accessToken string) (*models.RecipientResolutionResponse, error) {
-	log.Printf("[DEBUG] Starting customer matching")
-
 	if !hasValidIdentifiers(details) {
-		return nil, fmt.Errorf("IdentificationDetails must contain at least one identifier (card details, payment account details, pairing code, or email)")
+		return nil, models.NewSDKError("IdentificationDetails must contain at least one identifier", models.ErrorCodeValidation, 400, nil)
 	}
 
-	logAvailableIdentifiers(details)
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: starting customer match auth=token")
 
 	resp, err := s.apiClient.MatchCustomer(ctx, details, accessToken)
 	if err != nil {
-		log.Printf("[ERROR] Customer matching failed error=%v", err)
 		return nil, err
 	}
 
-	if models.Deref(resp.CustomerFound) {
-		log.Printf("[INFO] Customer matched successfully recipientCount=%d", len(models.Deref(resp.Recipients)))
-	} else {
-		log.Printf("[INFO] No customer match found")
-	}
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: customer match decision customerFound=%t recipientCount=%d", models.Deref(resp.CustomerFound), len(models.Deref(resp.Recipients)))
 
 	return resp, nil
 }
 
 // MatchCustomerWithAPIKey matches a customer using API key authentication.
 func (s *Service) MatchCustomerWithAPIKey(ctx context.Context, details *models.IdentificationDetails) (*models.RecipientResolutionResponse, error) {
-	log.Printf("[DEBUG] Starting customer matching with API key")
-
 	if !hasValidIdentifiers(details) {
-		return nil, fmt.Errorf("IdentificationDetails must contain at least one identifier (card details, payment account details, pairing code, or email)")
+		return nil, models.NewSDKError("IdentificationDetails must contain at least one identifier", models.ErrorCodeValidation, 400, nil)
 	}
 
-	logAvailableIdentifiers(details)
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: starting customer match auth=api_key")
 
 	resp, err := s.apiClient.MatchCustomerWithAPIKey(ctx, details)
 	if err != nil {
-		log.Printf("[ERROR] Customer matching failed error=%v", err)
 		return nil, err
 	}
 
-	if models.Deref(resp.CustomerFound) {
-		log.Printf("[INFO] Customer matched successfully recipientCount=%d", len(models.Deref(resp.Recipients)))
-	} else {
-		log.Printf("[INFO] No customer match found")
-	}
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: customer match decision customerFound=%t recipientCount=%d", models.Deref(resp.CustomerFound), len(models.Deref(resp.Recipients)))
 
 	return resp, nil
 }
@@ -98,24 +83,4 @@ func hasPaymentAccountDetails(details *models.IdentificationDetails) bool {
 
 func ptrNotEmpty(s *string) bool {
 	return s != nil && strings.TrimSpace(*s) != ""
-}
-
-func logAvailableIdentifiers(details *models.IdentificationDetails) {
-	var identifiers []string
-	if hasCardDetails(details) {
-		identifiers = append(identifiers, "Card")
-	}
-	if hasPaymentAccountDetails(details) {
-		identifiers = append(identifiers, "PaymentAccount")
-	}
-	if ptrNotEmpty(details.RecipientEmail) {
-		identifiers = append(identifiers, "Email")
-	}
-	if ptrNotEmpty(details.CheqiReceiptId) {
-		identifiers = append(identifiers, "CheqiReceiptId")
-	}
-	if ptrNotEmpty(details.PairingCode) {
-		identifiers = append(identifiers, "PairingCode")
-	}
-	log.Printf("[DEBUG] Available identifiers identifiers=%v", identifiers)
 }

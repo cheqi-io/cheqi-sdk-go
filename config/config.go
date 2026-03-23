@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"strings"
 )
 
 // Environment represents a predefined Cheqi API environment.
@@ -23,13 +22,15 @@ type Config struct {
 	privateKey     string
 	timeoutSeconds int
 	maxRetries     int
+	logger         *log.Logger
 }
 
-func (c *Config) APIEndpoint() string  { return c.apiEndpoint }
-func (c *Config) APIKey() string       { return c.apiKey }
-func (c *Config) PrivateKey() string   { return c.privateKey }
-func (c *Config) TimeoutSeconds() int  { return c.timeoutSeconds }
-func (c *Config) MaxRetries() int      { return c.maxRetries }
+func (c *Config) APIEndpoint() string { return c.apiEndpoint }
+func (c *Config) APIKey() string      { return c.apiKey }
+func (c *Config) PrivateKey() string  { return c.privateKey }
+func (c *Config) TimeoutSeconds() int { return c.timeoutSeconds }
+func (c *Config) MaxRetries() int     { return c.maxRetries }
+func (c *Config) Logger() *log.Logger { return c.logger }
 
 // Builder constructs a Config instance.
 type Builder struct {
@@ -38,6 +39,7 @@ type Builder struct {
 	privateKey     string
 	timeoutSeconds int
 	maxRetries     int
+	logger         *log.Logger
 }
 
 // NewBuilder creates a new Config builder with default values.
@@ -78,30 +80,23 @@ func (b *Builder) MaxRetries(maxRetries int) *Builder {
 	return b
 }
 
+func (b *Builder) Logger(logger *log.Logger) *Builder {
+	b.logger = logger
+	return b
+}
+
 // Build validates the configuration and returns an immutable Config.
 func (b *Builder) Build() (*Config, error) {
 	if b.apiEndpoint == "" {
 		return nil, errors.New("API endpoint must be set using APIEndpoint or CustomAPIEndpoint")
 	}
 
-	if b.apiKey == "" {
-		log.Printf("[WARN] No API key configured. API calls will fail unless access tokens are provided explicitly.")
-	} else if !isValidAPIKeyFormat(b.apiKey) {
-		log.Printf("[WARN] API key does not match expected format (sk_live_* or sk_test_*)")
-	}
-
 	if b.timeoutSeconds <= 0 {
 		return nil, fmt.Errorf("timeout must be positive, got: %d", b.timeoutSeconds)
-	}
-	if b.timeoutSeconds > 300 {
-		log.Printf("[WARN] Timeout is very high, consider using a lower value timeout=%d", b.timeoutSeconds)
 	}
 
 	if b.maxRetries < 0 {
 		return nil, fmt.Errorf("max retries cannot be negative, got: %d", b.maxRetries)
-	}
-	if b.maxRetries > 10 {
-		log.Printf("[WARN] Max retries is very high, consider using a lower value maxRetries=%d", b.maxRetries)
 	}
 
 	cfg := &Config{
@@ -110,17 +105,8 @@ func (b *Builder) Build() (*Config, error) {
 		privateKey:     b.privateKey,
 		timeoutSeconds: b.timeoutSeconds,
 		maxRetries:     b.maxRetries,
+		logger:         b.logger,
 	}
-
-	authMode := "None (tokens required per-call)"
-	if b.apiKey != "" {
-		authMode = "API Key"
-	}
-	log.Printf("[INFO] CheqiSDK config created endpoint=%s authMode=%s timeout=%d maxRetries=%d", b.apiEndpoint, authMode, b.timeoutSeconds, b.maxRetries)
 
 	return cfg, nil
-}
-
-func isValidAPIKeyFormat(key string) bool {
-	return strings.HasPrefix(key, "sk_live_") || strings.HasPrefix(key, "sk_test_")
 }

@@ -3,12 +3,11 @@ package creditnote
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"log"
 	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
@@ -23,7 +22,6 @@ type Service struct {
 
 // NewService creates a new credit note service.
 func NewService(apiClient *httpclient.Client, encSvc *encryption.Service, matchSvc *matching.Service) *Service {
-	log.Printf("[INFO] CreditNoteService initialized")
 	return &Service{
 		apiClient:         apiClient,
 		encryptionService: encSvc,
@@ -33,11 +31,8 @@ func NewService(apiClient *httpclient.Client, encSvc *encryption.Service, matchS
 
 // ProcessCompleteCreditNote handles the complete credit note workflow with an access token.
 func (s *Service) ProcessCompleteCreditNote(ctx context.Context, details *models.IdentificationDetails, request *models.CreditNoteTemplateRequest, accessToken string) (*models.CreditNoteResult, error) {
-	if details == nil {
-		return nil, models.NewSDKError("IdentificationDetails cannot be null", models.ErrorCodeValidation, 400, nil)
-	}
-	if request == nil {
-		return nil, models.NewSDKError("CreditNoteTemplateRequest cannot be null", models.ErrorCodeValidation, 400, nil)
+	if err := validateInputs(details, request); err != nil {
+		return nil, err
 	}
 	if strings.TrimSpace(accessToken) == "" {
 		return nil, models.NewSDKError("Access token cannot be null or empty", models.ErrorCodeAuthFailed, 401, nil)
@@ -47,11 +42,8 @@ func (s *Service) ProcessCompleteCreditNote(ctx context.Context, details *models
 
 // ProcessCompleteCreditNoteWithAPIKey handles the complete credit note workflow using the API key.
 func (s *Service) ProcessCompleteCreditNoteWithAPIKey(ctx context.Context, details *models.IdentificationDetails, request *models.CreditNoteTemplateRequest) (*models.CreditNoteResult, error) {
-	if details == nil {
-		return nil, models.NewSDKError("IdentificationDetails cannot be null", models.ErrorCodeValidation, 400, nil)
-	}
-	if request == nil {
-		return nil, models.NewSDKError("CreditNoteTemplateRequest cannot be null", models.ErrorCodeValidation, 400, nil)
+	if err := validateInputs(details, request); err != nil {
+		return nil, err
 	}
 	return s.processInternal(ctx, details, request, nil)
 }
@@ -80,12 +72,14 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 	var matchResponse *models.RecipientResolutionResponse
 	var err error
 	if withAccessToken {
+		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: starting credit note workflow auth=access token")
 		matchResponse, err = s.matchingService.MatchCustomer(ctx, details, *accessToken)
 	} else {
+		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: starting credit note workflow auth=API key")
 		matchResponse, err = s.matchingService.MatchCustomerWithAPIKey(ctx, details)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("customer matching failed: %w", err)
+		return nil, models.NewSDKError("Customer matching failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
 	if !models.Deref(matchResponse.CustomerFound) {
@@ -113,20 +107,23 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		templateResponse, err = s.GenerateCreditNoteTemplateWithAPIKey(ctx, request, formats)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("credit note template generation failed: %w", err)
+		return nil, models.NewSDKError("Credit note template generation failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
 	var encryptedCreditNotes []models.EncryptedCreditNote
 	for _, recipient := range models.Deref(matchResponse.Recipients) {
 		envelope := buildCreditNoteEnvelopeForRecipient(&recipient, templateResponse)
+		if err := validateRecipientDelivery(&recipient, envelope); err != nil {
+			return nil, err
+		}
 		envelopeJSON, err := json.Marshal(envelope)
 		if err != nil {
-			return nil, fmt.Errorf("failed to serialize envelope: %w", err)
+			return nil, models.NewSDKError("Failed to serialize credit note envelope", models.ErrorCodeUnknown, 0, err)
 		}
 
 		encCN, err := s.encryptionService.EncryptCreditNoteForRecipient(string(envelopeJSON), &recipient)
 		if err != nil {
-			return nil, fmt.Errorf("failed to encrypt credit note for recipient %s: %w", models.Deref(recipient.Id), err)
+			return nil, models.NewSDKError("Failed to encrypt credit note for recipient", models.ErrorCodeEncryptionFailed, 0, err)
 		}
 
 		// Set receiptFormats from the recipient's accepted formats
@@ -143,8 +140,10 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 
 	var templateContent string
 	if templateResponse.Cheqi != nil {
-		cheqiBytes, _ := json.Marshal(templateResponse.Cheqi)
-		templateContent = string(cheqiBytes)
+		templateContent, err = utils.RFC8785CanonicalizeObject(templateResponse.Cheqi)
+		if err != nil {
+			return nil, models.NewSDKError("Failed to canonicalize credit note template", models.ErrorCodeUnknown, 0, err)
+		}
 	}
 	templateHash := utils.SHA256Hex(templateContent)
 
@@ -156,7 +155,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		response, err = s.apiClient.SendEncryptedCreditNotesWithAPIKey(ctx, models.Deref(matchResponse.MatchId), parentReceiptID, encryptedCreditNotes, templateHash)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to send encrypted credit notes: %w", err)
+		return nil, models.NewSDKError("Failed to send encrypted credit notes", models.ErrorCodeNetworkError, 0, err)
 	}
 
 	return &models.CreditNoteResult{
@@ -184,4 +183,36 @@ func buildCreditNoteEnvelopeForRecipient(recipient *models.MatchedRecipient, res
 		}
 	}
 	return envelope
+}
+
+func validateInputs(details *models.IdentificationDetails, request *models.CreditNoteTemplateRequest) error {
+	if details == nil {
+		return models.NewSDKError("IdentificationDetails cannot be null", models.ErrorCodeValidation, 400, nil)
+	}
+	if request == nil {
+		return models.NewSDKError("CreditNoteTemplateRequest cannot be null", models.ErrorCodeValidation, 400, nil)
+	}
+	if strings.TrimSpace(models.Deref(details.CheqiReceiptId)) == "" {
+		return models.NewSDKError("CheqiReceiptId is required for credit note workflows", models.ErrorCodeValidation, 400, nil)
+	}
+	return nil
+}
+
+func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *models.ReceiptEnvelope) error {
+	if recipient == nil {
+		return models.NewSDKError("Recipient cannot be nil", models.ErrorCodeValidation, 400, nil)
+	}
+	if strings.TrimSpace(models.Deref(recipient.Id)) == "" {
+		return models.NewSDKError("Recipient ID cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if strings.TrimSpace(models.Deref(recipient.PublicKey)) == "" {
+		return models.NewSDKError("Recipient public key cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if recipient.AcceptedFormats == nil || len(*recipient.AcceptedFormats) == 0 {
+		return models.NewSDKError("Recipient accepted formats cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if envelope == nil || (envelope.CheqiReceipt == nil && envelope.UblXml == "") {
+		return models.NewSDKError("Recipient delivery envelope is empty", models.ErrorCodeValidation, 400, nil)
+	}
+	return nil
 }

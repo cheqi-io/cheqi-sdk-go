@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"math"
 	"math/rand"
 	"net/http"
@@ -14,6 +13,7 @@ import (
 	"time"
 
 	"github.com/cheqi-io/cheqi-sdk-go/config"
+	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 )
 
@@ -35,6 +35,10 @@ type Client struct {
 	httpClient *http.Client
 }
 
+func (c *Client) Config() *config.Config {
+	return c.config
+}
+
 // NewClient creates a new API client.
 func NewClient(cfg *config.Config) *Client {
 	transport := &http.Transport{
@@ -47,8 +51,6 @@ func NewClient(cfg *config.Config) *Client {
 		Timeout:   time.Duration(cfg.TimeoutSeconds()) * time.Second,
 		Transport: transport,
 	}
-
-	log.Printf("[INFO] CheqiApiClient initialized endpoint=%s maxRetries=%d timeout=%d", cfg.APIEndpoint(), cfg.MaxRetries(), cfg.TimeoutSeconds())
 
 	return &Client{
 		config:     cfg,
@@ -113,7 +115,7 @@ func (c *Client) MatchCustomer(ctx context.Context, request *models.Identificati
 	if err := c.postJSON(ctx, CustomerMatchEndpoint, request, &result, accessToken); err != nil {
 		return nil, err
 	}
-	log.Printf("[INFO] Customer match successful customerFound=%v", models.Deref(result.CustomerFound))
+	sdklog.Printf(c.config.Logger(), "cheqi sdk: customer match completed customerFound=%t", models.Deref(result.CustomerFound))
 	return &result, nil
 }
 
@@ -127,7 +129,7 @@ func (c *Client) MatchCustomerWithAPIKey(ctx context.Context, request *models.Id
 	if err := c.postJSONWithAPIKey(ctx, CustomerMatchEndpoint, request, &result); err != nil {
 		return nil, err
 	}
-	log.Printf("[INFO] Customer match successful customerFound=%v", models.Deref(result.CustomerFound))
+	sdklog.Printf(c.config.Logger(), "cheqi sdk: customer match completed customerFound=%t", models.Deref(result.CustomerFound))
 	return &result, nil
 }
 
@@ -136,14 +138,20 @@ func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encr
 	if accessToken == "" {
 		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
+	if strings.TrimSpace(matchID) == "" {
+		return nil, models.NewAPIError("Match ID is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 	if len(encryptedReceipts) == 0 {
 		return nil, models.NewAPIError("Encrypted receipts cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
 	}
+	if strings.TrimSpace(templateHash) == "" {
+		return nil, models.NewAPIError("Template hash is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 
 	request := &models.EncryptedReceiptsRequest{
-		MatchId:           matchID,
+		MatchId:                  matchID,
 		EncryptedReceiptRequests: encryptedReceipts,
-		TemplateHash:      templateHash,
+		TemplateHash:             templateHash,
 	}
 
 	var result models.ReceiptCreatedResponse
@@ -155,14 +163,20 @@ func (c *Client) SendEncryptedReceipts(ctx context.Context, matchID string, encr
 
 // SendEncryptedReceiptsWithAPIKey sends encrypted receipts using the API key.
 func (c *Client) SendEncryptedReceiptsWithAPIKey(ctx context.Context, matchID string, encryptedReceipts []models.EncryptedReceiptRequest, templateHash string) (*models.ReceiptCreatedResponse, error) {
+	if strings.TrimSpace(matchID) == "" {
+		return nil, models.NewAPIError("Match ID is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 	if len(encryptedReceipts) == 0 {
 		return nil, models.NewAPIError("Encrypted receipts cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
 	}
+	if strings.TrimSpace(templateHash) == "" {
+		return nil, models.NewAPIError("Template hash is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 
 	request := &models.EncryptedReceiptsRequest{
-		MatchId:           matchID,
+		MatchId:                  matchID,
 		EncryptedReceiptRequests: encryptedReceipts,
-		TemplateHash:      templateHash,
+		TemplateHash:             templateHash,
 	}
 
 	var result models.ReceiptCreatedResponse
@@ -177,8 +191,17 @@ func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCh
 	if accessToken == "" {
 		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
+	if strings.TrimSpace(matchID) == "" {
+		return nil, models.NewAPIError("Match ID is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if strings.TrimSpace(parentCheqiReceiptID) == "" {
+		return nil, models.NewAPIError("Parent Cheqi receipt ID is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 	if len(encryptedCreditNotes) == 0 {
 		return nil, models.NewAPIError("Encrypted credit notes cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if strings.TrimSpace(templateHash) == "" {
+		return nil, models.NewAPIError("Template hash is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
 
 	request := &models.EncryptedCreditNotesRequest{
@@ -197,8 +220,17 @@ func (c *Client) SendEncryptedCreditNotes(ctx context.Context, matchID, parentCh
 
 // SendEncryptedCreditNotesWithAPIKey sends encrypted credit notes using the API key.
 func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID, parentCheqiReceiptID string, encryptedCreditNotes []models.EncryptedCreditNote, templateHash string) (*models.CreditNoteCreatedResponse, error) {
+	if strings.TrimSpace(matchID) == "" {
+		return nil, models.NewAPIError("Match ID is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if strings.TrimSpace(parentCheqiReceiptID) == "" {
+		return nil, models.NewAPIError("Parent Cheqi receipt ID is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 	if len(encryptedCreditNotes) == 0 {
 		return nil, models.NewAPIError("Encrypted credit notes cannot be empty", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if strings.TrimSpace(templateHash) == "" {
+		return nil, models.NewAPIError("Template hash is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
 
 	request := &models.EncryptedCreditNotesRequest{
@@ -217,6 +249,9 @@ func (c *Client) SendEncryptedCreditNotesWithAPIKey(ctx context.Context, matchID
 
 // SendReceiptViaEmail sends a receipt via email using the API key.
 func (c *Client) SendReceiptViaEmail(ctx context.Context, customerEmail string, cheqiReceipt models.CheqiReceipt) error {
+	if strings.TrimSpace(customerEmail) == "" {
+		return models.NewAPIError("Customer email is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 	request := &models.EmailReceiptRequest{
 		CustomerEmail: customerEmail,
 		CheqiReceipt:  cheqiReceipt,
@@ -226,6 +261,12 @@ func (c *Client) SendReceiptViaEmail(ctx context.Context, customerEmail string, 
 
 // SendReceiptViaEmailWithToken sends a receipt via email using an access token.
 func (c *Client) SendReceiptViaEmailWithToken(ctx context.Context, customerEmail string, cheqiReceipt models.CheqiReceipt, accessToken string) error {
+	if strings.TrimSpace(accessToken) == "" {
+		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if strings.TrimSpace(customerEmail) == "" {
+		return models.NewAPIError("Customer email is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
 	request := &models.EmailReceiptRequest{
 		CustomerEmail: customerEmail,
 		CheqiReceipt:  cheqiReceipt,
@@ -270,14 +311,13 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 			return models.NewAPIError("Failed to marshal request body: "+err.Error(), 0, models.ErrorCodeUnknown, err)
 		}
 		bodyReader = bytes.NewReader(jsonBytes)
-		log.Printf("[DEBUG] Request body path=%s body=%s", path, string(jsonBytes))
 	}
 
 	var lastErr error
 	for attempt := 0; attempt <= c.config.MaxRetries(); attempt++ {
 		if attempt > 0 {
 			backoff := c.calculateBackoff(attempt)
-			log.Printf("[DEBUG] Retrying request attempt=%d backoff=%v path=%s", attempt, backoff, path)
+			sdklog.Printf(c.config.Logger(), "cheqi sdk: retrying request method=%s path=%s attempt=%d backoff=%s", method, path, attempt, backoff)
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
@@ -300,11 +340,12 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 		req.Header.Set("Accept", "application/json")
 		req.Header.Set("User-Agent", userAgent)
 
-		log.Printf("[DEBUG] Sending request method=%s url=%s attempt=%d", method, url, attempt)
+		sdklog.Printf(c.config.Logger(), "cheqi sdk: sending request method=%s path=%s attempt=%d", method, path, attempt)
 
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
 			lastErr = models.NewAPIError("Network error: "+err.Error(), 0, models.ErrorCodeNetworkError, err)
+			sdklog.Printf(c.config.Logger(), "cheqi sdk: request failed method=%s path=%s attempt=%d category=network", method, path, attempt)
 			continue
 		}
 
@@ -316,6 +357,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 		}
 
 		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			sdklog.Printf(c.config.Logger(), "cheqi sdk: request completed method=%s path=%s status=%d", method, path, resp.StatusCode)
 			if result != nil && len(respBody) > 0 {
 				if err := json.Unmarshal(respBody, result); err != nil {
 					return models.NewAPIError("Failed to parse response: "+err.Error(), resp.StatusCode, models.ErrorCodeUnknown, err)
@@ -323,6 +365,8 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body, resul
 			}
 			return nil
 		}
+
+		sdklog.Printf(c.config.Logger(), "cheqi sdk: request completed method=%s path=%s status=%d", method, path, resp.StatusCode)
 
 		if resp.StatusCode < 500 && resp.StatusCode != 429 {
 			errMsg := string(respBody)

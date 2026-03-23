@@ -3,6 +3,8 @@
 package cheqi
 
 import (
+	"log"
+
 	"github.com/cheqi-io/cheqi-sdk-go/config"
 	"github.com/cheqi-io/cheqi-sdk-go/creditnote"
 	"github.com/cheqi-io/cheqi-sdk-go/decryption"
@@ -57,6 +59,10 @@ func WithMaxRetries(maxRetries int) Option {
 	return func(b *config.Builder) { b.MaxRetries(maxRetries) }
 }
 
+func WithLogger(logger *log.Logger) Option {
+	return func(b *config.Builder) { b.Logger(logger) }
+}
+
 // NewSDK creates a new Cheqi SDK instance with the given options.
 func NewSDK(opts ...Option) (*SDK, error) {
 	builder := config.NewBuilder()
@@ -89,11 +95,11 @@ func NewSDK(opts ...Option) (*SDK, error) {
 	}, nil
 }
 
-func (s *SDK) EncryptionService() *encryption.Service       { return s.encryptionService }
-func (s *SDK) DecryptionService() *decryption.Service       { return s.decryptionService }
-func (s *SDK) MatchingService() *matching.Service           { return s.matchingService }
-func (s *SDK) ReceiptService() *receipt.Service             { return s.receiptService }
-func (s *SDK) VerificationService() *verification.Service   { return s.verificationService }
-func (s *SDK) CreditNoteService() *creditnote.Service       { return s.creditNoteService }
-func (s *SDK) APIClient() *httpclient.Client                { return s.apiClient }
-func (s *SDK) Config() *config.Config                       { return s.config }
+func (s *SDK) EncryptionService() *encryption.Service     { return s.encryptionService }
+func (s *SDK) DecryptionService() *decryption.Service     { return s.decryptionService }
+func (s *SDK) MatchingService() *matching.Service         { return s.matchingService }
+func (s *SDK) ReceiptService() *receipt.Service           { return s.receiptService }
+func (s *SDK) VerificationService() *verification.Service { return s.verificationService }
+func (s *SDK) CreditNoteService() *creditnote.Service     { return s.creditNoteService }
+func (s *SDK) APIClient() *httpclient.Client              { return s.apiClient }
+func (s *SDK) Config() *config.Config                     { return s.config }

@@ -10,7 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"log"
+	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
@@ -26,15 +26,14 @@ type Service struct{}
 
 // NewService creates a new decryption service.
 func NewService() *Service {
-	log.Printf("[INFO] DecryptionService initialized with AES-256-GCM and RSA-OAEP")
 	return &Service{}
 }
 
 // DecryptedReceipt contains the decrypted receipt content.
 type DecryptedReceipt struct {
-	ReceiptContent   string
-	CustomerDetails  string
-	ReceiptEnvelope  *models.ReceiptEnvelope
+	ReceiptContent  string
+	CustomerDetails string
+	ReceiptEnvelope *models.ReceiptEnvelope
 }
 
 // DecryptedCreditNote contains the decrypted credit note content.
@@ -44,7 +43,18 @@ type DecryptedCreditNote struct {
 
 // DecryptReceipt decrypts a hybrid-encrypted receipt using the client's private key.
 func (s *Service) DecryptReceipt(encryptedReceipt *models.EncryptedReceipt, privateKeyBase64 string) (*DecryptedReceipt, error) {
-	log.Printf("[INFO] Starting receipt decryption recipientId=%s", encryptedReceipt.RecipientID)
+	if encryptedReceipt == nil {
+		return nil, &models.DecryptionError{Message: "encrypted receipt cannot be nil"}
+	}
+	if strings.TrimSpace(privateKeyBase64) == "" {
+		return nil, &models.DecryptionError{Message: "private key cannot be empty"}
+	}
+	if strings.TrimSpace(encryptedReceipt.EncryptedReceipt) == "" {
+		return nil, &models.DecryptionError{Message: "encrypted receipt content cannot be empty"}
+	}
+	if strings.TrimSpace(encryptedReceipt.EncryptedSymmetricKey) == "" {
+		return nil, &models.DecryptionError{Message: "encrypted symmetric key cannot be empty"}
+	}
 
 	// Step 1: Decrypt the receipt AES key using RSA private key
 	receiptAESKey, err := rsaDecryptKey(encryptedReceipt.EncryptedSymmetricKey, privateKeyBase64)
@@ -73,11 +83,7 @@ func (s *Service) DecryptReceipt(encryptedReceipt *models.EncryptedReceipt, priv
 
 	// Parse receipt envelope
 	var envelope models.ReceiptEnvelope
-	if err := json.Unmarshal([]byte(receiptContent), &envelope); err != nil {
-		log.Printf("[DEBUG] Receipt content is not a standard envelope format error=%v", err)
-	}
-
-	log.Printf("[INFO] Receipt decrypted successfully recipientId=%s", encryptedReceipt.RecipientID)
+	_ = json.Unmarshal([]byte(receiptContent), &envelope)
 
 	return &DecryptedReceipt{
 		ReceiptContent:  receiptContent,
@@ -88,7 +94,18 @@ func (s *Service) DecryptReceipt(encryptedReceipt *models.EncryptedReceipt, priv
 
 // DecryptCreditNote decrypts a hybrid-encrypted credit note using the issuer's private key.
 func (s *Service) DecryptCreditNote(encrypted *models.EncryptedCreditNoteInitiationRequest, privateKeyBase64 string) (*DecryptedCreditNote, error) {
-	log.Printf("[INFO] Starting credit note decryption cheqiReceiptId=%s", models.Deref(encrypted.CheqiReceiptId))
+	if encrypted == nil {
+		return nil, &models.DecryptionError{Message: "encrypted credit note cannot be nil"}
+	}
+	if strings.TrimSpace(privateKeyBase64) == "" {
+		return nil, &models.DecryptionError{Message: "private key cannot be empty"}
+	}
+	if strings.TrimSpace(models.Deref(encrypted.EncryptedSymmetricKey)) == "" {
+		return nil, &models.DecryptionError{Message: "encrypted symmetric key cannot be empty"}
+	}
+	if strings.TrimSpace(models.Deref(encrypted.EncryptedCreditNoteInitiationRequest)) == "" {
+		return nil, &models.DecryptionError{Message: "encrypted credit note content cannot be empty"}
+	}
 
 	aesKey, err := rsaDecryptKey(models.Deref(encrypted.EncryptedSymmetricKey), privateKeyBase64)
 	if err != nil {
@@ -99,8 +116,6 @@ func (s *Service) DecryptCreditNote(encrypted *models.EncryptedCreditNoteInitiat
 	if err != nil {
 		return nil, &models.DecryptionError{Message: "failed to decrypt credit note content", Cause: err}
 	}
-
-	log.Printf("[INFO] Credit note decrypted successfully cheqiReceiptId=%s", models.Deref(encrypted.CheqiReceiptId))
 
 	return &DecryptedCreditNote{Content: content}, nil
 }

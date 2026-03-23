@@ -3,12 +3,11 @@ package receipt
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"log"
 	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
@@ -33,7 +32,6 @@ type Service struct {
 
 // NewService creates a new receipt service.
 func NewService(apiClient *httpclient.Client, encSvc *encryption.Service, matchSvc *matching.Service) *Service {
-	log.Printf("[INFO] ReceiptService initialized")
 	return &Service{
 		apiClient:         apiClient,
 		encryptionService: encSvc,
@@ -83,7 +81,7 @@ func (s *Service) GenerateReceiptTemplate(ctx context.Context, request *models.R
 		ReceiptTemplateRequest: *request,
 		Formats:                formats,
 		BuyerCountryCode:       buyerCountryCode,
-		BuyerType:    recipientEntityType,
+		BuyerType:              recipientEntityType,
 		TaxesApplied:           taxesApplied,
 	}
 
@@ -100,7 +98,7 @@ func (s *Service) GenerateReceiptTemplateWithAPIKey(ctx context.Context, request
 		ReceiptTemplateRequest: *request,
 		Formats:                formats,
 		BuyerCountryCode:       buyerCountryCode,
-		BuyerType:    recipientEntityType,
+		BuyerType:              recipientEntityType,
 		TaxesApplied:           taxesApplied,
 	}
 
@@ -133,7 +131,7 @@ func (s *Service) SendReceiptViaEmail(ctx context.Context, email string, cheqiRe
 	}
 
 	if err := s.apiClient.SendReceiptViaEmail(ctx, email, cheqiReceipt); err != nil {
-		return nil, models.NewSDKError("Failed to send receipt via email: "+err.Error(), "", 0, err)
+		return nil, models.NewSDKError("Failed to send receipt via email", models.ErrorCodeNetworkError, 0, err)
 	}
 
 	return &Result{
@@ -153,7 +151,7 @@ func (s *Service) SendReceiptViaEmailWithToken(ctx context.Context, email string
 	}
 
 	if err := s.apiClient.SendReceiptViaEmailWithToken(ctx, email, cheqiReceipt, accessToken); err != nil {
-		return nil, models.NewSDKError("Failed to send receipt via email: "+err.Error(), "", 0, err)
+		return nil, models.NewSDKError("Failed to send receipt via email", models.ErrorCodeNetworkError, 0, err)
 	}
 
 	return &Result{
@@ -171,6 +169,12 @@ func (s *Service) CreateEncryptedReceipt(purchaseReceipt string, recipient *mode
 	if recipient == nil {
 		return nil, models.NewSDKError("Recipient cannot be nil", models.ErrorCodeValidation, 400, nil)
 	}
+	if strings.TrimSpace(models.Deref(recipient.Id)) == "" {
+		return nil, models.NewSDKError("Recipient ID cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if strings.TrimSpace(models.Deref(recipient.PublicKey)) == "" {
+		return nil, models.NewSDKError("Recipient public key cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
 	return s.encryptionService.EncryptReceiptForRecipient(purchaseReceipt, recipient)
 }
 
@@ -181,7 +185,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		authMode = "access token"
 	}
 
-	log.Printf("[DEBUG] Matching customer using payment details authMode=%s", authMode)
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: starting receipt workflow auth=%s", authMode)
 
 	var matchResponse *models.RecipientResolutionResponse
 	var err error
@@ -191,11 +195,11 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		matchResponse, err = s.matchingService.MatchCustomerWithAPIKey(ctx, details)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("customer matching failed: %w", err)
+		return nil, models.NewSDKError("Customer matching failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
-	if !models.Deref(matchResponse.CustomerFound) && details.RecipientEmail == nil {
-		log.Printf("[INFO] Customer not found and no email provided - skipping template generation")
+	if !models.Deref(matchResponse.CustomerFound) && !ptrNotEmpty(details.RecipientEmail) {
+		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: receipt workflow customer not found and email fallback unavailable")
 		return &Result{
 			Success:        false,
 			DeliveryStatus: models.DeliveryStatusCustomerNotFound,
@@ -216,7 +220,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 	buyerCountryCode := models.Deref(matchResponse.BuyerCountryCode)
 	recipientEntityType := models.BuyerType(models.Deref(matchResponse.BuyerType))
 
-	log.Printf("[DEBUG] Generating receipt template authMode=%s", authMode)
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: generating receipt template auth=%s", authMode)
 
 	var templateResponse *models.ReceiptTemplateResponse
 	if withAccessToken {
@@ -225,24 +229,30 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		templateResponse, err = s.GenerateReceiptTemplateWithAPIKey(ctx, request, formats, buyerCountryCode, recipientEntityType, true)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("template generation failed: %w", err)
+		return nil, models.NewSDKError("Template generation failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
 	if models.Deref(matchResponse.CustomerFound) {
 		recipients := models.Deref(matchResponse.Recipients)
-		log.Printf("[DEBUG] Creating encrypted receipts recipientCount=%d", len(recipients))
+		if len(recipients) == 0 {
+			return nil, models.NewSDKError("Customer was matched but no recipients were returned", models.ErrorCodeInvalidRequest, 0, nil)
+		}
+		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: creating encrypted receipts recipientCount=%d", len(recipients))
 
 		var encryptedReceipts []models.EncryptedReceiptRequest
 		for _, recipient := range recipients {
 			envelope := buildEnvelopeForRecipient(&recipient, templateResponse)
+			if err := validateRecipientDelivery(&recipient, envelope); err != nil {
+				return nil, err
+			}
 			envelopeJSON, err := json.Marshal(envelope)
 			if err != nil {
-				return nil, fmt.Errorf("failed to serialize envelope: %w", err)
+				return nil, models.NewSDKError("Failed to serialize receipt envelope", models.ErrorCodeUnknown, 0, err)
 			}
 
 			encDTO, err := s.encryptionService.EncryptReceiptForRecipient(string(envelopeJSON), &recipient)
 			if err != nil {
-				return nil, fmt.Errorf("failed to encrypt receipt for recipient %s: %w", models.Deref(recipient.Id), err)
+				return nil, models.NewSDKError("Failed to encrypt receipt for recipient", models.ErrorCodeEncryptionFailed, 0, err)
 			}
 
 			encDTO.NotificationDisplayCode = notificationDisplayCode
@@ -261,12 +271,14 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 
 		var templateContent string
 		if templateResponse.Cheqi != nil {
-			cheqiBytes, _ := json.Marshal(templateResponse.Cheqi)
-			templateContent = string(cheqiBytes)
+			templateContent, err = utils.RFC8785CanonicalizeObject(templateResponse.Cheqi)
+			if err != nil {
+				return nil, models.NewSDKError("Failed to canonicalize receipt template", models.ErrorCodeUnknown, 0, err)
+			}
 		}
 		templateHash := utils.SHA256Hex(templateContent)
 
-		log.Printf("[DEBUG] Sending encrypted receipts count=%d authMode=%s", len(encryptedReceipts), authMode)
+		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: sending encrypted receipts count=%d auth=%s", len(encryptedReceipts), authMode)
 
 		var response *models.ReceiptCreatedResponse
 		if withAccessToken {
@@ -275,10 +287,10 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 			response, err = s.SendEncryptedReceiptsWithAPIKey(ctx, encryptedReceipts, templateHash, matchResponse)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("failed to send encrypted receipts: %w", err)
+			return nil, models.NewSDKError("Failed to send encrypted receipts", models.ErrorCodeNetworkError, 0, err)
 		}
 
-		log.Printf("[INFO] Receipt processing completed successfully")
+		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: receipt workflow completed delivery=%s", models.DeliveryStatusDeliveredDigital)
 		return &Result{
 			Success:        true,
 			DeliveryStatus: models.DeliveryStatusDeliveredDigital,
@@ -287,14 +299,14 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		}, nil
 	}
 
-	log.Printf("[INFO] Customer not found, sending receipt via email")
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: falling back to email delivery")
 	if templateResponse.Cheqi != nil {
 		if withAccessToken {
 			return s.SendReceiptViaEmailWithToken(ctx, models.Deref(details.RecipientEmail), *templateResponse.Cheqi, *accessToken)
 		}
 		return s.SendReceiptViaEmail(ctx, models.Deref(details.RecipientEmail), *templateResponse.Cheqi)
 	}
-	return nil, fmt.Errorf("no cheqi receipt available for email delivery")
+	return nil, models.NewSDKError("No Cheqi receipt available for email delivery", models.ErrorCodeInvalidRequest, 0, nil)
 }
 
 func buildEnvelopeForRecipient(recipient *models.MatchedRecipient, response *models.ReceiptTemplateResponse) *models.ReceiptEnvelope {
@@ -330,6 +342,25 @@ func validateInputs(details *models.IdentificationDetails, request *models.Recei
 	return nil
 }
 
+func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *models.ReceiptEnvelope) error {
+	if recipient == nil {
+		return models.NewSDKError("Recipient cannot be nil", models.ErrorCodeValidation, 400, nil)
+	}
+	if strings.TrimSpace(models.Deref(recipient.Id)) == "" {
+		return models.NewSDKError("Recipient ID cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if strings.TrimSpace(models.Deref(recipient.PublicKey)) == "" {
+		return models.NewSDKError("Recipient public key cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if recipient.AcceptedFormats == nil || len(*recipient.AcceptedFormats) == 0 {
+		return models.NewSDKError("Recipient accepted formats cannot be empty", models.ErrorCodeValidation, 400, nil)
+	}
+	if envelope == nil || (envelope.CheqiReceipt == nil && envelope.UblXml == "") {
+		return models.NewSDKError("Recipient delivery envelope is empty", models.ErrorCodeValidation, 400, nil)
+	}
+	return nil
+}
+
 func validateSendInputs(receipts []models.EncryptedReceiptRequest, hash string, match *models.RecipientResolutionResponse) error {
 	if len(receipts) == 0 {
 		return models.NewSDKError("Encrypted receipts cannot be null or empty", models.ErrorCodeValidation, 400, nil)
@@ -352,4 +383,8 @@ func validateEmail(email string) error {
 		return models.NewSDKError("Valid customer email is required", models.ErrorCodeValidation, 400, nil)
 	}
 	return nil
+}
+
+func ptrNotEmpty(s *string) bool {
+	return s != nil && strings.TrimSpace(*s) != ""
 }

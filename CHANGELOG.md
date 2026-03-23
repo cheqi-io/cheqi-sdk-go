@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+### Changed
+
+- Added opt-in SDK logging via `WithLogger(...)`.
+- Removed raw request body logging and restricted SDK logs to sanitized operational metadata.
+- Tightened fail-fast validation for receipt, credit note, HTTP client, encryption, and decryption flows.
+- Standardized workflow failures on typed SDK/API errors instead of relying on unstructured wrapped errors.
+- Switched receipt and credit-note `templateHash` generation to RFC 8785 canonicalized Cheqi JSON before hashing.
+
+### Added
+
+- Added regression tests for config validation, matching validation, credit note validation, and HTTP client logging/validation behavior.

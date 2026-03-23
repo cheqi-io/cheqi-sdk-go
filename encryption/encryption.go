@@ -9,8 +9,8 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"math/big"
+	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
@@ -27,20 +27,23 @@ type Service struct{}
 
 // NewService creates a new encryption service.
 func NewService() *Service {
-	log.Printf("[INFO] EncryptionService initialized with AES-256-GCM and RSA-OAEP")
 	return &Service{}
 }
 
 // EncryptReceiptForRecipient encrypts a receipt for a single recipient using hybrid encryption.
 func (s *Service) EncryptReceiptForRecipient(purchaseReceipt string, recipient *models.MatchedRecipient) (*models.EncryptedReceiptRequest, error) {
-	if purchaseReceipt == "" {
+	if strings.TrimSpace(purchaseReceipt) == "" {
 		return nil, &models.EncryptionError{Message: "purchase receipt cannot be empty"}
 	}
 	if recipient == nil {
 		return nil, &models.EncryptionError{Message: "recipient cannot be nil"}
 	}
-
-	log.Printf("[DEBUG] Encrypting receipt for recipient recipientId=%s", models.Deref(recipient.Id))
+	if strings.TrimSpace(models.Deref(recipient.Id)) == "" {
+		return nil, &models.EncryptionError{Message: "recipient ID cannot be empty"}
+	}
+	if strings.TrimSpace(models.Deref(recipient.PublicKey)) == "" {
+		return nil, &models.EncryptionError{Message: "recipient public key cannot be empty"}
+	}
 
 	aesKey, err := generateAESKey()
 	if err != nil {
@@ -67,14 +70,18 @@ func (s *Service) EncryptReceiptForRecipient(purchaseReceipt string, recipient *
 
 // EncryptCreditNoteForRecipient encrypts a credit note for a single recipient.
 func (s *Service) EncryptCreditNoteForRecipient(creditNote string, recipient *models.MatchedRecipient) (*models.EncryptedCreditNote, error) {
-	if creditNote == "" {
+	if strings.TrimSpace(creditNote) == "" {
 		return nil, &models.EncryptionError{Message: "credit note cannot be empty"}
 	}
 	if recipient == nil {
 		return nil, &models.EncryptionError{Message: "recipient cannot be nil"}
 	}
-
-	log.Printf("[DEBUG] Encrypting credit note for recipient recipientId=%s", models.Deref(recipient.Id))
+	if strings.TrimSpace(models.Deref(recipient.Id)) == "" {
+		return nil, &models.EncryptionError{Message: "recipient ID cannot be empty"}
+	}
+	if strings.TrimSpace(models.Deref(recipient.PublicKey)) == "" {
+		return nil, &models.EncryptionError{Message: "recipient public key cannot be empty"}
+	}
 
 	aesKey, err := generateAESKey()
 	if err != nil {
