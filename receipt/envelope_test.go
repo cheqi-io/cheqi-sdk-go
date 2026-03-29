@@ -16,7 +16,7 @@ func TestBuildEnvelopeForRecipient_CheqiOnly(t *testing.T) {
 	cheqiReceipt := &models.CheqiReceipt{}
 	response := &models.ReceiptTemplateResponse{
 		Cheqi: cheqiReceipt,
-		Ubl:   models.Ptr("<xml>test</xml>"),
+		UblPurchaseReceipt:   models.Ptr("<xml>test</xml>"),
 	}
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
@@ -39,7 +39,7 @@ func TestBuildEnvelopeForRecipient_UblOnly(t *testing.T) {
 	ublContent := "<PurchaseReceipt>test</PurchaseReceipt>"
 	response := &models.ReceiptTemplateResponse{
 		Cheqi: &models.CheqiReceipt{},
-		Ubl:   &ublContent,
+		UblPurchaseReceipt:   &ublContent,
 	}
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
@@ -64,7 +64,7 @@ func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
 	ublContent := "<PurchaseReceipt>test</PurchaseReceipt>"
 	response := &models.ReceiptTemplateResponse{
 		Cheqi: &models.CheqiReceipt{},
-		Ubl:   &ublContent,
+		UblPurchaseReceipt:   &ublContent,
 	}
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
@@ -84,7 +84,7 @@ func TestBuildEnvelopeForRecipient_NilFormats(t *testing.T) {
 
 	response := &models.ReceiptTemplateResponse{
 		Cheqi: &models.CheqiReceipt{},
-		Ubl:   models.Ptr("<xml/>"),
+		UblPurchaseReceipt:   models.Ptr("<xml/>"),
 	}
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
@@ -124,7 +124,7 @@ func TestBuildEnvelopeForRecipient_NilUblResponse(t *testing.T) {
 
 	response := &models.ReceiptTemplateResponse{
 		Cheqi: &models.CheqiReceipt{},
-		Ubl:   nil,
+		UblPurchaseReceipt:   nil,
 	}
 
 	envelope := buildEnvelopeForRecipient(recipient, response)

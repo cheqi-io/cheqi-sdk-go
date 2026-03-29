@@ -1515,8 +1515,7 @@ type EncryptedCreditNote struct {
 	OriginalReceiptId *string `json:"originalReceiptId,omitempty"`
 
 	// PublicKey Base64-encoded public key used to encrypt the request
-	PublicKey      string           `json:"publicKey"`
-	ReceiptFormats *[]ReceiptFormat `json:"receiptFormats,omitempty"`
+	PublicKey string `json:"publicKey"`
 
 	// ReceiverType Type of receiver for this receipt
 	ReceiverType *ReceiverType `json:"receiverType,omitempty"`
@@ -1550,8 +1549,7 @@ type EncryptedCreditNoteDto struct {
 	OriginalReceiptId *string `json:"originalReceiptId,omitempty"`
 
 	// PublicKey Base64-encoded public key used to encrypt the request
-	PublicKey      string           `json:"publicKey"`
-	ReceiptFormats *[]ReceiptFormat `json:"receiptFormats,omitempty"`
+	PublicKey string `json:"publicKey"`
 
 	// ReceiverType Type of receiver for this receipt
 	ReceiverType *ReceiverType `json:"receiverType,omitempty"`
@@ -1609,9 +1607,6 @@ type EncryptedReceiptRequest struct {
 
 	// PublicKey The public key that is used to encrypt the receipt
 	PublicKey *string `json:"publicKey,omitempty"`
-
-	// ReceiptFormats List of receipt formats to generate for this recipient
-	ReceiptFormats *[]ReceiptFormat `json:"receiptFormats,omitempty"`
 
 	// RecipientId ID of the recipient
 	RecipientId *string `json:"recipientId,omitempty"`

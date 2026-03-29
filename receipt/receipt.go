@@ -257,15 +257,6 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 
 			encDTO.NotificationDisplayCode = notificationDisplayCode
 
-			// Set receiptFormats from the recipient's accepted formats
-			if recipient.AcceptedFormats != nil {
-				rf := make([]models.ReceiptFormat, 0, len(*recipient.AcceptedFormats))
-				for _, f := range *recipient.AcceptedFormats {
-					rf = append(rf, models.ReceiptFormat(f))
-				}
-				encDTO.ReceiptFormats = &rf
-			}
-
 			encryptedReceipts = append(encryptedReceipts, *encDTO)
 		}
 

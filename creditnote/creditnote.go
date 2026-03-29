@@ -126,15 +126,6 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 			return nil, models.NewSDKError("Failed to encrypt credit note for recipient", models.ErrorCodeEncryptionFailed, 0, err)
 		}
 
-		// Set receiptFormats from the recipient's accepted formats
-		if recipient.AcceptedFormats != nil {
-			rf := make([]models.ReceiptFormat, 0, len(*recipient.AcceptedFormats))
-			for _, f := range *recipient.AcceptedFormats {
-				rf = append(rf, models.ReceiptFormat(f))
-			}
-			encCN.ReceiptFormats = &rf
-		}
-
 		encryptedCreditNotes = append(encryptedCreditNotes, *encCN)
 	}
 
