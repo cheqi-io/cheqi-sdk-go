@@ -40,7 +40,7 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 
 	envelope := &models.ReceiptEnvelope{
 		CheqiReceipt: &models.CheqiReceipt{},
-		UblXml:       "<PurchaseReceipt>test</PurchaseReceipt>",
+		UblPurchaseReceipt:       "<PurchaseReceipt>test</PurchaseReceipt>",
 	}
 	envelopeJSON, _ := json.Marshal(envelope)
 
@@ -75,8 +75,8 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 		t.Error("receipt envelope should be parsed")
 	}
 
-	if decrypted.ReceiptEnvelope.UblXml != "<PurchaseReceipt>test</PurchaseReceipt>" {
-		t.Errorf("UBL XML mismatch: got %s", decrypted.ReceiptEnvelope.UblXml)
+	if decrypted.ReceiptEnvelope.UblPurchaseReceipt != "<PurchaseReceipt>test</PurchaseReceipt>" {
+		t.Errorf("UBL Purchase Receipt mismatch: got %s", decrypted.ReceiptEnvelope.UblPurchaseReceipt)
 	}
 }
 

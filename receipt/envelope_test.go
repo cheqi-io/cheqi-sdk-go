@@ -24,13 +24,13 @@ func TestBuildEnvelopeForRecipient_CheqiOnly(t *testing.T) {
 	if envelope.CheqiReceipt == nil {
 		t.Error("expected CheqiReceipt to be set")
 	}
-	if envelope.UblXml != "" {
-		t.Error("expected UblXml to be empty for CHEQI-only recipient")
+	if envelope.UblPurchaseReceipt != "" {
+		t.Error("expected UblPurchaseReceipt to be empty for CHEQI-only recipient")
 	}
 }
 
 func TestBuildEnvelopeForRecipient_UblOnly(t *testing.T) {
-	ublFormat := models.UBLXML
+	ublFormat := models.UBLPURCHASERECEIPT
 	formats := []models.ReceiptFormat{ublFormat}
 	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
@@ -47,15 +47,15 @@ func TestBuildEnvelopeForRecipient_UblOnly(t *testing.T) {
 	if envelope.CheqiReceipt != nil {
 		t.Error("expected CheqiReceipt to be nil for UBL-only recipient")
 	}
-	if envelope.UblXml != ublContent {
-		t.Errorf("UblXml = %s, want %s", envelope.UblXml, ublContent)
+	if envelope.UblPurchaseReceipt != ublContent {
+		t.Errorf("UblPurchaseReceipt = %s, want %s", envelope.UblPurchaseReceipt, ublContent)
 	}
 }
 
 func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
 	formats := []models.ReceiptFormat{
 		models.CHEQI,
-		models.UBLXML,
+		models.UBLPURCHASERECEIPT,
 	}
 	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
@@ -72,8 +72,8 @@ func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
 	if envelope.CheqiReceipt == nil {
 		t.Error("expected CheqiReceipt to be set")
 	}
-	if envelope.UblXml != ublContent {
-		t.Errorf("UblXml = %s, want %s", envelope.UblXml, ublContent)
+	if envelope.UblPurchaseReceipt != ublContent {
+		t.Errorf("UblPurchaseReceipt = %s, want %s", envelope.UblPurchaseReceipt, ublContent)
 	}
 }
 
@@ -92,8 +92,8 @@ func TestBuildEnvelopeForRecipient_NilFormats(t *testing.T) {
 	if envelope.CheqiReceipt != nil {
 		t.Error("expected CheqiReceipt to be nil when no formats accepted")
 	}
-	if envelope.UblXml != "" {
-		t.Error("expected UblXml to be empty when no formats accepted")
+	if envelope.UblPurchaseReceipt != "" {
+		t.Error("expected UblPurchaseReceipt to be empty when no formats accepted")
 	}
 }
 
@@ -117,7 +117,7 @@ func TestBuildEnvelopeForRecipient_VatMetadata(t *testing.T) {
 }
 
 func TestBuildEnvelopeForRecipient_NilUblResponse(t *testing.T) {
-	formats := []models.ReceiptFormat{models.UBLXML}
+	formats := []models.ReceiptFormat{models.UBLPURCHASERECEIPT}
 	recipient := &models.MatchedRecipient{
 		AcceptedFormats: &formats,
 	}
@@ -129,7 +129,7 @@ func TestBuildEnvelopeForRecipient_NilUblResponse(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.UblXml != "" {
-		t.Error("expected UblXml to be empty when response.Ubl is nil")
+	if envelope.UblPurchaseReceipt != "" {
+		t.Error("expected UblPurchaseReceipt to be empty when response.UblPurchaseReceipt is nil")
 	}
 }

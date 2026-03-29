@@ -29,10 +29,10 @@ func (s *Service) CalculateCheqiReceiptHashFromObject(cheqiReceipt interface{}) 
 	return utils.RFC8785Hash(string(data))
 }
 
-// CalculateUblXmlHash computes the SHA-256 hash of a UBL XML string
+// CalculateUblHash computes the SHA-256 hash of a UBL XML string
 // after Exclusive C14N 1.0 canonicalization.
-func (s *Service) CalculateUblXmlHash(ublXml string) (string, error) {
-	return utils.XMLCanonicalHash(ublXml)
+func (s *Service) CalculateUblHash(ublPurchaseReceipt string) (string, error) {
+	return utils.XMLCanonicalHash(ublPurchaseReceipt)
 }
 
 // CanonicalizeCheqiReceipt canonicalizes a CheqiReceipt JSON string according to RFC 8785.
@@ -45,7 +45,7 @@ func (s *Service) CanonicalizeCheqiReceiptFromObject(cheqiReceipt interface{}) (
 	return utils.RFC8785CanonicalizeObject(cheqiReceipt)
 }
 
-// CanonicalizeUblXml canonicalizes a UBL XML string using Exclusive C14N 1.0.
-func (s *Service) CanonicalizeUblXml(ublXml string) (string, error) {
-	return utils.XMLCanonicalize(ublXml)
+// CanonicalizeUbl canonicalizes a UBL XML string using Exclusive C14N 1.0.
+func (s *Service) CanonicalizeUbl(ublPurchaseReceipt string) (string, error) {
+	return utils.XMLCanonicalize(ublPurchaseReceipt)
 }

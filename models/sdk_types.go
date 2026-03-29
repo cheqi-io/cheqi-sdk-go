@@ -16,7 +16,7 @@ func Deref[T any](p *T) T {
 // This is an SDK-internal type used to wrap receipt content before encryption.
 type ReceiptEnvelope struct {
 	CheqiReceipt *CheqiReceipt `json:"cheqiReceipt,omitempty"`
-	UblXml       string        `json:"ublXml,omitempty"`
+	UblPurchaseReceipt       string        `json:"ublPurchaseReceipt,omitempty"`
 	VatMetadata  *VatMetadata  `json:"vatMetadata,omitempty"`
 }
 

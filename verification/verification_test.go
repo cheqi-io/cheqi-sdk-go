@@ -55,10 +55,10 @@ func TestCanonicalizeCheqiReceipt(t *testing.T) {
 	}
 }
 
-func TestCalculateUblXmlHash(t *testing.T) {
+func TestCalculateUblHash(t *testing.T) {
 	svc := NewService()
 
-	hash, err := svc.CalculateUblXmlHash(`<root><child>text</child></root>`)
+	hash, err := svc.CalculateUblHash(`<root><child>text</child></root>`)
 	if err != nil {
 		t.Fatalf("hash failed: %v", err)
 	}
@@ -70,10 +70,10 @@ func TestCalculateUblXmlHash(t *testing.T) {
 	}
 }
 
-func TestCanonicalizeUblXml(t *testing.T) {
+func TestCanonicalizeUbl(t *testing.T) {
 	svc := NewService()
 
-	result, err := svc.CanonicalizeUblXml(`<?xml version="1.0"?><root>text</root>`)
+	result, err := svc.CanonicalizeUbl(`<?xml version="1.0"?><root>text</root>`)
 	if err != nil {
 		t.Fatalf("canonicalize failed: %v", err)
 	}

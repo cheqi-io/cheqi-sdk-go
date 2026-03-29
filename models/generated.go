@@ -409,8 +409,10 @@ func (e PaymentAccountDetailsAccountIdentifierType) Valid() bool {
 
 // Defines values for ReceiptFormat.
 const (
-	CHEQI  ReceiptFormat = "CHEQI"
-	UBLXML ReceiptFormat = "UBL_XML"
+	CHEQI              ReceiptFormat = "CHEQI"
+	UBLCREDITNOTE      ReceiptFormat = "UBL_CREDIT_NOTE"
+	UBLINVOICE         ReceiptFormat = "UBL_INVOICE"
+	UBLPURCHASERECEIPT ReceiptFormat = "UBL_PURCHASE_RECEIPT"
 )
 
 // Valid indicates whether the value is a known member of the ReceiptFormat enum.
@@ -418,7 +420,11 @@ func (e ReceiptFormat) Valid() bool {
 	switch e {
 	case CHEQI:
 		return true
-	case UBLXML:
+	case UBLCREDITNOTE:
+		return true
+	case UBLINVOICE:
+		return true
+	case UBLPURCHASERECEIPT:
 		return true
 	default:
 		return false
@@ -956,6 +962,9 @@ type CheqiCreditNote struct {
 	// Products The list of products included in the credit note. Must contain at least one product.
 	Products *[]Product `json:"products,omitempty"`
 
+	// ReceiptUuid The verification nonce of the credit note
+	ReceiptUuid *string `json:"receiptUuid,omitempty"`
+
 	// ReceivingParty The receiving party of the receipt (the buyer/customer).
 	ReceivingParty *ReceivingParty `json:"receivingParty,omitempty"`
 
@@ -973,9 +982,6 @@ type CheqiCreditNote struct {
 
 	// TotalTaxAmount The total tax amount of the credit note
 	TotalTaxAmount *float32 `json:"totalTaxAmount,omitempty"`
-
-	// VerificationNonce The verification nonce of the credit note
-	VerificationNonce *string `json:"verificationNonce,omitempty"`
 }
 
 // CheqiReceipt Cheqi JSON receipt template object. This contains a complete CheqiReceipt structure with products, taxes, parties, and all receipt details.
@@ -1011,6 +1017,9 @@ type CheqiReceipt struct {
 	// ReceiptSubtotal The subtotal of the receipt
 	ReceiptSubtotal *float32 `json:"receiptSubtotal,omitempty"`
 
+	// ReceiptUuid The verification nonce of the receipt
+	ReceiptUuid *string `json:"receiptUuid,omitempty"`
+
 	// ReceivingParty The receiving party of the receipt (the buyer/customer).
 	ReceivingParty *ReceivingParty `json:"receivingParty,omitempty"`
 
@@ -1028,9 +1037,6 @@ type CheqiReceipt struct {
 
 	// TotalTaxAmount The total tax amount of the receipt
 	TotalTaxAmount *float32 `json:"totalTaxAmount,omitempty"`
-
-	// VerificationNonce The verification nonce of the receipt
-	VerificationNonce *string `json:"verificationNonce,omitempty"`
 }
 
 // Clause defines model for Clause.
@@ -1147,7 +1153,7 @@ type CompanyCardAuthorizationResponseStatus string
 type CompanyDTO struct {
 	AccountPaused           *bool                   `json:"accountPaused,omitempty"`
 	AccountPausedReason     *string                 `json:"accountPausedReason,omitempty"`
-	AddressDto              AddressDTO              `json:"addressDto"`
+	Address                 AddressDTO              `json:"address"`
 	ClientApplications      *[]ClientApplicationDTO `json:"clientApplications,omitempty"`
 	CompanyEmail            string                  `json:"companyEmail"`
 	CompanyLegalName        string                  `json:"companyLegalName"`
@@ -1276,8 +1282,8 @@ type CreditNote struct {
 	LegalMonetaryTotal          *MonetaryTotal       `json:"legalMonetaryTotal,omitempty"`
 	Note                        *string              `json:"note,omitempty"`
 	OriginatorDocumentReference *[]DocumentReference `json:"originatorDocumentReference,omitempty"`
+	ReceiptUuid                 *string              `json:"receiptUuid,omitempty"`
 	TaxTotal                    *[]TaxTotal          `json:"taxTotal,omitempty"`
-	VerificationNonce           *string              `json:"verificationNonce,omitempty"`
 }
 
 // CreditNoteCreatedResponse defines model for CreditNoteCreatedResponse.
@@ -1846,7 +1852,7 @@ type LotIdentification struct {
 
 // MatchedRecipient The list of recipients found for the given recipient
 type MatchedRecipient struct {
-	// AcceptedFormats Receipt formats this recipient accepts (e.g., CHEQI, UBL_XML).
+	// AcceptedFormats Receipt formats this recipient accepts (e.g., CHEQI, UBL_PURCHASE_RECEIPT).
 	AcceptedFormats *[]ReceiptFormat `json:"acceptedFormats,omitempty"`
 
 	// Id Temporary opaque recipient identifier for this match session.
@@ -2214,8 +2220,11 @@ type ReceiptTemplateResponse struct {
 	// Cheqi Cheqi JSON receipt template object. This contains a complete CheqiReceipt structure with products, taxes, parties, and all receipt details.
 	Cheqi *CheqiReceipt `json:"cheqi,omitempty"`
 
-	// Ubl UBL 2.4 XML receipt template as a serialized XML string following the PurchaseReceipt schema. See [UBL XML Receipt Format](https://docs.cheqi.io/receipts/ubl-format) for the full structure and field reference.
-	Ubl *string `json:"ubl,omitempty"`
+	// UblInvoice UBL 2.4 XML Invoice template as a serialized XML string following the Invoice schema. Widely supported by accounting systems.
+	UblInvoice *string `json:"ublInvoice,omitempty"`
+
+	// UblPurchaseReceipt UBL 2.4 XML receipt template as a serialized XML string following the PurchaseReceipt schema. See [UBL XML Receipt Format](https://docs.cheqi.io/receipts/ubl-format) for the full structure and field reference.
+	UblPurchaseReceipt *string `json:"ublPurchaseReceipt,omitempty"`
 
 	// VatMetadata VAT metadata for cross-border tax handling. Contains supplier/buyer countries, VAT regime classification, and whether VAT was charged on the receipt.
 	VatMetadata *VatMetadata `json:"vatMetadata,omitempty"`
@@ -2446,7 +2455,7 @@ type UploadPublicKeyRequest struct {
 
 // UserDTO defines model for UserDTO.
 type UserDTO struct {
-	AddressDto             *AddressDTO         `json:"addressDto,omitempty"`
+	Address                *AddressDTO         `json:"address,omitempty"`
 	Devices                *[]DeviceDto        `json:"devices,omitempty"`
 	Email                  *[]EmailDto         `json:"email,omitempty"`
 	FirstName              *string             `json:"firstName,omitempty"`
