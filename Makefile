@@ -1,4 +1,21 @@
-SPEC_URL := https://test.api.cheqi.io/v3/api-docs.yaml
+ENV ?= test
+
+SPEC_LOCAL_URL := http://localhost:8080/v3/api-docs.yaml
+SPEC_TEST_URL := https://test.api.cheqi.io/v3/api-docs.yaml
+SPEC_SANDBOX_URL := https://sandbox.api.cheqi.io/v3/api-docs.yaml
+SPEC_PROD_URL := https://api.cheqi.io/v3/api-docs.yaml
+
+ifeq ($(ENV),local)
+SPEC_URL := $(SPEC_LOCAL_URL)
+else ifeq ($(ENV),test)
+SPEC_URL := $(SPEC_TEST_URL)
+else ifeq ($(ENV),sandbox)
+SPEC_URL := $(SPEC_SANDBOX_URL)
+else ifeq ($(ENV),prod)
+SPEC_URL := $(SPEC_PROD_URL)
+else
+$(error Unsupported ENV '$(ENV)'. Use one of: local, test, sandbox, prod)
+endif
 
 .PHONY: fetch-spec generate build test vet spec-check
 

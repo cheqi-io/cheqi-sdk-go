@@ -14,6 +14,51 @@ const (
 	Cheqi_oauthScopes = "cheqi_oauth.Scopes"
 )
 
+// Defines values for AccountIdentifierType.
+const (
+	AccountIdentifierTypeIBAN AccountIdentifierType = "IBAN"
+)
+
+// Valid indicates whether the value is a known member of the AccountIdentifierType enum.
+func (e AccountIdentifierType) Valid() bool {
+	switch e {
+	case AccountIdentifierTypeIBAN:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuthorizedPaymentAccountDTOAccountIdentifierType.
+const (
+	AuthorizedPaymentAccountDTOAccountIdentifierTypeIBAN            AuthorizedPaymentAccountDTOAccountIdentifierType = "IBAN"
+	AuthorizedPaymentAccountDTOAccountIdentifierTypeOTHER           AuthorizedPaymentAccountDTOAccountIdentifierType = "OTHER"
+	AuthorizedPaymentAccountDTOAccountIdentifierTypeROUTINGACCOUNT  AuthorizedPaymentAccountDTOAccountIdentifierType = "ROUTING_ACCOUNT"
+	AuthorizedPaymentAccountDTOAccountIdentifierTypeSORTCODEACCOUNT AuthorizedPaymentAccountDTOAccountIdentifierType = "SORT_CODE_ACCOUNT"
+	AuthorizedPaymentAccountDTOAccountIdentifierTypeTOKEN           AuthorizedPaymentAccountDTOAccountIdentifierType = "TOKEN"
+	AuthorizedPaymentAccountDTOAccountIdentifierTypeWALLET          AuthorizedPaymentAccountDTOAccountIdentifierType = "WALLET"
+)
+
+// Valid indicates whether the value is a known member of the AuthorizedPaymentAccountDTOAccountIdentifierType enum.
+func (e AuthorizedPaymentAccountDTOAccountIdentifierType) Valid() bool {
+	switch e {
+	case AuthorizedPaymentAccountDTOAccountIdentifierTypeIBAN:
+		return true
+	case AuthorizedPaymentAccountDTOAccountIdentifierTypeOTHER:
+		return true
+	case AuthorizedPaymentAccountDTOAccountIdentifierTypeROUTINGACCOUNT:
+		return true
+	case AuthorizedPaymentAccountDTOAccountIdentifierTypeSORTCODEACCOUNT:
+		return true
+	case AuthorizedPaymentAccountDTOAccountIdentifierTypeTOKEN:
+		return true
+	case AuthorizedPaymentAccountDTOAccountIdentifierTypeWALLET:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BarcodeType.
 const (
 	CODE128    BarcodeType = "CODE_128"
@@ -64,116 +109,14 @@ func (e BuyerType) Valid() bool {
 
 // Defines values for CardDetailsCardProvider.
 const (
-	CardDetailsCardProviderAMERICANEXPRESS CardDetailsCardProvider = "AMERICAN_EXPRESS"
-	CardDetailsCardProviderMAESTRO         CardDetailsCardProvider = "MAESTRO"
-	CardDetailsCardProviderMASTERCARD      CardDetailsCardProvider = "MASTERCARD"
-	CardDetailsCardProviderVISA            CardDetailsCardProvider = "VISA"
+	AMERICANEXPRESS CardDetailsCardProvider = "AMERICAN_EXPRESS"
+	MAESTRO         CardDetailsCardProvider = "MAESTRO"
+	MASTERCARD      CardDetailsCardProvider = "MASTERCARD"
+	VISA            CardDetailsCardProvider = "VISA"
 )
 
 // Valid indicates whether the value is a known member of the CardDetailsCardProvider enum.
 func (e CardDetailsCardProvider) Valid() bool {
-	switch e {
-	case CardDetailsCardProviderAMERICANEXPRESS:
-		return true
-	case CardDetailsCardProviderMAESTRO:
-		return true
-	case CardDetailsCardProviderMASTERCARD:
-		return true
-	case CardDetailsCardProviderVISA:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ClientApplicationDTOScopes.
-const (
-	ACCOUNTACCESS ClientApplicationDTOScopes = "ACCOUNT_ACCESS"
-	COMPANYACCESS ClientApplicationDTOScopes = "COMPANY_ACCESS"
-	READRECEIPTS  ClientApplicationDTOScopes = "READ_RECEIPTS"
-	READSTORES    ClientApplicationDTOScopes = "READ_STORES"
-	WRITERECEIPTS ClientApplicationDTOScopes = "WRITE_RECEIPTS"
-	WRITESTORES   ClientApplicationDTOScopes = "WRITE_STORES"
-)
-
-// Valid indicates whether the value is a known member of the ClientApplicationDTOScopes enum.
-func (e ClientApplicationDTOScopes) Valid() bool {
-	switch e {
-	case ACCOUNTACCESS:
-		return true
-	case COMPANYACCESS:
-		return true
-	case READRECEIPTS:
-		return true
-	case READSTORES:
-		return true
-	case WRITERECEIPTS:
-		return true
-	case WRITESTORES:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ClientApplicationDTOStatus.
-const (
-	ClientApplicationDTOStatusAPPROVED  ClientApplicationDTOStatus = "APPROVED"
-	ClientApplicationDTOStatusPENDING   ClientApplicationDTOStatus = "PENDING"
-	ClientApplicationDTOStatusREJECTED  ClientApplicationDTOStatus = "REJECTED"
-	ClientApplicationDTOStatusSUSPENDED ClientApplicationDTOStatus = "SUSPENDED"
-)
-
-// Valid indicates whether the value is a known member of the ClientApplicationDTOStatus enum.
-func (e ClientApplicationDTOStatus) Valid() bool {
-	switch e {
-	case ClientApplicationDTOStatusAPPROVED:
-		return true
-	case ClientApplicationDTOStatusPENDING:
-		return true
-	case ClientApplicationDTOStatusREJECTED:
-		return true
-	case ClientApplicationDTOStatusSUSPENDED:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CompanyCardAuthorizationRequestCardProvider.
-const (
-	CompanyCardAuthorizationRequestCardProviderAMERICANEXPRESS CompanyCardAuthorizationRequestCardProvider = "AMERICAN_EXPRESS"
-	CompanyCardAuthorizationRequestCardProviderMAESTRO         CompanyCardAuthorizationRequestCardProvider = "MAESTRO"
-	CompanyCardAuthorizationRequestCardProviderMASTERCARD      CompanyCardAuthorizationRequestCardProvider = "MASTERCARD"
-	CompanyCardAuthorizationRequestCardProviderVISA            CompanyCardAuthorizationRequestCardProvider = "VISA"
-)
-
-// Valid indicates whether the value is a known member of the CompanyCardAuthorizationRequestCardProvider enum.
-func (e CompanyCardAuthorizationRequestCardProvider) Valid() bool {
-	switch e {
-	case CompanyCardAuthorizationRequestCardProviderAMERICANEXPRESS:
-		return true
-	case CompanyCardAuthorizationRequestCardProviderMAESTRO:
-		return true
-	case CompanyCardAuthorizationRequestCardProviderMASTERCARD:
-		return true
-	case CompanyCardAuthorizationRequestCardProviderVISA:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CompanyCardAuthorizationResponseCardProvider.
-const (
-	AMERICANEXPRESS CompanyCardAuthorizationResponseCardProvider = "AMERICAN_EXPRESS"
-	MAESTRO         CompanyCardAuthorizationResponseCardProvider = "MAESTRO"
-	MASTERCARD      CompanyCardAuthorizationResponseCardProvider = "MASTERCARD"
-	VISA            CompanyCardAuthorizationResponseCardProvider = "VISA"
-)
-
-// Valid indicates whether the value is a known member of the CompanyCardAuthorizationResponseCardProvider enum.
-func (e CompanyCardAuthorizationResponseCardProvider) Valid() bool {
 	switch e {
 	case AMERICANEXPRESS:
 		return true
@@ -182,33 +125,6 @@ func (e CompanyCardAuthorizationResponseCardProvider) Valid() bool {
 	case MASTERCARD:
 		return true
 	case VISA:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CompanyCardAuthorizationResponseStatus.
-const (
-	CompanyCardAuthorizationResponseStatusACTIVE  CompanyCardAuthorizationResponseStatus = "ACTIVE"
-	CompanyCardAuthorizationResponseStatusCLAIMED CompanyCardAuthorizationResponseStatus = "CLAIMED"
-	CompanyCardAuthorizationResponseStatusEXPIRED CompanyCardAuthorizationResponseStatus = "EXPIRED"
-	CompanyCardAuthorizationResponseStatusPENDING CompanyCardAuthorizationResponseStatus = "PENDING"
-	CompanyCardAuthorizationResponseStatusREVOKED CompanyCardAuthorizationResponseStatus = "REVOKED"
-)
-
-// Valid indicates whether the value is a known member of the CompanyCardAuthorizationResponseStatus enum.
-func (e CompanyCardAuthorizationResponseStatus) Valid() bool {
-	switch e {
-	case CompanyCardAuthorizationResponseStatusACTIVE:
-		return true
-	case CompanyCardAuthorizationResponseStatusCLAIMED:
-		return true
-	case CompanyCardAuthorizationResponseStatusEXPIRED:
-		return true
-	case CompanyCardAuthorizationResponseStatusPENDING:
-		return true
-	case CompanyCardAuthorizationResponseStatusREVOKED:
 		return true
 	default:
 		return false
@@ -308,42 +224,18 @@ func (e CompanyRole) Valid() bool {
 	}
 }
 
-// Defines values for DeviceDtoPlatform.
+// Defines values for DocumentType.
 const (
-	ANDROID DeviceDtoPlatform = "ANDROID"
-	IOS     DeviceDtoPlatform = "IOS"
-	SERVER  DeviceDtoPlatform = "SERVER"
+	CREDITNOTE DocumentType = "CREDIT_NOTE"
+	RECEIPT    DocumentType = "RECEIPT"
 )
 
-// Valid indicates whether the value is a known member of the DeviceDtoPlatform enum.
-func (e DeviceDtoPlatform) Valid() bool {
+// Valid indicates whether the value is a known member of the DocumentType enum.
+func (e DocumentType) Valid() bool {
 	switch e {
-	case ANDROID:
+	case CREDITNOTE:
 		return true
-	case IOS:
-		return true
-	case SERVER:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for IdentificationDetailsPaymentType.
-const (
-	CARDPAYMENT IdentificationDetailsPaymentType = "CARD_PAYMENT"
-	CASH        IdentificationDetailsPaymentType = "CASH"
-	DIRECTDEBIT IdentificationDetailsPaymentType = "DIRECT_DEBIT"
-)
-
-// Valid indicates whether the value is a known member of the IdentificationDetailsPaymentType enum.
-func (e IdentificationDetailsPaymentType) Valid() bool {
-	switch e {
-	case CARDPAYMENT:
-		return true
-	case CASH:
-		return true
-	case DIRECTDEBIT:
+	case RECEIPT:
 		return true
 	default:
 		return false
@@ -352,22 +244,13 @@ func (e IdentificationDetailsPaymentType) Valid() bool {
 
 // Defines values for KeyAlgorithm.
 const (
-	ECDSAP256 KeyAlgorithm = "ECDSA_P256"
-	ECDSAP384 KeyAlgorithm = "ECDSA_P384"
-	ED25519   KeyAlgorithm = "ED25519"
-	RSA2048   KeyAlgorithm = "RSA_2048"
-	RSA4096   KeyAlgorithm = "RSA_4096"
+	RSA2048 KeyAlgorithm = "RSA_2048"
+	RSA4096 KeyAlgorithm = "RSA_4096"
 )
 
 // Valid indicates whether the value is a known member of the KeyAlgorithm enum.
 func (e KeyAlgorithm) Valid() bool {
 	switch e {
-	case ECDSAP256:
-		return true
-	case ECDSAP384:
-		return true
-	case ED25519:
-		return true
 	case RSA2048:
 		return true
 	case RSA4096:
@@ -377,30 +260,21 @@ func (e KeyAlgorithm) Valid() bool {
 	}
 }
 
-// Defines values for PaymentAccountDetailsAccountIdentifierType.
+// Defines values for PaymentType.
 const (
-	PaymentAccountDetailsAccountIdentifierTypeIBAN            PaymentAccountDetailsAccountIdentifierType = "IBAN"
-	PaymentAccountDetailsAccountIdentifierTypeOTHER           PaymentAccountDetailsAccountIdentifierType = "OTHER"
-	PaymentAccountDetailsAccountIdentifierTypeROUTINGACCOUNT  PaymentAccountDetailsAccountIdentifierType = "ROUTING_ACCOUNT"
-	PaymentAccountDetailsAccountIdentifierTypeSORTCODEACCOUNT PaymentAccountDetailsAccountIdentifierType = "SORT_CODE_ACCOUNT"
-	PaymentAccountDetailsAccountIdentifierTypeTOKEN           PaymentAccountDetailsAccountIdentifierType = "TOKEN"
-	PaymentAccountDetailsAccountIdentifierTypeWALLET          PaymentAccountDetailsAccountIdentifierType = "WALLET"
+	PaymentTypeCARDPAYMENT PaymentType = "CARD_PAYMENT"
+	PaymentTypeCASH        PaymentType = "CASH"
+	PaymentTypeDIRECTDEBIT PaymentType = "DIRECT_DEBIT"
 )
 
-// Valid indicates whether the value is a known member of the PaymentAccountDetailsAccountIdentifierType enum.
-func (e PaymentAccountDetailsAccountIdentifierType) Valid() bool {
+// Valid indicates whether the value is a known member of the PaymentType enum.
+func (e PaymentType) Valid() bool {
 	switch e {
-	case PaymentAccountDetailsAccountIdentifierTypeIBAN:
+	case PaymentTypeCARDPAYMENT:
 		return true
-	case PaymentAccountDetailsAccountIdentifierTypeOTHER:
+	case PaymentTypeCASH:
 		return true
-	case PaymentAccountDetailsAccountIdentifierTypeROUTINGACCOUNT:
-		return true
-	case PaymentAccountDetailsAccountIdentifierTypeSORTCODEACCOUNT:
-		return true
-	case PaymentAccountDetailsAccountIdentifierTypeTOKEN:
-		return true
-	case PaymentAccountDetailsAccountIdentifierTypeWALLET:
+	case PaymentTypeDIRECTDEBIT:
 		return true
 	default:
 		return false
@@ -464,6 +338,30 @@ func (e ReturnProcessingMode) Valid() bool {
 	case AUTOMATED:
 		return true
 	case MANUAL:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RoutingIdentifierType.
+const (
+	RoutingIdentifierTypeCARD           RoutingIdentifierType = "CARD"
+	RoutingIdentifierTypeCASH           RoutingIdentifierType = "CASH"
+	RoutingIdentifierTypeEMAIL          RoutingIdentifierType = "EMAIL"
+	RoutingIdentifierTypePAYMENTACCOUNT RoutingIdentifierType = "PAYMENT_ACCOUNT"
+)
+
+// Valid indicates whether the value is a known member of the RoutingIdentifierType enum.
+func (e RoutingIdentifierType) Valid() bool {
+	switch e {
+	case RoutingIdentifierTypeCARD:
+		return true
+	case RoutingIdentifierTypeCASH:
+		return true
+	case RoutingIdentifierTypeEMAIL:
+		return true
+	case RoutingIdentifierTypePAYMENTACCOUNT:
 		return true
 	default:
 		return false
@@ -644,45 +542,6 @@ func (e UnitCode) Valid() bool {
 	}
 }
 
-// Defines values for UserDTOGender.
-const (
-	UserDTOGenderFEMALE UserDTOGender = "FEMALE"
-	UserDTOGenderMALE   UserDTOGender = "MALE"
-	UserDTOGenderOTHER  UserDTOGender = "OTHER"
-)
-
-// Valid indicates whether the value is a known member of the UserDTOGender enum.
-func (e UserDTOGender) Valid() bool {
-	switch e {
-	case UserDTOGenderFEMALE:
-		return true
-	case UserDTOGenderMALE:
-		return true
-	case UserDTOGenderOTHER:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for UserDTORoles.
-const (
-	ADMIN UserDTORoles = "ADMIN"
-	USER  UserDTORoles = "USER"
-)
-
-// Valid indicates whether the value is a known member of the UserDTORoles enum.
-func (e UserDTORoles) Valid() bool {
-	switch e {
-	case ADMIN:
-		return true
-	case USER:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for VatRegime.
 const (
 	DOMESTIC           VatRegime = "DOMESTIC"
@@ -719,60 +578,94 @@ func (e VatRegime) Valid() bool {
 	}
 }
 
-// Defines values for WebhookRequestBodyEvents.
+// Defines values for WebhookEventDTOEvent.
 const (
-	CREDITNOTECREATED WebhookRequestBodyEvents = "CREDIT_NOTE_CREATED"
-	RECEIPTCREATED    WebhookRequestBodyEvents = "RECEIPT_CREATED"
-	RECEIPTFINALIZED  WebhookRequestBodyEvents = "RECEIPT_FINALIZED"
-	RETURNREQUESTED   WebhookRequestBodyEvents = "RETURN_REQUESTED"
+	WebhookEventDTOEventCREDITNOTECREATED WebhookEventDTOEvent = "CREDIT_NOTE_CREATED"
+	WebhookEventDTOEventRECEIPTCREATED    WebhookEventDTOEvent = "RECEIPT_CREATED"
+	WebhookEventDTOEventRECEIPTFINALIZED  WebhookEventDTOEvent = "RECEIPT_FINALIZED"
+	WebhookEventDTOEventRETURNREQUESTED   WebhookEventDTOEvent = "RETURN_REQUESTED"
 )
 
-// Valid indicates whether the value is a known member of the WebhookRequestBodyEvents enum.
-func (e WebhookRequestBodyEvents) Valid() bool {
+// Valid indicates whether the value is a known member of the WebhookEventDTOEvent enum.
+func (e WebhookEventDTOEvent) Valid() bool {
 	switch e {
-	case CREDITNOTECREATED:
+	case WebhookEventDTOEventCREDITNOTECREATED:
 		return true
-	case RECEIPTCREATED:
+	case WebhookEventDTOEventRECEIPTCREATED:
 		return true
-	case RECEIPTFINALIZED:
+	case WebhookEventDTOEventRECEIPTFINALIZED:
 		return true
-	case RETURNREQUESTED:
+	case WebhookEventDTOEventRETURNREQUESTED:
 		return true
 	default:
 		return false
 	}
 }
 
+// Defines values for WebhookRequestBodyEvents.
+const (
+	WebhookRequestBodyEventsCREDITNOTECREATED WebhookRequestBodyEvents = "CREDIT_NOTE_CREATED"
+	WebhookRequestBodyEventsRECEIPTCREATED    WebhookRequestBodyEvents = "RECEIPT_CREATED"
+	WebhookRequestBodyEventsRECEIPTFINALIZED  WebhookRequestBodyEvents = "RECEIPT_FINALIZED"
+	WebhookRequestBodyEventsRETURNREQUESTED   WebhookRequestBodyEvents = "RETURN_REQUESTED"
+)
+
+// Valid indicates whether the value is a known member of the WebhookRequestBodyEvents enum.
+func (e WebhookRequestBodyEvents) Valid() bool {
+	switch e {
+	case WebhookRequestBodyEventsCREDITNOTECREATED:
+		return true
+	case WebhookRequestBodyEventsRECEIPTCREATED:
+		return true
+	case WebhookRequestBodyEventsRECEIPTFINALIZED:
+		return true
+	case WebhookRequestBodyEventsRETURNREQUESTED:
+		return true
+	default:
+		return false
+	}
+}
+
+// AccountIdentifierType Account type identifier
+type AccountIdentifierType string
+
+// AcknowledgeRequest defines model for AcknowledgeRequest.
+type AcknowledgeRequest struct {
+	ReceiptIds *[]string `json:"receiptIds,omitempty"`
+}
+
 // Address defines model for Address.
 type Address struct {
-	AdditionalStreetName *string             `json:"additionalStreetName,omitempty"`
-	AddressFormatCode    *Code               `json:"addressFormatCode,omitempty"`
-	AddressLine          *[]AddressLine      `json:"addressLine,omitempty"`
-	AddressTypeCode      *Code               `json:"addressTypeCode,omitempty"`
-	BlockName            *string             `json:"blockName,omitempty"`
-	BuildingName         *string             `json:"buildingName,omitempty"`
-	BuildingNumber       *string             `json:"buildingNumber,omitempty"`
-	CityName             *string             `json:"cityName,omitempty"`
-	CitySubdivisionName  *string             `json:"citySubdivisionName,omitempty"`
-	Country              *Country            `json:"country,omitempty"`
-	CountrySubentity     *string             `json:"countrySubentity,omitempty"`
-	CountrySubentityCode *Code               `json:"countrySubentityCode,omitempty"`
-	Department           *string             `json:"department,omitempty"`
-	Description          *[]string           `json:"description,omitempty"`
-	District             *string             `json:"district,omitempty"`
-	Floor                *string             `json:"floor,omitempty"`
-	Id                   *Identifier         `json:"id,omitempty"`
-	InhouseMail          *string             `json:"inhouseMail,omitempty"`
-	LocationCoordinate   *LocationCoordinate `json:"locationCoordinate,omitempty"`
-	MarkAttention        *string             `json:"markAttention,omitempty"`
-	MarkCare             *string             `json:"markCare,omitempty"`
-	PlotIdentification   *string             `json:"plotIdentification,omitempty"`
-	PostalZone           *string             `json:"postalZone,omitempty"`
-	Postbox              *string             `json:"postbox,omitempty"`
-	Region               *string             `json:"region,omitempty"`
-	Room                 *string             `json:"room,omitempty"`
-	StreetName           *string             `json:"streetName,omitempty"`
-	TimezoneOffset       *string             `json:"timezoneOffset,omitempty"`
+	AdditionalStreetName *string        `json:"additionalStreetName,omitempty"`
+	AddressFormatCode    *Code          `json:"addressFormatCode,omitempty"`
+	AddressLine          *[]AddressLine `json:"addressLine,omitempty"`
+	AddressTypeCode      *Code          `json:"addressTypeCode,omitempty"`
+	BlockName            *string        `json:"blockName,omitempty"`
+	BuildingName         *string        `json:"buildingName,omitempty"`
+	BuildingNumber       *string        `json:"buildingNumber,omitempty"`
+	CityName             *string        `json:"cityName,omitempty"`
+	CitySubdivisionName  *string        `json:"citySubdivisionName,omitempty"`
+	Country              *Country       `json:"country,omitempty"`
+	CountrySubentity     *string        `json:"countrySubentity,omitempty"`
+	CountrySubentityCode *Code          `json:"countrySubentityCode,omitempty"`
+	Department           *string        `json:"department,omitempty"`
+	Description          *[]string      `json:"description,omitempty"`
+	District             *string        `json:"district,omitempty"`
+	Floor                *string        `json:"floor,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id                 *Identifier         `json:"id,omitempty"`
+	InhouseMail        *string             `json:"inhouseMail,omitempty"`
+	LocationCoordinate *LocationCoordinate `json:"locationCoordinate,omitempty"`
+	MarkAttention      *string             `json:"markAttention,omitempty"`
+	MarkCare           *string             `json:"markCare,omitempty"`
+	PlotIdentification *string             `json:"plotIdentification,omitempty"`
+	PostalZone         *string             `json:"postalZone,omitempty"`
+	Postbox            *string             `json:"postbox,omitempty"`
+	Region             *string             `json:"region,omitempty"`
+	Room               *string             `json:"room,omitempty"`
+	StreetName         *string             `json:"streetName,omitempty"`
+	TimezoneOffset     *string             `json:"timezoneOffset,omitempty"`
 }
 
 // AddressDTO defines model for AddressDTO.
@@ -794,22 +687,24 @@ type AddressLine struct {
 
 // AllowanceCharge defines model for AllowanceCharge.
 type AllowanceCharge struct {
-	AccountingCost            *string         `json:"accountingCost,omitempty"`
-	AccountingCostCode        *Code           `json:"accountingCostCode,omitempty"`
-	AllowanceChargeReason     *[]string       `json:"allowanceChargeReason,omitempty"`
-	AllowanceChargeReasonCode *Code           `json:"allowanceChargeReasonCode,omitempty"`
-	Amount                    *Amount         `json:"amount,omitempty"`
-	BaseAmount                *Amount         `json:"baseAmount,omitempty"`
-	ChargeIndicator           *bool           `json:"chargeIndicator,omitempty"`
-	Id                        *Identifier     `json:"id,omitempty"`
-	MultiplierFactorNumeric   *float64        `json:"multiplierFactorNumeric,omitempty"`
-	PaymentMeans              *[]PaymentMeans `json:"paymentMeans,omitempty"`
-	PerUnitAmount             *Amount         `json:"perUnitAmount,omitempty"`
-	PrepaidIndicator          *bool           `json:"prepaidIndicator,omitempty"`
-	SequenceNumeric           *int32          `json:"sequenceNumeric,omitempty"`
-	TaxCategory               *TaxCategory    `json:"taxCategory,omitempty"`
-	TaxInclusiveAmount        *Amount         `json:"taxInclusiveAmount,omitempty"`
-	TaxTotal                  *TaxTotal       `json:"taxTotal,omitempty"`
+	AccountingCost            *string   `json:"accountingCost,omitempty"`
+	AccountingCostCode        *Code     `json:"accountingCostCode,omitempty"`
+	AllowanceChargeReason     *[]string `json:"allowanceChargeReason,omitempty"`
+	AllowanceChargeReasonCode *Code     `json:"allowanceChargeReasonCode,omitempty"`
+	Amount                    *Amount   `json:"amount,omitempty"`
+	BaseAmount                *Amount   `json:"baseAmount,omitempty"`
+	ChargeIndicator           *bool     `json:"chargeIndicator,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id                      *Identifier     `json:"id,omitempty"`
+	MultiplierFactorNumeric *float64        `json:"multiplierFactorNumeric,omitempty"`
+	PaymentMeans            *[]PaymentMeans `json:"paymentMeans,omitempty"`
+	PerUnitAmount           *Amount         `json:"perUnitAmount,omitempty"`
+	PrepaidIndicator        *bool           `json:"prepaidIndicator,omitempty"`
+	SequenceNumeric         *int32          `json:"sequenceNumeric,omitempty"`
+	TaxCategory             *TaxCategory    `json:"taxCategory,omitempty"`
+	TaxInclusiveAmount      *Amount         `json:"taxInclusiveAmount,omitempty"`
+	TaxTotal                *TaxTotal       `json:"taxTotal,omitempty"`
 }
 
 // Amount defines model for Amount.
@@ -822,6 +717,48 @@ type Amount struct {
 type Attachment struct {
 	EmbeddedDocumentBinaryObject *EmbeddedDocument  `json:"embeddedDocumentBinaryObject,omitempty"`
 	ExternalReference            *ExternalReference `json:"externalReference,omitempty"`
+}
+
+// AuthorizedCardDTO defines model for AuthorizedCardDTO.
+type AuthorizedCardDTO struct {
+	Id             *openapi_types.UUID `json:"id,omitempty"`
+	LastFourDigits *string             `json:"lastFourDigits,omitempty"`
+}
+
+// AuthorizedCompanyDTO defines model for AuthorizedCompanyDTO.
+type AuthorizedCompanyDTO struct {
+	CompanyLegalName *string                        `json:"companyLegalName,omitempty"`
+	CompanyName      *string                        `json:"companyName,omitempty"`
+	Id               *openapi_types.UUID            `json:"id,omitempty"`
+	Identifiers      *[]CompanyIdentifierDTO        `json:"identifiers,omitempty"`
+	PaymentAccounts  *[]AuthorizedPaymentAccountDTO `json:"paymentAccounts,omitempty"`
+	TaxNumber        *string                        `json:"taxNumber,omitempty"`
+}
+
+// AuthorizedEmailDTO defines model for AuthorizedEmailDTO.
+type AuthorizedEmailDTO struct {
+	Email *string             `json:"email,omitempty"`
+	Id    *openapi_types.UUID `json:"id,omitempty"`
+}
+
+// AuthorizedPaymentAccountDTO defines model for AuthorizedPaymentAccountDTO.
+type AuthorizedPaymentAccountDTO struct {
+	AccountIdentifier     *string                                           `json:"accountIdentifier,omitempty"`
+	AccountIdentifierType *AuthorizedPaymentAccountDTOAccountIdentifierType `json:"accountIdentifierType,omitempty"`
+	Cards                 *[]AuthorizedCardDTO                              `json:"cards,omitempty"`
+	Company               *AuthorizedCompanyDTO                             `json:"company,omitempty"`
+	Id                    *openapi_types.UUID                               `json:"id,omitempty"`
+}
+
+// AuthorizedPaymentAccountDTOAccountIdentifierType defines model for AuthorizedPaymentAccountDTO.AccountIdentifierType.
+type AuthorizedPaymentAccountDTOAccountIdentifierType string
+
+// AuthorizedResourcesResponse defines model for AuthorizedResourcesResponse.
+type AuthorizedResourcesResponse struct {
+	Companies                 *[]AuthorizedCompanyDTO        `json:"companies,omitempty"`
+	Scopes                    *[]string                      `json:"scopes,omitempty"`
+	StandaloneEmails          *[]AuthorizedEmailDTO          `json:"standaloneEmails,omitempty"`
+	StandalonePaymentAccounts *[]AuthorizedPaymentAccountDTO `json:"standalonePaymentAccounts,omitempty"`
 }
 
 // Barcode Optional list of barcodes or QR codes embedded in the receipt
@@ -843,28 +780,10 @@ type BarcodeType string
 type Branch struct {
 	Address              *Address              `json:"address,omitempty"`
 	FinancialInstitution *FinancialInstitution `json:"financialInstitution,omitempty"`
-	Id                   *Identifier           `json:"id,omitempty"`
-	Name                 *Name                 `json:"name,omitempty"`
-}
 
-// BulkAuthorizationError defines model for BulkAuthorizationError.
-type BulkAuthorizationError struct {
-	CardProvider            *string `json:"cardProvider,omitempty"`
-	ErrorCode               *string `json:"errorCode,omitempty"`
-	ErrorMessage            *string `json:"errorMessage,omitempty"`
-	LastFourDigits          *string `json:"lastFourDigits,omitempty"`
-	PaymentAccountReference *string `json:"paymentAccountReference,omitempty"`
-}
-
-// BulkAuthorizationResponse defines model for BulkAuthorizationResponse.
-type BulkAuthorizationResponse struct {
-	AllSuccessful            *bool                               `json:"allSuccessful,omitempty"`
-	Errors                   *[]BulkAuthorizationError           `json:"errors,omitempty"`
-	FailureCount             *int32                              `json:"failureCount,omitempty"`
-	Message                  *string                             `json:"message,omitempty"`
-	SuccessCount             *int32                              `json:"successCount,omitempty"`
-	SuccessfulAuthorizations *[]CompanyCardAuthorizationResponse `json:"successfulAuthorizations,omitempty"`
-	TotalRequested           *int32                              `json:"totalRequested,omitempty"`
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id   *Identifier `json:"id,omitempty"`
+	Name *Name       `json:"name,omitempty"`
 }
 
 // BuyerType Type of recipient entity
@@ -872,29 +791,45 @@ type BuyerType string
 
 // CardAccount defines model for CardAccount.
 type CardAccount struct {
-	CardChipCode           *Code               `json:"cardChipCode,omitempty"`
-	CardTypeCode           *Code               `json:"cardTypeCode,omitempty"`
-	ChipApplicationID      *Identifier         `json:"chipApplicationID,omitempty"`
-	ExpiryDate             *openapi_types.Date `json:"expiryDate,omitempty"`
-	GetcV2ID               *Identifier         `json:"getcV2ID,omitempty"`
-	HolderName             *string             `json:"holderName,omitempty"`
-	IssueNumberID          *Identifier         `json:"issueNumberID,omitempty"`
-	IssuerID               *Identifier         `json:"issuerID,omitempty"`
-	NetworkID              *Identifier         `json:"networkID,omitempty"`
+	CardChipCode *Code `json:"cardChipCode,omitempty"`
+	CardTypeCode *Code `json:"cardTypeCode,omitempty"`
+
+	// ChipApplicationID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	ChipApplicationID *Identifier         `json:"chipApplicationID,omitempty"`
+	ExpiryDate        *openapi_types.Date `json:"expiryDate,omitempty"`
+
+	// GetcV2ID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	GetcV2ID   *Identifier `json:"getcV2ID,omitempty"`
+	HolderName *string     `json:"holderName,omitempty"`
+
+	// IssueNumberID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	IssueNumberID *Identifier `json:"issueNumberID,omitempty"`
+
+	// IssuerID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	IssuerID *Identifier `json:"issuerID,omitempty"`
+
+	// NetworkID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	NetworkID *Identifier `json:"networkID,omitempty"`
+
+	// PrimaryAccountNumberID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	PrimaryAccountNumberID *Identifier         `json:"primaryAccountNumberID,omitempty"`
 	RoleCode               *Code               `json:"roleCode,omitempty"`
 	ValidityStartDate      *openapi_types.Date `json:"validityStartDate,omitempty"`
 }
 
-// CardDetails The card details
+// CardDetails Card payment details.
 type CardDetails struct {
-	AdditionalProperties    *map[string]map[string]interface{} `json:"additionalProperties,omitempty"`
-	CardProvider            *CardDetailsCardProvider           `json:"cardProvider,omitempty"`
-	PaymentAccountNumber    *string                            `json:"paymentAccountNumber,omitempty"`
-	PaymentAccountReference *string                            `json:"paymentAccountReference,omitempty"`
+	// CardProvider The card provider, this is one of the major networks like Mastercard, Visa, American Express etc.
+	CardProvider *CardDetailsCardProvider `json:"cardProvider,omitempty"`
+
+	// LastFourDigits The last four digits of the card number, if available. Optional and used for display and receipt metadata only.
+	LastFourDigits *string `json:"lastFourDigits,omitempty"`
+
+	// PaymentAccountReference The Payment Account Reference (PAR), a stable identifier for the card or tokenized payment instrument.
+	PaymentAccountReference string `json:"paymentAccountReference"`
 }
 
-// CardDetailsCardProvider defines model for CardDetails.CardProvider.
+// CardDetailsCardProvider The card provider, this is one of the major networks like Mastercard, Visa, American Express etc.
 type CardDetailsCardProvider string
 
 // Certificate defines model for Certificate.
@@ -902,16 +837,12 @@ type Certificate struct {
 	CertificateType     *[]string            `json:"certificateType,omitempty"`
 	CertificateTypeCode *string              `json:"certificateTypeCode,omitempty"`
 	DocumentReference   *[]DocumentReference `json:"documentReference,omitempty"`
-	Id                  Identifier           `json:"id"`
-	IssuerParty         *Party               `json:"issuerParty,omitempty"`
-	Remarks             *[]string            `json:"remarks,omitempty"`
-	Signature           *[]Signature         `json:"signature,omitempty"`
-}
 
-// ChangeMemberRoleRequest New role for the member
-type ChangeMemberRoleRequest struct {
-	// Role The role of a user in a company
-	Role *CompanyRole `json:"role,omitempty"`
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id          Identifier   `json:"id"`
+	IssuerParty *Party       `json:"issuerParty,omitempty"`
+	Remarks     *[]string    `json:"remarks,omitempty"`
+	Signature   *[]Signature `json:"signature,omitempty"`
 }
 
 // Charge The list of charges applied to the receipt on total receipt level. Example: service fee, shipping fee, etc.
@@ -957,7 +888,9 @@ type CheqiCreditNote struct {
 
 	// OriginatorDocumentReference The document number of the original purchase receipt this credit note refers to.
 	OriginatorDocumentReference *string `json:"originatorDocumentReference,omitempty"`
-	Period                      *Period `json:"period,omitempty"`
+
+	// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	Period *Period `json:"period,omitempty"`
 
 	// Products The list of products included in the credit note. Must contain at least one product.
 	Products *[]Product `json:"products,omitempty"`
@@ -965,7 +898,7 @@ type CheqiCreditNote struct {
 	// ReceiptUuid The verification nonce of the credit note
 	ReceiptUuid *string `json:"receiptUuid,omitempty"`
 
-	// ReceivingParty The receiving party of the receipt (the buyer/customer).
+	// ReceivingParty Cheqi JSON receiving-party object for the matched customer or customer company. Include this when the recipient accepts the CHEQI JSON receipt format.
 	ReceivingParty *ReceivingParty `json:"receivingParty,omitempty"`
 
 	// SellingParty The selling party of the receipt.
@@ -984,7 +917,7 @@ type CheqiCreditNote struct {
 	TotalTaxAmount *float32 `json:"totalTaxAmount,omitempty"`
 }
 
-// CheqiReceipt Cheqi JSON receipt template object. This contains a complete CheqiReceipt structure with products, taxes, parties, and all receipt details.
+// CheqiReceipt Cheqi JSON receipt payload. Include this when the recipient accepts the CHEQI format.
 type CheqiReceipt struct {
 	// Barcodes Optional list of barcodes or QR codes embedded in the receipt
 	Barcodes *[]Barcode `json:"barcodes,omitempty"`
@@ -1008,7 +941,9 @@ type CheqiReceipt struct {
 	IssueDate *time.Time `json:"issueDate,omitempty"`
 
 	// Note The note of the receipt.
-	Note   *string `json:"note,omitempty"`
+	Note *string `json:"note,omitempty"`
+
+	// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
 	Period *Period `json:"period,omitempty"`
 
 	// Products The list of products included in the receipt. Must contain at least one product.
@@ -1020,7 +955,7 @@ type CheqiReceipt struct {
 	// ReceiptUuid The verification nonce of the receipt
 	ReceiptUuid *string `json:"receiptUuid,omitempty"`
 
-	// ReceivingParty The receiving party of the receipt (the buyer/customer).
+	// ReceivingParty Cheqi JSON receiving-party object for the matched customer or customer company. Include this when the recipient accepts the CHEQI JSON receipt format.
 	ReceivingParty *ReceivingParty `json:"receivingParty,omitempty"`
 
 	// SellingParty The selling party of the receipt.
@@ -1041,48 +976,10 @@ type CheqiReceipt struct {
 
 // Clause defines model for Clause.
 type Clause struct {
-	Content *[]string   `json:"content,omitempty"`
-	Id      *Identifier `json:"id,omitempty"`
-}
+	Content *[]string `json:"content,omitempty"`
 
-// ClientApplicationDTO defines model for ClientApplicationDTO.
-type ClientApplicationDTO struct {
-	ApplicationDescription      *string                              `json:"applicationDescription,omitempty"`
-	ApplicationName             string                               `json:"applicationName"`
-	ApplicationPrivacyPolicyUrl *string                              `json:"applicationPrivacyPolicyUrl,omitempty"`
-	ApplicationTermsUrl         *string                              `json:"applicationTermsUrl,omitempty"`
-	ApplicationWebsite          *string                              `json:"applicationWebsite,omitempty"`
-	ClientId                    string                               `json:"clientId"`
-	ClientSecrets               *[]ClientApplicationSecretHistoryDTO `json:"clientSecrets,omitempty"`
-	Company                     *CompanyDTO                          `json:"company,omitempty"`
-	CompanyId                   openapi_types.UUID                   `json:"companyId"`
-	CompanyLegalName            *string                              `json:"companyLegalName,omitempty"`
-	CompanyName                 *string                              `json:"companyName,omitempty"`
-	CompanyWebsite              *string                              `json:"companyWebsite,omitempty"`
-	FormatPreferences           *[]ReceiptFormat                     `json:"formatPreferences,omitempty"`
-	HasPublicKey                *bool                                `json:"hasPublicKey,omitempty"`
-	Id                          openapi_types.UUID                   `json:"id"`
-	RedirectUris                *[]string                            `json:"redirectUris,omitempty"`
-	RejectionReason             *string                              `json:"rejectionReason,omitempty"`
-	ReviewedAt                  *time.Time                           `json:"reviewedAt,omitempty"`
-	ReviewedBy                  *UserDTO                             `json:"reviewedBy,omitempty"`
-	Scopes                      []ClientApplicationDTOScopes         `json:"scopes"`
-	Status                      ClientApplicationDTOStatus           `json:"status"`
-	SuspensionReason            *string                              `json:"suspensionReason,omitempty"`
-}
-
-// ClientApplicationDTOScopes defines model for ClientApplicationDTO.Scopes.
-type ClientApplicationDTOScopes string
-
-// ClientApplicationDTOStatus defines model for ClientApplicationDTO.Status.
-type ClientApplicationDTOStatus string
-
-// ClientApplicationSecretHistoryDTO defines model for ClientApplicationSecretHistoryDTO.
-type ClientApplicationSecretHistoryDTO struct {
-	ClientSecret *string             `json:"clientSecret,omitempty"`
-	CreatedAt    *time.Time          `json:"createdAt,omitempty"`
-	Id           *openapi_types.UUID `json:"id,omitempty"`
-	RevokedAt    *time.Time          `json:"revokedAt,omitempty"`
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id *Identifier `json:"id,omitempty"`
 }
 
 // Code defines model for Code.
@@ -1114,67 +1011,45 @@ type Communication struct {
 	Value       *string `json:"value,omitempty"`
 }
 
-// CompanyCardAuthorizationRequest defines model for CompanyCardAuthorizationRequest.
-type CompanyCardAuthorizationRequest struct {
-	CardProvider            *CompanyCardAuthorizationRequestCardProvider `json:"cardProvider,omitempty"`
-	LastFourDigits          *string                                      `json:"lastFourDigits,omitempty"`
-	PaymentAccountNumber    *string                                      `json:"paymentAccountNumber,omitempty"`
-	PaymentAccountReference *string                                      `json:"paymentAccountReference,omitempty"`
-	UserEmail               *string                                      `json:"userEmail,omitempty"`
-	UserId                  *openapi_types.UUID                          `json:"userId,omitempty"`
-}
+// CompanyCreationRequest Request payload for creating or provisioning a company.
+type CompanyCreationRequest struct {
+	Address AddressDTO `json:"address"`
 
-// CompanyCardAuthorizationRequestCardProvider defines model for CompanyCardAuthorizationRequest.CardProvider.
-type CompanyCardAuthorizationRequestCardProvider string
+	// CompanyEmail Primary company email address
+	CompanyEmail string `json:"companyEmail"`
 
-// CompanyCardAuthorizationResponse defines model for CompanyCardAuthorizationResponse.
-type CompanyCardAuthorizationResponse struct {
-	AuthorizationId         *openapi_types.UUID                           `json:"authorizationId,omitempty"`
-	AuthorizationToken      *string                                       `json:"authorizationToken,omitempty"`
-	AuthorizedAt            *time.Time                                    `json:"authorizedAt,omitempty"`
-	AuthorizedUserId        *openapi_types.UUID                           `json:"authorizedUserId,omitempty"`
-	CardProvider            *CompanyCardAuthorizationResponseCardProvider `json:"cardProvider,omitempty"`
-	ClaimUrl                *string                                       `json:"claimUrl,omitempty"`
-	CompanyId               *openapi_types.UUID                           `json:"companyId,omitempty"`
-	LastFourDigits          *string                                       `json:"lastFourDigits,omitempty"`
-	Message                 *string                                       `json:"message,omitempty"`
-	PaymentAccountReference *string                                       `json:"paymentAccountReference,omitempty"`
-	Status                  *CompanyCardAuthorizationResponseStatus       `json:"status,omitempty"`
-	Success                 *bool                                         `json:"success,omitempty"`
-}
+	// CompanyLegalName Legal registered name of the company
+	CompanyLegalName string `json:"companyLegalName"`
 
-// CompanyCardAuthorizationResponseCardProvider defines model for CompanyCardAuthorizationResponse.CardProvider.
-type CompanyCardAuthorizationResponseCardProvider string
+	// CompanyName Display name of the company
+	CompanyName string `json:"companyName"`
 
-// CompanyCardAuthorizationResponseStatus defines model for CompanyCardAuthorizationResponse.Status.
-type CompanyCardAuthorizationResponseStatus string
+	// CompanyReceiptText Optional custom receipt text appended to company receipts
+	CompanyReceiptText *string `json:"companyReceiptText,omitempty"`
 
-// CompanyDTO defines model for CompanyDTO.
-type CompanyDTO struct {
-	AccountPaused           *bool                   `json:"accountPaused,omitempty"`
-	AccountPausedReason     *string                 `json:"accountPausedReason,omitempty"`
-	Address                 AddressDTO              `json:"address"`
-	ClientApplications      *[]ClientApplicationDTO `json:"clientApplications,omitempty"`
-	CompanyEmail            string                  `json:"companyEmail"`
-	CompanyLegalName        string                  `json:"companyLegalName"`
-	CompanyLogoUrl          *string                 `json:"companyLogoUrl,omitempty"`
-	CompanyLogoUrlExpiresAt *time.Time              `json:"companyLogoUrlExpiresAt,omitempty"`
-	CompanyName             string                  `json:"companyName"`
-	CompanyReceiptText      *string                 `json:"companyReceiptText,omitempty"`
-	ContactDetails          *[]ContactDetailDto     `json:"contactDetails,omitempty"`
-	Id                      *openapi_types.UUID     `json:"id,omitempty"`
-	Identifiers             *[]CompanyIdentifierDTO `json:"identifiers,omitempty"`
-	NotificationCodeEnabled *bool                   `json:"notificationCodeEnabled,omitempty"`
-	PhoneNumber             *string                 `json:"phoneNumber,omitempty"`
-	ReturnDays              *int32                  `json:"returnDays,omitempty"`
+	// ContactDetails Optional additional contact details for the company
+	ContactDetails *[]ContactDetailDto `json:"contactDetails,omitempty"`
+
+	// Identifiers Optional company registration identifiers
+	Identifiers *[]CompanyIdentifierDTO `json:"identifiers,omitempty"`
+
+	// NotificationCodeEnabled Whether notification-code based receipt retrieval is enabled
+	NotificationCodeEnabled *bool `json:"notificationCodeEnabled,omitempty"`
+
+	// PhoneNumber Primary company phone number
+	PhoneNumber *string `json:"phoneNumber,omitempty"`
+
+	// ReturnDays Default return window in days
+	ReturnDays *int32 `json:"returnDays,omitempty"`
 
 	// ReturnProcessingMode The processing mode for returns
 	ReturnProcessingMode *ReturnProcessingMode `json:"returnProcessingMode,omitempty"`
-	TaxNumber            string                `json:"taxNumber"`
 
-	// UserRole The role of a user in a company
-	UserRole *CompanyRole `json:"userRole,omitempty"`
-	Website  *string      `json:"website,omitempty"`
+	// TaxNumber Tax identification number of the company
+	TaxNumber string `json:"taxNumber"`
+
+	// Website Public company website
+	Website *string `json:"website,omitempty"`
 }
 
 // CompanyIdentifierDTO defines model for CompanyIdentifierDTO.
@@ -1207,15 +1082,62 @@ type CompanyIdentifierDTORegistrationScheme string
 // CompanyIdentifierType The type of identifier for a company
 type CompanyIdentifierType string
 
-// CompanyMemberResponse defines model for CompanyMemberResponse.
-type CompanyMemberResponse struct {
-	Email     *string `json:"email,omitempty"`
-	FirstName *string `json:"firstName,omitempty"`
-	LastName  *string `json:"lastName,omitempty"`
+// CompanyResponseBody Company response body returned by company creation endpoints.
+type CompanyResponseBody struct {
+	// AccountPaused Whether the company account is currently paused
+	AccountPaused *bool `json:"accountPaused,omitempty"`
 
-	// Role The role of a user in a company
-	Role   *CompanyRole        `json:"role,omitempty"`
-	UserId *openapi_types.UUID `json:"userId,omitempty"`
+	// AccountPausedReason Reason the company account is paused, when applicable
+	AccountPausedReason *string     `json:"accountPausedReason,omitempty"`
+	Address             *AddressDTO `json:"address,omitempty"`
+
+	// CompanyEmail Primary company email address
+	CompanyEmail *string `json:"companyEmail,omitempty"`
+
+	// CompanyLegalName Legal registered name of the company
+	CompanyLegalName *string `json:"companyLegalName,omitempty"`
+
+	// CompanyLogoUrl Pre-signed URL for the company logo
+	CompanyLogoUrl *string `json:"companyLogoUrl,omitempty"`
+
+	// CompanyLogoUrlExpiresAt UTC timestamp when the pre-signed logo URL expires
+	CompanyLogoUrlExpiresAt *time.Time `json:"companyLogoUrlExpiresAt,omitempty"`
+
+	// CompanyName Display name of the company
+	CompanyName *string `json:"companyName,omitempty"`
+
+	// CompanyReceiptText Custom receipt text configured for the company
+	CompanyReceiptText *string `json:"companyReceiptText,omitempty"`
+
+	// ContactDetails Additional contact details configured for the company
+	ContactDetails *[]ContactDetailDto `json:"contactDetails,omitempty"`
+
+	// Id Unique company identifier
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// Identifiers Registration identifiers associated with the company
+	Identifiers *[]CompanyIdentifierDTO `json:"identifiers,omitempty"`
+
+	// NotificationCodeEnabled Whether notification-code based receipt retrieval is enabled
+	NotificationCodeEnabled *bool `json:"notificationCodeEnabled,omitempty"`
+
+	// PhoneNumber Primary company phone number
+	PhoneNumber *string `json:"phoneNumber,omitempty"`
+
+	// ReturnDays Default return window in days
+	ReturnDays *int32 `json:"returnDays,omitempty"`
+
+	// ReturnProcessingMode The processing mode for returns
+	ReturnProcessingMode *ReturnProcessingMode `json:"returnProcessingMode,omitempty"`
+
+	// TaxNumber Tax identification number of the company
+	TaxNumber *string `json:"taxNumber,omitempty"`
+
+	// UserRole The role of a user in a company
+	UserRole *CompanyRole `json:"userRole,omitempty"`
+
+	// Website Public company website
+	Website *string `json:"website,omitempty"`
 }
 
 // CompanyRole The role of a user in a company
@@ -1223,8 +1145,10 @@ type CompanyRole string
 
 // Contact defines model for Contact.
 type Contact struct {
-	Department         *string          `json:"department,omitempty"`
-	ElectronicMail     *string          `json:"electronicMail,omitempty"`
+	Department     *string `json:"department,omitempty"`
+	ElectronicMail *string `json:"electronicMail,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                 *Identifier      `json:"id,omitempty"`
 	JobTitle           *string          `json:"jobTitle,omitempty"`
 	Name               *string          `json:"name,omitempty"`
@@ -1234,7 +1158,7 @@ type Contact struct {
 	Telephone          *string          `json:"telephone,omitempty"`
 }
 
-// ContactDetailDto defines model for ContactDetailDto.
+// ContactDetailDto Optional additional contact details for the company
 type ContactDetailDto struct {
 	ContactType  *string `json:"contactType,omitempty"`
 	ContactValue *string `json:"contactValue,omitempty"`
@@ -1250,8 +1174,11 @@ type Country struct {
 
 // CreateChildCompanyRequest Child company details
 type CreateChildCompanyRequest struct {
-	AdminEmail *string     `json:"adminEmail,omitempty"`
-	Company    *CompanyDTO `json:"company,omitempty"`
+	// AdminEmail Email address of the company admin to invite
+	AdminEmail *string `json:"adminEmail,omitempty"`
+
+	// Company Request payload for creating or provisioning a company.
+	Company *CompanyCreationRequest `json:"company,omitempty"`
 }
 
 // CreateStoreRequest defines model for CreateStoreRequest.
@@ -1266,16 +1193,19 @@ type CreateStoreRequest struct {
 
 // CreditAccount defines model for CreditAccount.
 type CreditAccount struct {
+	// AccountID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	AccountID *Identifier `json:"accountID,omitempty"`
 }
 
 // CreditNote defines model for CreditNote.
 type CreditNote struct {
-	AccountingCustomerParty     *Party               `json:"accountingCustomerParty,omitempty"`
-	AccountingSupplierParty     *Party               `json:"accountingSupplierParty,omitempty"`
-	CreditNoteLine              *[]CreditNoteLine    `json:"creditNoteLine,omitempty"`
-	CreditNoteTypeCode          *Code                `json:"creditNoteTypeCode,omitempty"`
-	DocumentCurrencyCode        *string              `json:"documentCurrencyCode,omitempty"`
+	AccountingCustomerParty *Party            `json:"accountingCustomerParty,omitempty"`
+	AccountingSupplierParty *Party            `json:"accountingSupplierParty,omitempty"`
+	CreditNoteLine          *[]CreditNoteLine `json:"creditNoteLine,omitempty"`
+	CreditNoteTypeCode      *Code             `json:"creditNoteTypeCode,omitempty"`
+	DocumentCurrencyCode    *string           `json:"documentCurrencyCode,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                          *Identifier          `json:"id,omitempty"`
 	IssueDate                   *string              `json:"issueDate,omitempty"`
 	IssueTime                   *string              `json:"issueTime,omitempty"`
@@ -1303,8 +1233,12 @@ type CreditNoteCreatedResponse struct {
 
 // CreditNoteLine defines model for CreditNoteLine.
 type CreditNoteLine struct {
-	CreditedQuantity    *Quantity   `json:"creditedQuantity,omitempty"`
-	Id                  *Identifier `json:"id,omitempty"`
+	CreditedQuantity *Quantity `json:"creditedQuantity,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id *Identifier `json:"id,omitempty"`
+
+	// InvoicePeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
 	InvoicePeriod       *Period     `json:"invoicePeriod,omitempty"`
 	Item                *Item       `json:"item,omitempty"`
 	LineExtensionAmount *Amount     `json:"lineExtensionAmount,omitempty"`
@@ -1361,8 +1295,10 @@ type CreditNoteTemplateRequest struct {
 	Note *string `json:"note,omitempty"`
 
 	// OriginatorDocumentReference This is the document number of the original purchase receipt this credit note refers to.
-	OriginatorDocumentReference string  `json:"originatorDocumentReference"`
-	Period                      *Period `json:"period,omitempty"`
+	OriginatorDocumentReference string `json:"originatorDocumentReference"`
+
+	// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	Period *Period `json:"period,omitempty"`
 
 	// Products The list of products included in the credit note. Must contain at least one product.
 	Products []Product `json:"products"`
@@ -1389,27 +1325,9 @@ type CreditNoteTemplateResponse struct {
 	Ubl *string `json:"ubl,omitempty"`
 }
 
-// DeviceDto defines model for DeviceDto.
-type DeviceDto struct {
-	AppDeviceId  *string             `json:"appDeviceId,omitempty"`
-	CompanyId    *openapi_types.UUID `json:"companyId,omitempty"`
-	CreatedAt    *time.Time          `json:"createdAt,omitempty"`
-	DeviceName   *string             `json:"deviceName,omitempty"`
-	Id           *openapi_types.UUID `json:"id,omitempty"`
-	KeyAlgorithm *string             `json:"keyAlgorithm,omitempty"`
-	KeyCreatedAt *time.Time          `json:"keyCreatedAt,omitempty"`
-	Platform     *DeviceDtoPlatform  `json:"platform,omitempty"`
-	PublicKey    *string             `json:"publicKey,omitempty"`
-	PushToken    *string             `json:"pushToken,omitempty"`
-	UpdatedAt    *time.Time          `json:"updatedAt,omitempty"`
-	UserId       *openapi_types.UUID `json:"userId,omitempty"`
-}
-
-// DeviceDtoPlatform defines model for DeviceDto.Platform.
-type DeviceDtoPlatform string
-
 // Dimension defines model for Dimension.
 type Dimension struct {
+	// AttributeID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	AttributeID    *Identifier `json:"attributeID,omitempty"`
 	Description    *string     `json:"description,omitempty"`
 	MaximumMeasure *Measure    `json:"maximumMeasure,omitempty"`
@@ -1431,25 +1349,29 @@ type Discount struct {
 
 // DocumentDistribution defines model for DocumentDistribution.
 type DocumentDistribution struct {
-	Communication           *Communication `json:"communication,omitempty"`
-	CopyIndicator           *bool          `json:"copyIndicator,omitempty"`
-	DistributionType        *[]string      `json:"distributionType,omitempty"`
-	DistributionTypeCode    *Code          `json:"distributionTypeCode,omitempty"`
-	DocumentTypeCode        *Code          `json:"documentTypeCode,omitempty"`
-	Id                      *Identifier    `json:"id,omitempty"`
-	MaximumCopiesNumeric    *float64       `json:"maximumCopiesNumeric,omitempty"`
-	MaximumOriginalsNumeric *float64       `json:"maximumOriginalsNumeric,omitempty"`
-	Party                   *Party         `json:"party,omitempty"`
-	PrintQualifier          *string        `json:"printQualifier,omitempty"`
+	Communication        *Communication `json:"communication,omitempty"`
+	CopyIndicator        *bool          `json:"copyIndicator,omitempty"`
+	DistributionType     *[]string      `json:"distributionType,omitempty"`
+	DistributionTypeCode *Code          `json:"distributionTypeCode,omitempty"`
+	DocumentTypeCode     *Code          `json:"documentTypeCode,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id                      *Identifier `json:"id,omitempty"`
+	MaximumCopiesNumeric    *float64    `json:"maximumCopiesNumeric,omitempty"`
+	MaximumOriginalsNumeric *float64    `json:"maximumOriginalsNumeric,omitempty"`
+	Party                   *Party      `json:"party,omitempty"`
+	PrintQualifier          *string     `json:"printQualifier,omitempty"`
 }
 
 // DocumentReference defines model for DocumentReference.
 type DocumentReference struct {
-	Attachment                        *Attachment           `json:"attachment,omitempty"`
-	CopyIndicator                     *bool                 `json:"copyIndicator,omitempty"`
-	DocumentDescription               *string               `json:"documentDescription,omitempty"`
-	DocumentStatusCode                *string               `json:"documentStatusCode,omitempty"`
-	DocumentTypeCode                  *string               `json:"documentTypeCode,omitempty"`
+	Attachment          *Attachment `json:"attachment,omitempty"`
+	CopyIndicator       *bool       `json:"copyIndicator,omitempty"`
+	DocumentDescription *string     `json:"documentDescription,omitempty"`
+	DocumentStatusCode  *string     `json:"documentStatusCode,omitempty"`
+	DocumentTypeCode    *string     `json:"documentTypeCode,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                                *Identifier           `json:"id,omitempty"`
 	IssueDate                         *string               `json:"issueDate,omitempty"`
 	IssueTime                         *string               `json:"issueTime,omitempty"`
@@ -1459,21 +1381,18 @@ type DocumentReference struct {
 	ReferencedDocumentInternalAddress *string               `json:"referencedDocumentInternalAddress,omitempty"`
 	ResultOfVerification              *ResultOfVerification `json:"resultOfVerification,omitempty"`
 	Uuid                              *openapi_types.UUID   `json:"uuid,omitempty"`
-	ValidityPeriod                    *Period               `json:"validityPeriod,omitempty"`
-	VersionID                         *string               `json:"versionID,omitempty"`
+
+	// ValidityPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	ValidityPeriod *Period `json:"validityPeriod,omitempty"`
+	VersionID      *string `json:"versionID,omitempty"`
 }
 
-// EmailDto defines model for EmailDto.
-type EmailDto struct {
-	Email     *string             `json:"email,omitempty"`
-	Id        *openapi_types.UUID `json:"id,omitempty"`
-	IsPrimary *bool               `json:"isPrimary,omitempty"`
-	Primary   *bool               `json:"primary,omitempty"`
-}
+// DocumentType Type of document for this receipt
+type DocumentType string
 
 // EmailReceiptRequest Email receipt request with customer email and receipt details
 type EmailReceiptRequest struct {
-	// CheqiReceipt Cheqi JSON receipt template object. This contains a complete CheqiReceipt structure with products, taxes, parties, and all receipt details.
+	// CheqiReceipt Cheqi JSON receipt payload. Include this when the recipient accepts the CHEQI format.
 	CheqiReceipt  CheqiReceipt `json:"cheqiReceipt"`
 	CustomerEmail string       `json:"customerEmail"`
 }
@@ -1493,7 +1412,7 @@ type EmissionCalculationMethod struct {
 	MeasurementToLocation   *Location `json:"measurementToLocation,omitempty"`
 }
 
-// EncryptedCreditNote A set of encrypted credit notes
+// EncryptedCreditNote Recipient-specific encrypted credit-note payloads. Each item contains ciphertext for one locally assembled recipient envelope plus the wrapped symmetric key and verification metadata.
 type EncryptedCreditNote struct {
 	// CreditNoteId The credit note ID
 	CreditNoteId *string `json:"creditNoteId,omitempty"`
@@ -1561,7 +1480,7 @@ type EncryptedCreditNoteDto struct {
 	SupplierPartyId openapi_types.UUID `json:"supplierPartyId"`
 }
 
-// EncryptedCreditNoteInitiationRequest Encrypted credit note initiation request
+// EncryptedCreditNoteInitiationRequest Encrypted credit note initiation request from a customer's device
 type EncryptedCreditNoteInitiationRequest struct {
 	// CheqiReceiptId The Cheqi receipt ID for the original receipt
 	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
@@ -1578,7 +1497,7 @@ type EncryptedCreditNoteInitiationRequest struct {
 
 // EncryptedCreditNotesRequest Encrypted credit note request with device-specific encryption
 type EncryptedCreditNotesRequest struct {
-	// EncryptedCreditNotes A set of encrypted credit notes
+	// EncryptedCreditNotes Recipient-specific encrypted credit-note payloads. Each item contains ciphertext for one locally assembled recipient envelope plus the wrapped symmetric key and verification metadata.
 	EncryptedCreditNotes []EncryptedCreditNote `json:"encryptedCreditNotes"`
 
 	// MatchId The match id that you received during customer matching
@@ -1587,28 +1506,45 @@ type EncryptedCreditNotesRequest struct {
 	// ParentCheqiReceiptId The parent Cheqi this credit note refers to
 	ParentCheqiReceiptId string `json:"parentCheqiReceiptId"`
 
-	// TemplateHash The hash of the credit note template
+	// TemplateHash Hash of the credit-note template basis used when building and encrypting the recipient envelopes.
 	TemplateHash string `json:"templateHash"`
 }
 
-// EncryptedReceiptRequest The encrypted receipts
+// EncryptedReceiptDto defines model for EncryptedReceiptDto.
+type EncryptedReceiptDto struct {
+	AdditionalProperties     *map[string]map[string]interface{} `json:"additionalProperties,omitempty"`
+	EncryptedCustomerAesKey  *string                            `json:"encryptedCustomerAesKey,omitempty"`
+	EncryptedCustomerDetails *string                            `json:"encryptedCustomerDetails,omitempty"`
+	EncryptedReceipt         *string                            `json:"encryptedReceipt,omitempty"`
+	EncryptedSymmetricKey    *string                            `json:"encryptedSymmetricKey,omitempty"`
+	FinalHash                *string                            `json:"finalHash,omitempty"`
+	NotificationDisplayCode  *NotificationDisplayCode           `json:"notificationDisplayCode,omitempty"`
+	PublicKey                *string                            `json:"publicKey,omitempty"`
+	ReceiptFormats           *[]ReceiptFormat                   `json:"receiptFormats,omitempty"`
+	ReceiptId                *string                            `json:"receiptId,omitempty"`
+
+	// ReceiverType Type of receiver for this receipt
+	ReceiverType    *ReceiverType       `json:"receiverType,omitempty"`
+	RecipientId     *openapi_types.UUID `json:"recipientId,omitempty"`
+	SupplierPartyId *openapi_types.UUID `json:"supplierPartyId,omitempty"`
+}
+
+// EncryptedReceiptRequest Recipient-specific encrypted receipt payloads. Each item contains ciphertext for one recipient envelope plus the wrapped symmetric key and verification metadata.
 type EncryptedReceiptRequest struct {
-	// EncryptedReceipt Encrypted receipt
+	// EncryptedReceipt Base64 ciphertext of the receipt envelope.
 	EncryptedReceipt *string `json:"encryptedReceipt,omitempty"`
 
-	// EncryptedSymmetricKey The symmetric key that is encrypted with the public key of the recipient
+	// EncryptedSymmetricKey Wrapped symmetric content-encryption key for this recipient. Encrypt the content key with the recipient public key and submit the wrapped value here.
 	EncryptedSymmetricKey *string `json:"encryptedSymmetricKey,omitempty"`
 
-	// FinalHash The final hash of the canonnicalized CheqiReceipt
-	FinalHash *string `json:"finalHash,omitempty"`
-
-	// NotificationDisplayCode With this object the selling party can inject a barcode into the notification of the receipt (e.g. QR code)
+	// FinalHash Final hash of the canonicalized CHEQI JSON receipt contained in the plaintext envelope. Used for downstream verification and integrity checks.
+	FinalHash               *string                  `json:"finalHash,omitempty"`
 	NotificationDisplayCode *NotificationDisplayCode `json:"notificationDisplayCode,omitempty"`
 
-	// PublicKey The public key that is used to encrypt the receipt
+	// PublicKey Recipient public key that was used to encrypt the symmetric content key and ciphertext payload.
 	PublicKey *string `json:"publicKey,omitempty"`
 
-	// RecipientId ID of the recipient
+	// RecipientId Temporary recipient identifier returned by recipient resolution for a single matched recipient. This is not the final device or client-application id.
 	RecipientId *string `json:"recipientId,omitempty"`
 
 	// SupplierPartyId The id of the selling party
@@ -1617,13 +1553,13 @@ type EncryptedReceiptRequest struct {
 
 // EncryptedReceiptsRequest Encrypted receipt request with device-specific encryption
 type EncryptedReceiptsRequest struct {
-	// EncryptedReceiptRequests The encrypted receipts
+	// EncryptedReceiptRequests Recipient-specific encrypted receipt payloads. Each item contains ciphertext for one recipient envelope plus the wrapped symmetric key and verification metadata.
 	EncryptedReceiptRequests []EncryptedReceiptRequest `json:"encryptedReceiptRequests"`
 
-	// MatchId The match ID that was return during the recipient matching process
+	// MatchId Match identifier returned by the recipient resolution step. Every recipientId in encryptedReceiptRequests must belong to this match.
 	MatchId string `json:"matchId"`
 
-	// TemplateHash The template hash that was return during the recipient matching process
+	// TemplateHash Hash of the receipt template basis used when building and encrypting the recipient envelopes. Submit the same hash that was produced during local envelope construction.
 	TemplateHash string `json:"templateHash"`
 }
 
@@ -1642,72 +1578,56 @@ type ExternalReference struct {
 
 // FinancialAccount defines model for FinancialAccount.
 type FinancialAccount struct {
-	AccountFormatCode          *Code       `json:"accountFormatCode,omitempty"`
-	AccountTypeCode            *Code       `json:"accountTypeCode,omitempty"`
-	AliasName                  *Name       `json:"aliasName,omitempty"`
-	Country                    *Country    `json:"country,omitempty"`
-	CurrencyCode               *Code       `json:"currencyCode,omitempty"`
-	FinancialInstitutionBranch *Branch     `json:"financialInstitutionBranch,omitempty"`
-	Id                         *Identifier `json:"id,omitempty"`
-	Name                       *Name       `json:"name,omitempty"`
-	PaymentNote                *[]string   `json:"paymentNote,omitempty"`
+	AccountFormatCode          *Code    `json:"accountFormatCode,omitempty"`
+	AccountTypeCode            *Code    `json:"accountTypeCode,omitempty"`
+	AliasName                  *Name    `json:"aliasName,omitempty"`
+	Country                    *Country `json:"country,omitempty"`
+	CurrencyCode               *Code    `json:"currencyCode,omitempty"`
+	FinancialInstitutionBranch *Branch  `json:"financialInstitutionBranch,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id          *Identifier `json:"id,omitempty"`
+	Name        *Name       `json:"name,omitempty"`
+	PaymentNote *[]string   `json:"paymentNote,omitempty"`
 }
 
 // FinancialInstitution defines model for FinancialInstitution.
 type FinancialInstitution struct {
-	Address *Address    `json:"address,omitempty"`
-	Id      *Identifier `json:"id,omitempty"`
-	Name    *Name       `json:"name,omitempty"`
+	Address *Address `json:"address,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id   *Identifier `json:"id,omitempty"`
+	Name *Name       `json:"name,omitempty"`
 }
 
-// IdentificationDetails defines model for IdentificationDetails.
+// IdentificationDetails Identification and payment details used to resolve the receipt recipient. For non-cash payments, you must provide either cardDetails or paymentAccountDetails. For card payments, cardDetails may also include optional lastFourDigits for richer receipt metadata. For cash payments, cardDetails and paymentAccountDetails are not required, but you must provide either recipientEmail or pairingCode.
 type IdentificationDetails struct {
-	// CardDetails The card details
+	// CardDetails Card payment details.
 	CardDetails *CardDetails `json:"cardDetails,omitempty"`
 
 	// CheqiReceiptId The Cheqi receipt ID, only needed for credit notes
 	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
 
-	// PairingCode A temporary 6-digit pairing code generated by the receipt recipient
+	// PairingCode A temporary 6-digit pairing code generated by the receipt recipient.
 	PairingCode *string `json:"pairingCode,omitempty"`
 
-	// PaymentAccountDetails The payment account details, for now only IBAN/WERO is supported
+	// PaymentAccountDetails Payment-account details. For now only IBAN/WERO-style identifiers are supported.
 	PaymentAccountDetails *PaymentAccountDetails `json:"paymentAccountDetails,omitempty"`
 
 	// PaymentIds The payment IDs that are used to identify the payment on your side
 	PaymentIds *[]string `json:"paymentIds,omitempty"`
 
-	// PaymentType The payment type
-	PaymentType IdentificationDetailsPaymentType `json:"paymentType"`
+	// PaymentType Describes how the transaction was paid. This is payment context for receipt generation and is independent from how the recipient was matched.
+	PaymentType PaymentType `json:"paymentType"`
 
-	// RecipientEmail The recipient email
+	// RecipientEmail Recipient email used as a fallback customer identifier.
 	RecipientEmail *string `json:"recipientEmail,omitempty"`
-
-	// UserId The user ID
-	UserId *openapi_types.UUID `json:"userId,omitempty"`
 }
 
-// IdentificationDetailsPaymentType The payment type
-type IdentificationDetailsPaymentType string
-
-// Identifier defines model for Identifier.
+// Identifier The identifiers for the purchase, given by the seller, for example order reference, transaction number
 type Identifier struct {
-	SchemeAgencyID   *string `json:"schemeAgencyID,omitempty"`
-	SchemeAgencyName *string `json:"schemeAgencyName,omitempty"`
-	SchemeDataURI    *string `json:"schemeDataURI,omitempty"`
-	SchemeID         *string `json:"schemeID,omitempty"`
-	SchemeName       *string `json:"schemeName,omitempty"`
-	SchemeURI        *string `json:"schemeURI,omitempty"`
-	SchemeVersionID  *string `json:"schemeVersionID,omitempty"`
-	Value            *string `json:"value,omitempty"`
-}
-
-// InviteEmployeeRequest Invitation request with email addresses and role
-type InviteEmployeeRequest struct {
-	Emails *[]string `json:"emails,omitempty"`
-
-	// Role The role of a user in a company
-	Role CompanyRole `json:"role"`
+	Name  *string `json:"name,omitempty"`
+	Value *string `json:"value,omitempty"`
 }
 
 // Item defines model for Item.
@@ -1748,10 +1668,17 @@ type Item struct {
 
 // ItemIdentification defines model for ItemIdentification.
 type ItemIdentification struct {
-	BarcodeSymbologyID   *Identifier          `json:"barcodeSymbologyID,omitempty"`
-	ExtendedID           *Identifier          `json:"extendedID,omitempty"`
-	Id                   *Identifier          `json:"id,omitempty"`
-	IssuerParty          *Party               `json:"issuerParty,omitempty"`
+	// BarcodeSymbologyID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	BarcodeSymbologyID *Identifier `json:"barcodeSymbologyID,omitempty"`
+
+	// ExtendedID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	ExtendedID *Identifier `json:"extendedID,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id          *Identifier `json:"id,omitempty"`
+	IssuerParty *Party      `json:"issuerParty,omitempty"`
+
+	// IssuerScopeID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	IssuerScopeID        *Identifier          `json:"issuerScopeID,omitempty"`
 	MeasurementDimension *[]Dimension         `json:"measurementDimension,omitempty"`
 	PhysicalAttribute    *[]PhysicalAttribute `json:"physicalAttribute,omitempty"`
@@ -1764,13 +1691,20 @@ type ItemInstance struct {
 	LotIdentification      *LotIdentification  `json:"lotIdentification,omitempty"`
 	ManufactureDate        *openapi_types.Date `json:"manufactureDate,omitempty"`
 	ManufactureTime        *LocalTime          `json:"manufactureTime,omitempty"`
-	ProductTraceID         *Identifier         `json:"productTraceID,omitempty"`
-	RegistrationID         *Identifier         `json:"registrationID,omitempty"`
-	SerialID               *Identifier         `json:"serialID,omitempty"`
+
+	// ProductTraceID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	ProductTraceID *Identifier `json:"productTraceID,omitempty"`
+
+	// RegistrationID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	RegistrationID *Identifier `json:"registrationID,omitempty"`
+
+	// SerialID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	SerialID *Identifier `json:"serialID,omitempty"`
 }
 
 // ItemProperty defines model for ItemProperty.
 type ItemProperty struct {
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                             *Identifier             `json:"id,omitempty"`
 	ImportanceCode                 *Code                   `json:"importanceCode,omitempty"`
 	ItemPropertyGroup              *[]ItemPropertyGroup    `json:"itemPropertyGroup,omitempty"`
@@ -1781,10 +1715,12 @@ type ItemProperty struct {
 	RangeDimension                 *Dimension              `json:"rangeDimension,omitempty"`
 	StandardPropertyIdentification *PropertyIdentification `json:"standardPropertyIdentification,omitempty"`
 	TestMethod                     *string                 `json:"testMethod,omitempty"`
-	UsabilityPeriod                *Period                 `json:"usabilityPeriod,omitempty"`
-	Value                          *string                 `json:"value,omitempty"`
-	ValueQualifier                 *[]string               `json:"valueQualifier,omitempty"`
-	ValueQuantity                  *Quantity               `json:"valueQuantity,omitempty"`
+
+	// UsabilityPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	UsabilityPeriod *Period   `json:"usabilityPeriod,omitempty"`
+	Value           *string   `json:"value,omitempty"`
+	ValueQualifier  *[]string `json:"valueQualifier,omitempty"`
+	ValueQuantity   *Quantity `json:"valueQuantity,omitempty"`
 }
 
 // ItemPropertyGroup defines model for ItemPropertyGroup.
@@ -1813,17 +1749,21 @@ type LocalTime struct {
 
 // Location defines model for Location.
 type Location struct {
-	Address              *Address              `json:"address,omitempty"`
-	Conditions           *[]string             `json:"conditions,omitempty"`
-	CountrySubentity     *string               `json:"countrySubentity,omitempty"`
-	CountrySubentityCode *Code                 `json:"countrySubentityCode,omitempty"`
-	Description          *[]string             `json:"description,omitempty"`
-	Id                   *Identifier           `json:"id,omitempty"`
-	InformationURI       *Identifier           `json:"informationURI,omitempty"`
-	LocationCoordinate   *[]LocationCoordinate `json:"locationCoordinate,omitempty"`
-	LocationTypeCode     *Code                 `json:"locationTypeCode,omitempty"`
-	Name                 *Name                 `json:"name,omitempty"`
-	ValidityPeriod       *[]Period             `json:"validityPeriod,omitempty"`
+	Address              *Address  `json:"address,omitempty"`
+	Conditions           *[]string `json:"conditions,omitempty"`
+	CountrySubentity     *string   `json:"countrySubentity,omitempty"`
+	CountrySubentityCode *Code     `json:"countrySubentityCode,omitempty"`
+	Description          *[]string `json:"description,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id *Identifier `json:"id,omitempty"`
+
+	// InformationURI The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	InformationURI     *Identifier           `json:"informationURI,omitempty"`
+	LocationCoordinate *[]LocationCoordinate `json:"locationCoordinate,omitempty"`
+	LocationTypeCode   *Code                 `json:"locationTypeCode,omitempty"`
+	Name               *Name                 `json:"name,omitempty"`
+	ValidityPeriod     *[]Period             `json:"validityPeriod,omitempty"`
 }
 
 // LocationCoordinate defines model for LocationCoordinate.
@@ -1842,7 +1782,9 @@ type LocationCoordinate struct {
 type LotIdentification struct {
 	AdditionalItemProperty *[]ItemProperty     `json:"additionalItemProperty,omitempty"`
 	ExpiryDate             *openapi_types.Date `json:"expiryDate,omitempty"`
-	LotNumberID            *Identifier         `json:"lotNumberID,omitempty"`
+
+	// LotNumberID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	LotNumberID *Identifier `json:"lotNumberID,omitempty"`
 }
 
 // MatchedRecipient The list of recipients found for the given recipient
@@ -1890,7 +1832,7 @@ type Name struct {
 	Value            *string `json:"value,omitempty"`
 }
 
-// NotificationDisplayCode With this object the selling party can inject a barcode into the notification of the receipt (e.g. QR code)
+// NotificationDisplayCode defines model for NotificationDisplayCode.
 type NotificationDisplayCode struct {
 	Data string `json:"data"`
 
@@ -1900,7 +1842,9 @@ type NotificationDisplayCode struct {
 
 // Party defines model for Party.
 type Party struct {
-	Contact             *Contact               `json:"contact,omitempty"`
+	Contact *Contact `json:"contact,omitempty"`
+
+	// EndpointID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	EndpointID          *Identifier            `json:"endpointID,omitempty"`
 	PartyIdentification *[]PartyIdentification `json:"partyIdentification,omitempty"`
 	PartyLegalEntities  *[]PartyLegalEntity    `json:"partyLegalEntities,omitempty"`
@@ -1921,11 +1865,13 @@ type PartyAddress struct {
 
 // PartyIdentification defines model for PartyIdentification.
 type PartyIdentification struct {
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id *Identifier `json:"id,omitempty"`
 }
 
 // PartyLegalEntity defines model for PartyLegalEntity.
 type PartyLegalEntity struct {
+	// CompanyID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	CompanyID        *Identifier `json:"companyID,omitempty"`
 	CompanyLegalForm *string     `json:"companyLegalForm,omitempty"`
 	RegistrationName *string     `json:"registrationName,omitempty"`
@@ -1942,39 +1888,49 @@ type PartyTaxScheme struct {
 	TaxScheme *TaxScheme `json:"taxScheme,omitempty"`
 }
 
-// PaymentAccountDetails The payment account details, for now only IBAN/WERO is supported
+// PaymentAccountDetails Payment-account details. For now only IBAN/WERO-style identifiers are supported.
 type PaymentAccountDetails struct {
-	AccountHolderName     *string                                     `json:"accountHolderName,omitempty"`
-	AccountIdentifierType *PaymentAccountDetailsAccountIdentifierType `json:"accountIdentifierType,omitempty"`
-	BankName              *string                                     `json:"bankName,omitempty"`
-	Bic                   *string                                     `json:"bic,omitempty"`
-	Identifier            *string                                     `json:"identifier,omitempty"`
-	InstitutionName       *string                                     `json:"institutionName,omitempty"`
-}
+	AccountHolderName *string `json:"accountHolderName,omitempty"`
 
-// PaymentAccountDetailsAccountIdentifierType defines model for PaymentAccountDetails.AccountIdentifierType.
-type PaymentAccountDetailsAccountIdentifierType string
+	// AccountIdentifierType Account type identifier
+	AccountIdentifierType AccountIdentifierType `json:"accountIdentifierType"`
+	BankName              *string               `json:"bankName,omitempty"`
+	Bic                   *string               `json:"bic,omitempty"`
+	Identifier            string                `json:"identifier"`
+}
 
 // PaymentMandate defines model for PaymentMandate.
 type PaymentMandate struct {
-	Clause                            *Clause           `json:"clause,omitempty"`
+	Clause *Clause `json:"clause,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                                *Identifier       `json:"id,omitempty"`
 	MandateTypeCode                   *Code             `json:"mandateTypeCode,omitempty"`
 	MaximumPaidAmount                 *Amount           `json:"maximumPaidAmount,omitempty"`
 	MaximumPaymentInstructionsNumeric *float64          `json:"maximumPaymentInstructionsNumeric,omitempty"`
 	PayerFinancialAccount             *FinancialAccount `json:"payerFinancialAccount,omitempty"`
 	PayerParty                        *Party            `json:"payerParty,omitempty"`
-	PaymentReversalPeriod             *Period           `json:"paymentReversalPeriod,omitempty"`
-	SignatureID                       *Identifier       `json:"signatureID,omitempty"`
-	ValidityPeriod                    *Period           `json:"validityPeriod,omitempty"`
+
+	// PaymentReversalPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	PaymentReversalPeriod *Period `json:"paymentReversalPeriod,omitempty"`
+
+	// SignatureID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	SignatureID *Identifier `json:"signatureID,omitempty"`
+
+	// ValidityPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	ValidityPeriod *Period `json:"validityPeriod,omitempty"`
 }
 
 // PaymentMeans defines model for PaymentMeans.
 type PaymentMeans struct {
-	CardAccount                    *[]CardAccount        `json:"cardAccount,omitempty"`
-	ChargeBearerCode               *Code                 `json:"chargeBearerCode,omitempty"`
-	CreditAccount                  *CreditAccount        `json:"creditAccount,omitempty"`
-	Id                             *Identifier           `json:"id,omitempty"`
+	CardAccount      *[]CardAccount `json:"cardAccount,omitempty"`
+	ChargeBearerCode *Code          `json:"chargeBearerCode,omitempty"`
+	CreditAccount    *CreditAccount `json:"creditAccount,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id *Identifier `json:"id,omitempty"`
+
+	// InstructionID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	InstructionID                  *Identifier           `json:"instructionID,omitempty"`
 	InstructionNote                *[]string             `json:"instructionNote,omitempty"`
 	PayeeFinancialAccount          *FinancialAccount     `json:"payeeFinancialAccount,omitempty"`
@@ -1990,19 +1946,54 @@ type PaymentMeans struct {
 	TradeFinancing                 *TradeFinancing       `json:"tradeFinancing,omitempty"`
 }
 
-// Period defines model for Period.
+// PaymentMeansEnvelope Payment means data derived from the customer match. This metadata is generated by Cheqi and combined into the customer context envelope before encryption.
+type PaymentMeansEnvelope struct {
+	// AccountIdentifier Matched bank-account identifier when the payment means is account-based, for example an IBAN.
+	AccountIdentifier *string `json:"accountIdentifier,omitempty"`
+
+	// AccountIdentifierType Type of account identifier, for example IBAN.
+	AccountIdentifierType *string `json:"accountIdentifierType,omitempty"`
+
+	// CardLastFour Last four digits of the matched card when available.
+	CardLastFour *string `json:"cardLastFour,omitempty"`
+
+	// CardProvider Card network or provider when the match resolved to a card payment.
+	CardProvider *string `json:"cardProvider,omitempty"`
+
+	// Description Human-readable description of the matched payment method.
+	Description *string `json:"description,omitempty"`
+
+	// PaymentMeansCode UBL payment means code describing the matched payment method.
+	PaymentMeansCode *string `json:"paymentMeansCode,omitempty"`
+
+	// XmlPaymentMeans Serialized UBL XML payment means fragment that corresponds to this payment method. Include it when the final encrypted envelope contains a UBL receipt format.
+	XmlPaymentMeans *string `json:"xmlPaymentMeans,omitempty"`
+}
+
+// PaymentType Describes how the transaction was paid. This is payment context for receipt generation and is independent from how the recipient was matched.
+type PaymentType string
+
+// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
 type Period struct {
-	Description     *string  `json:"description,omitempty"`
-	DescriptionCode *Code    `json:"descriptionCode,omitempty"`
-	DurationMeasure *Measure `json:"durationMeasure,omitempty"`
-	EndDate         *string  `json:"endDate,omitempty"`
-	EndTime         *string  `json:"endTime,omitempty"`
-	StartDate       *string  `json:"startDate,omitempty"`
-	StartTime       *string  `json:"startTime,omitempty"`
+	// Description Human-readable description of the period
+	Description *string `json:"description,omitempty"`
+
+	// EndDate The end date of the period
+	EndDate time.Time `json:"endDate"`
+
+	// StartDate The start date of the period
+	StartDate time.Time `json:"startDate"`
+}
+
+// PermanentFailureAcknowledgeRequest defines model for PermanentFailureAcknowledgeRequest.
+type PermanentFailureAcknowledgeRequest struct {
+	FailureReason *string   `json:"failureReason,omitempty"`
+	ReceiptIds    *[]string `json:"receiptIds,omitempty"`
 }
 
 // PhysicalAttribute defines model for PhysicalAttribute.
 type PhysicalAttribute struct {
+	// AttributeID The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	AttributeID     *Identifier `json:"attributeID,omitempty"`
 	Description     *[]string   `json:"description,omitempty"`
 	DescriptionCode *Code       `json:"descriptionCode,omitempty"`
@@ -2025,6 +2016,7 @@ type Price struct {
 
 // PriceList defines model for PriceList.
 type PriceList struct {
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id             *Identifier `json:"id,omitempty"`
 	StatusCode     *Code       `json:"statusCode,omitempty"`
 	ValidityPeriod *[]Period   `json:"validityPeriod,omitempty"`
@@ -2053,7 +2045,9 @@ type Product struct {
 	Identifier string `json:"identifier"`
 
 	// Name The product name
-	Name   string  `json:"name"`
+	Name string `json:"name"`
+
+	// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
 	Period *Period `json:"period,omitempty"`
 
 	// Quantity The quantity of this item
@@ -2077,28 +2071,37 @@ type Product struct {
 
 // PropertyIdentification defines model for PropertyIdentification.
 type PropertyIdentification struct {
-	Id            Identifier  `json:"id"`
-	IssuerParty   *Party      `json:"issuerParty,omitempty"`
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id          Identifier `json:"id"`
+	IssuerParty *Party     `json:"issuerParty,omitempty"`
+
+	// IssuerScopeId The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	IssuerScopeId *Identifier `json:"issuerScopeId,omitempty"`
 }
 
-// ProvisionCompanyRequest defines model for ProvisionCompanyRequest.
+// ProvisionCompanyRequest Request payload for trusted partner company provisioning.
 type ProvisionCompanyRequest struct {
-	AdminEmail *string    `json:"adminEmail,omitempty"`
-	Company    CompanyDTO `json:"company"`
+	// AdminEmail Optional admin email that should receive a company-claim invitation
+	AdminEmail *string `json:"adminEmail,omitempty"`
+
+	// Company Request payload for creating or provisioning a company.
+	Company CompanyCreationRequest `json:"company"`
 }
 
 // ProvisionCompanyResponse defines model for ProvisionCompanyResponse.
 type ProvisionCompanyResponse struct {
-	AccessToken    *string `json:"accessToken,omitempty"`
-	CompanyId      *string `json:"companyId,omitempty"`
-	ExpiresIn      *int64  `json:"expiresIn,omitempty"`
-	InvitationSent *bool   `json:"invitationSent,omitempty"`
-	Message        *string `json:"message,omitempty"`
-	RefreshToken   *string `json:"refreshToken,omitempty"`
-	RequiresOAuth  *bool   `json:"requiresOAuth,omitempty"`
-	Status         *string `json:"status,omitempty"`
-	TokenType      *string `json:"tokenType,omitempty"`
+	AccessToken             *string `json:"accessToken,omitempty"`
+	CompanyId               *string `json:"companyId,omitempty"`
+	ExpiresIn               *int64  `json:"expiresIn,omitempty"`
+	InvitationSent          *bool   `json:"invitationSent,omitempty"`
+	MerchantClaimed         *bool   `json:"merchantClaimed,omitempty"`
+	Message                 *string `json:"message,omitempty"`
+	PartnerProvisioned      *bool   `json:"partnerProvisioned,omitempty"`
+	ProvisioningPartnerTier *string `json:"provisioningPartnerTier,omitempty"`
+	RefreshToken            *string `json:"refreshToken,omitempty"`
+	RequiresOAuth           *bool   `json:"requiresOAuth,omitempty"`
+	Status                  *string `json:"status,omitempty"`
+	TokenType               *string `json:"tokenType,omitempty"`
 }
 
 // PublicKeyResponse defines model for PublicKeyResponse.
@@ -2120,22 +2123,101 @@ type Quantity struct {
 	Value                  *float32 `json:"value,omitempty"`
 }
 
-// ReceiptAccessTokenResponse defines model for ReceiptAccessTokenResponse.
-type ReceiptAccessTokenResponse struct {
-	AccessToken *string    `json:"access_token,omitempty"`
-	ExpiresAt   *time.Time `json:"expires_at,omitempty"`
-	TokenType   *string    `json:"token_type,omitempty"`
+// ReceiptContextEnvelope Receipt context envelope that is combined with the receipt template before encrypting the final recipient payload. This object is generated by Cheqi from the resolved customer match and must not be supplied by merchants directly.
+type ReceiptContextEnvelope struct {
+	// PaymentMeans Payment means data derived from the customer match. This metadata is generated by Cheqi and combined into the customer context envelope before encryption.
+	PaymentMeans *PaymentMeansEnvelope `json:"paymentMeans,omitempty"`
+
+	// ReceivingParty Receiving-party context in XML and Cheqi JSON forms for the resolved recipient.
+	ReceivingParty *ReceivingPartyEnvelope `json:"receivingParty,omitempty"`
 }
 
 // ReceiptCreatedResponse defines model for ReceiptCreatedResponse.
 type ReceiptCreatedResponse struct {
-	CheqiReceiptId *string    `json:"cheqiReceiptId,omitempty"`
-	CreatedAt      *time.Time `json:"createdAt,omitempty"`
-	TemplateHash   *string    `json:"templateHash,omitempty"`
+	// CheqiReceiptId Stable Cheqi receipt identifier assigned to the submitted receipt.
+	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
+
+	// CreatedAt Timestamp when Cheqi accepted and queued the encrypted receipt submission.
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+	// TemplateHash Template hash associated with the locally built recipient envelopes. This should match the templateHash submitted in the request and can be stored for audit and verification.
+	TemplateHash *string `json:"templateHash,omitempty"`
+}
+
+// ReceiptEnvelope Receipt envelope, that is the encrypted receipt content
+type ReceiptEnvelope struct {
+	// Cheqi Cheqi JSON receipt payload. Include this when the recipient accepts the CHEQI format.
+	Cheqi *CheqiReceipt `json:"cheqi,omitempty"`
+
+	// UblInvoice Serialized UBL Invoice XML payload. Include this when the recipient accepts UBL_INVOICE.
+	UblInvoice *string `json:"ublInvoice,omitempty"`
+
+	// UblPurchaseReceipt Serialized UBL PurchaseReceipt XML payload. Include this when the recipient accepts UBL_PURCHASE_RECEIPT.
+	UblPurchaseReceipt *string `json:"ublPurchaseReceipt,omitempty"`
+
+	// VatMetaData VAT metadata that accompanies the receipt formats and supports verification and tax handling.
+	VatMetaData *VatMetadata `json:"vatMetaData,omitempty"`
 }
 
 // ReceiptFormat Receipt output format
 type ReceiptFormat string
+
+// ReceiptQueueDto Queued encrypted receipt or credit note delivery payload for a device, client application, or company consumer.
+type ReceiptQueueDto struct {
+	// CheqiReceiptId Stable Cheqi identifier of the queued receipt or credit note.
+	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
+
+	// ClientApplicationId Target client application id when this queue item is addressed to a client application.
+	ClientApplicationId *openapi_types.UUID `json:"clientApplicationId,omitempty"`
+
+	// CompanyId Owning company id when this queue item is addressed to a company context.
+	CompanyId *openapi_types.UUID `json:"companyId,omitempty"`
+
+	// CreationDate Timestamp when the queue item was created.
+	CreationDate *time.Time `json:"creationDate,omitempty"`
+
+	// CustomerCompanyId Matched customer company id when the resolved customer context is a company.
+	CustomerCompanyId *openapi_types.UUID `json:"customerCompanyId,omitempty"`
+
+	// CustomerUserId Matched customer user id when the resolved customer context is a user.
+	CustomerUserId *openapi_types.UUID `json:"customerUserId,omitempty"`
+
+	// DeviceId Target recipient device id when this queue item is addressed to a device.
+	DeviceId *openapi_types.UUID `json:"deviceId,omitempty"`
+
+	// DocumentType Type of document for this receipt
+	DocumentType *DocumentType `json:"documentType,omitempty"`
+
+	// EncryptedCustomerAesKey Wrapped symmetric key for encryptedCustomerDetails.
+	EncryptedCustomerAesKey *string `json:"encryptedCustomerAesKey,omitempty"`
+
+	// EncryptedCustomerDetails Encrypted customer context envelope containing receiving-party and payment-means details for this matched recipient context.
+	EncryptedCustomerDetails *string `json:"encryptedCustomerDetails,omitempty"`
+
+	// EncryptedReceipt Base64 ciphertext of the receipt envelope.
+	EncryptedReceipt *string `json:"encryptedReceipt,omitempty"`
+
+	// EncryptedSymmetricKey Wrapped symmetric content-encryption key for encryptedReceipt.
+	EncryptedSymmetricKey *string `json:"encryptedSymmetricKey,omitempty"`
+
+	// MatchingId Recipient-resolution match id associated with this queued delivery.
+	MatchingId *string `json:"matchingId,omitempty"`
+
+	// ParentCheqiReceiptId For credit notes, the original receipt being credited. Null for regular receipts.
+	ParentCheqiReceiptId *string `json:"parentCheqiReceiptId,omitempty"`
+
+	// PublicKey Recipient public key that was used to wrap the symmetric key for encryptedReceipt.
+	PublicKey *string `json:"publicKey,omitempty"`
+
+	// ReceiptFormats Receipt formats included inside the encrypted payload.
+	ReceiptFormats *[]ReceiptFormat `json:"receiptFormats,omitempty"`
+
+	// RoutingIdentifier Identifier that was used to route or resolve the recipient context for this queued receipt.
+	RoutingIdentifier *RoutingIdentifier `json:"routingIdentifier,omitempty"`
+
+	// SupplierPartyId Supplier party id associated with the merchant side of the document.
+	SupplierPartyId *openapi_types.UUID `json:"supplierPartyId,omitempty"`
+}
 
 // ReceiptTemplateGenerationRequest Receipt template request with transaction details
 type ReceiptTemplateGenerationRequest struct {
@@ -2182,7 +2264,9 @@ type ReceiptTemplateRequest struct {
 	IssueDate time.Time `json:"issueDate"`
 
 	// Note A note that the seller wants to include on the credit note
-	Note   *string `json:"note,omitempty"`
+	Note *string `json:"note,omitempty"`
+
+	// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
 	Period *Period `json:"period,omitempty"`
 
 	// Products The list of products included in the purchase receipt. Must contain at least one product.
@@ -2212,7 +2296,7 @@ type ReceiptTemplateRequest struct {
 
 // ReceiptTemplateResponse defines model for ReceiptTemplateResponse.
 type ReceiptTemplateResponse struct {
-	// Cheqi Cheqi JSON receipt template object. This contains a complete CheqiReceipt structure with products, taxes, parties, and all receipt details.
+	// Cheqi Cheqi JSON receipt payload. Include this when the recipient accepts the CHEQI format.
 	Cheqi *CheqiReceipt `json:"cheqi,omitempty"`
 
 	// UblInvoice UBL 2.4 XML Invoice template as a serialized XML string following the Invoice schema. Widely supported by accounting systems.
@@ -2221,14 +2305,14 @@ type ReceiptTemplateResponse struct {
 	// UblPurchaseReceipt UBL 2.4 XML receipt template as a serialized XML string following the PurchaseReceipt schema. See [UBL XML Receipt Format](https://docs.cheqi.io/receipts/ubl-format) for the full structure and field reference.
 	UblPurchaseReceipt *string `json:"ublPurchaseReceipt,omitempty"`
 
-	// VatMetadata VAT metadata for cross-border tax handling. Contains supplier/buyer countries, VAT regime classification, and whether VAT was charged on the receipt.
+	// VatMetadata VAT metadata that accompanies the receipt formats and supports verification and tax handling.
 	VatMetadata *VatMetadata `json:"vatMetadata,omitempty"`
 }
 
 // ReceiverType Type of receiver for this receipt
 type ReceiverType string
 
-// ReceivingParty The receiving party of the receipt (the buyer/customer).
+// ReceivingParty Cheqi JSON receiving-party object for the matched customer or customer company. Include this when the recipient accepts the CHEQI JSON receipt format.
 type ReceivingParty struct {
 	// Address The addressDto of the receiving party
 	Address *PartyAddress `json:"address,omitempty"`
@@ -2251,6 +2335,15 @@ type ReceivingParty struct {
 
 	// TaxNumber The tax number of the receiving party (B2B only)
 	TaxNumber *string `json:"taxNumber,omitempty"`
+}
+
+// ReceivingPartyEnvelope Receiving-party context in XML and Cheqi JSON forms for the resolved recipient.
+type ReceivingPartyEnvelope struct {
+	// ReceivingParty Cheqi JSON receiving-party object for the matched customer or customer company. Include this when the recipient accepts the CHEQI JSON receipt format.
+	ReceivingParty *ReceivingParty `json:"receivingParty,omitempty"`
+
+	// XmlReceivingParty Serialized UBL XML fragment for the receiving party. Include this when the recipient accepts a UBL receipt format.
+	XmlReceivingParty *string `json:"xmlReceivingParty,omitempty"`
 }
 
 // RecipientResolutionResponse defines model for RecipientResolutionResponse.
@@ -2280,18 +2373,32 @@ type RecipientResolutionResponse struct {
 
 // ResultOfVerification defines model for ResultOfVerification.
 type ResultOfVerification struct {
-	SignatoryParty       *Party      `json:"signatoryParty,omitempty"`
-	ValidateProcess      *string     `json:"validateProcess,omitempty"`
-	ValidateTool         *string     `json:"validateTool,omitempty"`
-	ValidateToolVersion  *string     `json:"validateToolVersion,omitempty"`
-	ValidationDate       *string     `json:"validationDate,omitempty"`
-	ValidationResultCode *string     `json:"validationResultCode,omitempty"`
-	ValidationTime       *string     `json:"validationTime,omitempty"`
-	ValidatorID          *Identifier `json:"validatorID,omitempty"`
+	SignatoryParty       *Party  `json:"signatoryParty,omitempty"`
+	ValidateProcess      *string `json:"validateProcess,omitempty"`
+	ValidateTool         *string `json:"validateTool,omitempty"`
+	ValidateToolVersion  *string `json:"validateToolVersion,omitempty"`
+	ValidationDate       *string `json:"validationDate,omitempty"`
+	ValidationResultCode *string `json:"validationResultCode,omitempty"`
+	ValidationTime       *string `json:"validationTime,omitempty"`
+
+	// ValidatorID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	ValidatorID *Identifier `json:"validatorID,omitempty"`
 }
 
 // ReturnProcessingMode The processing mode for returns
 type ReturnProcessingMode string
+
+// RoutingIdentifier Identifier that was used to route or resolve the recipient context for this queued receipt.
+type RoutingIdentifier struct {
+	// Id Identifier value for the resolved routing target.
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// Type Type of routing identifier
+	Type *RoutingIdentifierType `json:"type,omitempty"`
+}
+
+// RoutingIdentifierType Type of routing identifier
+type RoutingIdentifierType string
 
 // SellingParty The selling party of the receipt.
 type SellingParty struct {
@@ -2313,17 +2420,21 @@ type SellingParty struct {
 
 // Signature defines model for Signature.
 type Signature struct {
-	CanonicalizationMethod     *string             `json:"canonicalizationMethod,omitempty"`
-	DigitalSignatureAttachment *Attachment         `json:"digitalSignatureAttachment,omitempty"`
-	DocumentReference          *DocumentReference  `json:"documentReference,omitempty"`
-	Id                         *Identifier         `json:"id,omitempty"`
-	Note                       *[]string           `json:"note,omitempty"`
-	ReasonCode                 *Code               `json:"reasonCode,omitempty"`
-	SignatoryParty             *Party              `json:"signatoryParty,omitempty"`
-	SignatureMethod            *string             `json:"signatureMethod,omitempty"`
-	ValidationDate             *openapi_types.Date `json:"validationDate,omitempty"`
-	ValidationTime             *LocalTime          `json:"validationTime,omitempty"`
-	ValidatorID                *Identifier         `json:"validatorID,omitempty"`
+	CanonicalizationMethod     *string            `json:"canonicalizationMethod,omitempty"`
+	DigitalSignatureAttachment *Attachment        `json:"digitalSignatureAttachment,omitempty"`
+	DocumentReference          *DocumentReference `json:"documentReference,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id              *Identifier         `json:"id,omitempty"`
+	Note            *[]string           `json:"note,omitempty"`
+	ReasonCode      *Code               `json:"reasonCode,omitempty"`
+	SignatoryParty  *Party              `json:"signatoryParty,omitempty"`
+	SignatureMethod *string             `json:"signatureMethod,omitempty"`
+	ValidationDate  *openapi_types.Date `json:"validationDate,omitempty"`
+	ValidationTime  *LocalTime          `json:"validationTime,omitempty"`
+
+	// ValidatorID The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	ValidatorID *Identifier `json:"validatorID,omitempty"`
 }
 
 // StoreDTO defines model for StoreDTO.
@@ -2362,7 +2473,9 @@ type Tax struct {
 
 // TaxCategory defines model for TaxCategory.
 type TaxCategory struct {
-	BaseUnitMeasure        *Measure    `json:"baseUnitMeasure,omitempty"`
+	BaseUnitMeasure *Measure `json:"baseUnitMeasure,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                     *Identifier `json:"id,omitempty"`
 	Name                   *Name       `json:"name,omitempty"`
 	PerUnitAmount          *Amount     `json:"perUnitAmount,omitempty"`
@@ -2376,7 +2489,9 @@ type TaxCategory struct {
 
 // TaxScheme defines model for TaxScheme.
 type TaxScheme struct {
-	CurrencyCode              *Code       `json:"currencyCode,omitempty"`
+	CurrencyCode *Code `json:"currencyCode,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
 	Id                        *Identifier `json:"id,omitempty"`
 	JurisdictionRegionAddress *Address    `json:"jurisdictionRegionAddress,omitempty"`
 	Name                      *Name       `json:"name,omitempty"`
@@ -2417,7 +2532,9 @@ type TradeFinancing struct {
 	FinancingFinancialAccount *FinancialAccount    `json:"financingFinancialAccount,omitempty"`
 	FinancingInstrumentCode   *Code                `json:"financingInstrumentCode,omitempty"`
 	FinancingParty            *Party               `json:"financingParty,omitempty"`
-	Id                        *Identifier          `json:"id,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id *Identifier `json:"id,omitempty"`
 }
 
 // TransactionConditions defines model for TransactionConditions.
@@ -2425,7 +2542,9 @@ type TransactionConditions struct {
 	ActionCode        *Code                `json:"actionCode,omitempty"`
 	Description       *[]string            `json:"description,omitempty"`
 	DocumentReference *[]DocumentReference `json:"documentReference,omitempty"`
-	Id                *Identifier          `json:"id,omitempty"`
+
+	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
+	Id *Identifier `json:"id,omitempty"`
 }
 
 // UnitCode Unit of measure codes based on UN/ECE Recommendation 20
@@ -2448,28 +2567,7 @@ type UploadPublicKeyRequest struct {
 	PublicKey    string       `json:"publicKey"`
 }
 
-// UserDTO defines model for UserDTO.
-type UserDTO struct {
-	Address                *AddressDTO         `json:"address,omitempty"`
-	Devices                *[]DeviceDto        `json:"devices,omitempty"`
-	Email                  *[]EmailDto         `json:"email,omitempty"`
-	FirstName              *string             `json:"firstName,omitempty"`
-	Gender                 *UserDTOGender      `json:"gender,omitempty"`
-	HasCompletedOnboarding *bool               `json:"hasCompletedOnboarding,omitempty"`
-	Id                     *openapi_types.UUID `json:"id,omitempty"`
-	LastName               *string             `json:"lastName,omitempty"`
-	PhoneNumber            *string             `json:"phoneNumber,omitempty"`
-	ProfileImageId         *string             `json:"profileImageId,omitempty"`
-	Roles                  *[]UserDTORoles     `json:"roles,omitempty"`
-}
-
-// UserDTOGender defines model for UserDTO.Gender.
-type UserDTOGender string
-
-// UserDTORoles defines model for UserDTO.Roles.
-type UserDTORoles string
-
-// VatMetadata VAT metadata for cross-border tax handling. Contains supplier/buyer countries, VAT regime classification, and whether VAT was charged on the receipt.
+// VatMetadata VAT metadata that accompanies the receipt formats and supports verification and tax handling.
 type VatMetadata struct {
 	BuyerCountry *string `json:"buyerCountry,omitempty"`
 
@@ -2497,6 +2595,29 @@ type WebhookDTO struct {
 	UserId              *openapi_types.UUID `json:"userId,omitempty"`
 }
 
+// WebhookEventDTO Payload delivered to registered webhook notification URLs when subscribed events occur.
+type WebhookEventDTO struct {
+	CheqiReceiptId         *string                 `json:"cheqiReceiptId,omitempty"`
+	CompanyId              *openapi_types.UUID     `json:"companyId,omitempty"`
+	CreatedAt              *time.Time              `json:"created_at,omitempty"`
+	DeviceId               *openapi_types.UUID     `json:"deviceId,omitempty"`
+	EncryptedCreditNoteDto *EncryptedCreditNoteDto `json:"encryptedCreditNoteDto,omitempty"`
+
+	// EncryptedCreditNoteInitiationRequest Encrypted credit note initiation request from a customer's device
+	EncryptedCreditNoteInitiationRequest *EncryptedCreditNoteInitiationRequest `json:"encryptedCreditNoteInitiationRequest,omitempty"`
+	EncryptedReceipt                     *EncryptedReceiptDto                  `json:"encryptedReceipt,omitempty"`
+	Event                                *WebhookEventDTOEvent                 `json:"event,omitempty"`
+	FinalHash                            *string                               `json:"finalHash,omitempty"`
+	FinalizedAt                          *time.Time                            `json:"finalizedAt,omitempty"`
+
+	// RoutingIdentifier Identifier that was used to route or resolve the recipient context for this queued receipt.
+	RoutingIdentifier *RoutingIdentifier  `json:"routingIdentifier,omitempty"`
+	UserId            *openapi_types.UUID `json:"userId,omitempty"`
+}
+
+// WebhookEventDTOEvent defines model for WebhookEventDTO.Event.
+type WebhookEventDTOEvent string
+
 // WebhookRequestBody Webhook subscription request with URL and event types
 type WebhookRequestBody struct {
 	Events          *[]WebhookRequestBodyEvents `json:"events,omitempty"`
@@ -2522,14 +2643,6 @@ type WebhookSecretRotationResponse struct {
 	WebhookSecret *string             `json:"webhookSecret,omitempty"`
 }
 
-// ProvisionCompanyParams defines parameters for ProvisionCompany.
-type ProvisionCompanyParams struct {
-	Authorization string `json:"Authorization"`
-}
-
-// AuthorizeCardsBulkJSONBody defines parameters for AuthorizeCardsBulk.
-type AuthorizeCardsBulkJSONBody = []CompanyCardAuthorizationRequest
-
 // GetStoresParams defines parameters for GetStores.
 type GetStoresParams struct {
 	// Active Filter by active status
@@ -2548,29 +2661,11 @@ type UploadClientApplicationPublicKeyJSONRequestBody = UploadPublicKeyRequest
 // ProvisionCompanyJSONRequestBody defines body for ProvisionCompany for application/json ContentType.
 type ProvisionCompanyJSONRequestBody = ProvisionCompanyRequest
 
-// UploadPublicKeyWithApiKeyJSONRequestBody defines body for UploadPublicKeyWithApiKey for application/json ContentType.
-type UploadPublicKeyWithApiKeyJSONRequestBody = UploadPublicKeyRequest
-
-// AuthorizeCardJSONRequestBody defines body for AuthorizeCard for application/json ContentType.
-type AuthorizeCardJSONRequestBody = CompanyCardAuthorizationRequest
-
-// AuthorizeCardsBulkJSONRequestBody defines body for AuthorizeCardsBulk for application/json ContentType.
-type AuthorizeCardsBulkJSONRequestBody = AuthorizeCardsBulkJSONBody
-
-// ChangeMemberRoleJSONRequestBody defines body for ChangeMemberRole for application/json ContentType.
-type ChangeMemberRoleJSONRequestBody = ChangeMemberRoleRequest
-
-// UploadPublicKeyWithUserJSONRequestBody defines body for UploadPublicKeyWithUser for application/json ContentType.
-type UploadPublicKeyWithUserJSONRequestBody = UploadPublicKeyRequest
-
 // CreateStoreJSONRequestBody defines body for CreateStore for application/json ContentType.
 type CreateStoreJSONRequestBody = CreateStoreRequest
 
 // UpdateStoreJSONRequestBody defines body for UpdateStore for application/json ContentType.
 type UpdateStoreJSONRequestBody = UpdateStoreRequest
-
-// InviteEmployeesJSONRequestBody defines body for InviteEmployees for application/json ContentType.
-type InviteEmployeesJSONRequestBody = InviteEmployeeRequest
 
 // AddChildCompanyJSONRequestBody defines body for AddChildCompany for application/json ContentType.
 type AddChildCompanyJSONRequestBody = CreateChildCompanyRequest
@@ -2589,6 +2684,12 @@ type SubmitReceiptWithEmailJSONRequestBody = EmailReceiptRequest
 
 // SubmitEncryptedReceiptJSONRequestBody defines body for SubmitEncryptedReceipt for application/json ContentType.
 type SubmitEncryptedReceiptJSONRequestBody = EncryptedReceiptsRequest
+
+// AcknowledgeQueuedReceiptsPermanentFailureJSONRequestBody defines body for AcknowledgeQueuedReceiptsPermanentFailure for application/json ContentType.
+type AcknowledgeQueuedReceiptsPermanentFailureJSONRequestBody = PermanentFailureAcknowledgeRequest
+
+// AcknowledgeQueuedReceiptsJSONRequestBody defines body for AcknowledgeQueuedReceipts for application/json ContentType.
+type AcknowledgeQueuedReceiptsJSONRequestBody = AcknowledgeRequest
 
 // CreateReceiptTemplateJSONRequestBody defines body for CreateReceiptTemplate for application/json ContentType.
 type CreateReceiptTemplateJSONRequestBody = ReceiptTemplateGenerationRequest
