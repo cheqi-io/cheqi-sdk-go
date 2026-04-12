@@ -12,14 +12,6 @@ func Deref[T any](p *T) T {
 	return *p
 }
 
-// ReceiptEnvelope contains receipt data in multiple formats.
-// This is an SDK-internal type used to wrap receipt content before encryption.
-type ReceiptEnvelope struct {
-	CheqiReceipt *CheqiReceipt `json:"cheqiReceipt,omitempty"`
-	UblPurchaseReceipt       string        `json:"ublPurchaseReceipt,omitempty"`
-	VatMetadata  *VatMetadata  `json:"vatMetadata,omitempty"`
-}
-
 // EncryptedReceipt represents an encrypted receipt received via webhook or API.
 type EncryptedReceipt struct {
 	RecipientID              string `json:"recipientId,omitempty"`

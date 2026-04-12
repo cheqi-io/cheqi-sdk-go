@@ -165,11 +165,11 @@ func buildCreditNoteEnvelopeForRecipient(recipient *models.MatchedRecipient, res
 				cheqiBytes, _ := json.Marshal(response.Cheqi)
 				var cheqiReceipt models.CheqiReceipt
 				_ = json.Unmarshal(cheqiBytes, &cheqiReceipt)
-				envelope.CheqiReceipt = &cheqiReceipt
+				envelope.Cheqi = &cheqiReceipt
 			}
 		case models.UBLCREDITNOTE:
 			if response.Ubl != nil {
-				envelope.UblPurchaseReceipt = *response.Ubl
+				envelope.UblPurchaseReceipt = response.Ubl
 			}
 		}
 	}
@@ -202,7 +202,7 @@ func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *mod
 	if recipient.AcceptedFormats == nil || len(*recipient.AcceptedFormats) == 0 {
 		return models.NewSDKError("Recipient accepted formats cannot be empty", models.ErrorCodeValidation, 400, nil)
 	}
-	if envelope == nil || (envelope.CheqiReceipt == nil && envelope.UblPurchaseReceipt == "") {
+	if envelope == nil || (envelope.Cheqi == nil && (envelope.UblPurchaseReceipt == nil || strings.TrimSpace(*envelope.UblPurchaseReceipt) == "")) {
 		return models.NewSDKError("Recipient delivery envelope is empty", models.ErrorCodeValidation, 400, nil)
 	}
 	return nil

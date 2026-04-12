@@ -21,10 +21,10 @@ func TestBuildEnvelopeForRecipient_CheqiOnly(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.CheqiReceipt == nil {
-		t.Error("expected CheqiReceipt to be set")
+	if envelope.Cheqi == nil {
+		t.Error("expected Cheqi to be set")
 	}
-	if envelope.UblPurchaseReceipt != "" {
+	if envelope.UblPurchaseReceipt != nil {
 		t.Error("expected UblPurchaseReceipt to be empty for CHEQI-only recipient")
 	}
 }
@@ -44,11 +44,11 @@ func TestBuildEnvelopeForRecipient_UblOnly(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.CheqiReceipt != nil {
-		t.Error("expected CheqiReceipt to be nil for UBL-only recipient")
+	if envelope.Cheqi != nil {
+		t.Error("expected Cheqi to be nil for UBL-only recipient")
 	}
-	if envelope.UblPurchaseReceipt != ublContent {
-		t.Errorf("UblPurchaseReceipt = %s, want %s", envelope.UblPurchaseReceipt, ublContent)
+	if envelope.UblPurchaseReceipt == nil || *envelope.UblPurchaseReceipt != ublContent {
+		t.Errorf("UblPurchaseReceipt = %v, want %s", envelope.UblPurchaseReceipt, ublContent)
 	}
 }
 
@@ -69,11 +69,11 @@ func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.CheqiReceipt == nil {
-		t.Error("expected CheqiReceipt to be set")
+	if envelope.Cheqi == nil {
+		t.Error("expected Cheqi to be set")
 	}
-	if envelope.UblPurchaseReceipt != ublContent {
-		t.Errorf("UblPurchaseReceipt = %s, want %s", envelope.UblPurchaseReceipt, ublContent)
+	if envelope.UblPurchaseReceipt == nil || *envelope.UblPurchaseReceipt != ublContent {
+		t.Errorf("UblPurchaseReceipt = %v, want %s", envelope.UblPurchaseReceipt, ublContent)
 	}
 }
 
@@ -89,10 +89,10 @@ func TestBuildEnvelopeForRecipient_NilFormats(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.CheqiReceipt != nil {
-		t.Error("expected CheqiReceipt to be nil when no formats accepted")
+	if envelope.Cheqi != nil {
+		t.Error("expected Cheqi to be nil when no formats accepted")
 	}
-	if envelope.UblPurchaseReceipt != "" {
+	if envelope.UblPurchaseReceipt != nil {
 		t.Error("expected UblPurchaseReceipt to be empty when no formats accepted")
 	}
 }
@@ -111,8 +111,8 @@ func TestBuildEnvelopeForRecipient_VatMetadata(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.VatMetadata == nil {
-		t.Error("expected VatMetadata to be set")
+	if envelope.VatMetaData == nil {
+		t.Error("expected VatMetaData to be set")
 	}
 }
 
@@ -129,7 +129,7 @@ func TestBuildEnvelopeForRecipient_NilUblResponse(t *testing.T) {
 
 	envelope := buildEnvelopeForRecipient(recipient, response)
 
-	if envelope.UblPurchaseReceipt != "" {
+	if envelope.UblPurchaseReceipt != nil {
 		t.Error("expected UblPurchaseReceipt to be empty when response.UblPurchaseReceipt is nil")
 	}
 }

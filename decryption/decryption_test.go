@@ -39,8 +39,8 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 	decSvc := NewService()
 
 	envelope := &models.ReceiptEnvelope{
-		CheqiReceipt: &models.CheqiReceipt{},
-		UblPurchaseReceipt:       "<PurchaseReceipt>test</PurchaseReceipt>",
+		Cheqi:              &models.CheqiReceipt{},
+		UblPurchaseReceipt: models.Ptr("<PurchaseReceipt>test</PurchaseReceipt>"),
 	}
 	envelopeJSON, _ := json.Marshal(envelope)
 
@@ -75,8 +75,8 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 		t.Error("receipt envelope should be parsed")
 	}
 
-	if decrypted.ReceiptEnvelope.UblPurchaseReceipt != "<PurchaseReceipt>test</PurchaseReceipt>" {
-		t.Errorf("UBL Purchase Receipt mismatch: got %s", decrypted.ReceiptEnvelope.UblPurchaseReceipt)
+	if decrypted.ReceiptEnvelope.UblPurchaseReceipt == nil || *decrypted.ReceiptEnvelope.UblPurchaseReceipt != "<PurchaseReceipt>test</PurchaseReceipt>" {
+		t.Errorf("UBL Purchase Receipt mismatch: got %v", decrypted.ReceiptEnvelope.UblPurchaseReceipt)
 	}
 }
 

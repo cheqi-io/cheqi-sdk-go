@@ -70,17 +70,20 @@ func hasCardDetails(details *models.IdentificationDetails) bool {
 	if details.CardDetails == nil {
 		return false
 	}
-	return ptrNotEmpty(details.CardDetails.PaymentAccountNumber) ||
-		ptrNotEmpty(details.CardDetails.PaymentAccountReference)
+	return strNotEmpty(details.CardDetails.PaymentAccountReference)
 }
 
 func hasPaymentAccountDetails(details *models.IdentificationDetails) bool {
 	if details.PaymentAccountDetails == nil {
 		return false
 	}
-	return ptrNotEmpty(details.PaymentAccountDetails.Identifier)
+	return strNotEmpty(details.PaymentAccountDetails.Identifier)
 }
 
 func ptrNotEmpty(s *string) bool {
 	return s != nil && strings.TrimSpace(*s) != ""
+}
+
+func strNotEmpty(s string) bool {
+	return strings.TrimSpace(s) != ""
 }
