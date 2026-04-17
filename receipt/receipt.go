@@ -313,6 +313,10 @@ func buildEnvelopeForRecipient(recipient *models.MatchedRecipient, response *mod
 			if response.UblPurchaseReceipt != nil {
 				envelope.UblPurchaseReceipt = response.UblPurchaseReceipt
 			}
+		case models.UBLINVOICE:
+			if response.UblInvoice != nil {
+				envelope.UblInvoice = response.UblInvoice
+			}
 		}
 	}
 
@@ -346,7 +350,9 @@ func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *mod
 	if recipient.AcceptedFormats == nil || len(*recipient.AcceptedFormats) == 0 {
 		return models.NewSDKError("Recipient accepted formats cannot be empty", models.ErrorCodeValidation, 400, nil)
 	}
-	if envelope == nil || (envelope.Cheqi == nil && (envelope.UblPurchaseReceipt == nil || strings.TrimSpace(*envelope.UblPurchaseReceipt) == "")) {
+	if envelope == nil || (envelope.Cheqi == nil &&
+		(envelope.UblPurchaseReceipt == nil || strings.TrimSpace(*envelope.UblPurchaseReceipt) == "") &&
+		(envelope.UblInvoice == nil || strings.TrimSpace(*envelope.UblInvoice) == "")) {
 		return models.NewSDKError("Recipient delivery envelope is empty", models.ErrorCodeValidation, 400, nil)
 	}
 	return nil

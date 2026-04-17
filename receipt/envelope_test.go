@@ -77,6 +77,54 @@ func TestBuildEnvelopeForRecipient_BothFormats(t *testing.T) {
 	}
 }
 
+func TestBuildEnvelopeForRecipient_CheqiAndInvoiceFormats(t *testing.T) {
+	formats := []models.ReceiptFormat{
+		models.CHEQI,
+		models.UBLINVOICE,
+	}
+	recipient := &models.MatchedRecipient{
+		AcceptedFormats: &formats,
+	}
+
+	invoiceContent := "<Invoice>test</Invoice>"
+	response := &models.ReceiptTemplateResponse{
+		Cheqi:      &models.CheqiReceipt{},
+		UblInvoice: &invoiceContent,
+	}
+
+	envelope := buildEnvelopeForRecipient(recipient, response)
+
+	if envelope.Cheqi == nil {
+		t.Error("expected Cheqi to be set")
+	}
+	if envelope.UblInvoice == nil || *envelope.UblInvoice != invoiceContent {
+		t.Errorf("UblInvoice = %v, want %s", envelope.UblInvoice, invoiceContent)
+	}
+}
+
+func TestBuildEnvelopeForRecipient_InvoiceOnly(t *testing.T) {
+	invoiceFormat := models.UBLINVOICE
+	formats := []models.ReceiptFormat{invoiceFormat}
+	recipient := &models.MatchedRecipient{
+		AcceptedFormats: &formats,
+	}
+
+	invoiceContent := "<Invoice>test</Invoice>"
+	response := &models.ReceiptTemplateResponse{
+		Cheqi:      &models.CheqiReceipt{},
+		UblInvoice: &invoiceContent,
+	}
+
+	envelope := buildEnvelopeForRecipient(recipient, response)
+
+	if envelope.Cheqi != nil {
+		t.Error("expected Cheqi to be nil for UBL invoice-only recipient")
+	}
+	if envelope.UblInvoice == nil || *envelope.UblInvoice != invoiceContent {
+		t.Errorf("UblInvoice = %v, want %s", envelope.UblInvoice, invoiceContent)
+	}
+}
+
 func TestBuildEnvelopeForRecipient_NilFormats(t *testing.T) {
 	recipient := &models.MatchedRecipient{
 		AcceptedFormats: nil,
