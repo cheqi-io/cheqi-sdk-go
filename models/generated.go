@@ -206,6 +206,27 @@ func (e CompanyIdentifierType) Valid() bool {
 	}
 }
 
+// Defines values for CompanyReceiptDeliveryDeviceDtoPlatform.
+const (
+	ANDROID CompanyReceiptDeliveryDeviceDtoPlatform = "ANDROID"
+	IOS     CompanyReceiptDeliveryDeviceDtoPlatform = "IOS"
+	SERVER  CompanyReceiptDeliveryDeviceDtoPlatform = "SERVER"
+)
+
+// Valid indicates whether the value is a known member of the CompanyReceiptDeliveryDeviceDtoPlatform enum.
+func (e CompanyReceiptDeliveryDeviceDtoPlatform) Valid() bool {
+	switch e {
+	case ANDROID:
+		return true
+	case IOS:
+		return true
+	case SERVER:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CompanyRole.
 const (
 	COMPANYADMIN CompanyRole = "COMPANY_ADMIN"
@@ -634,40 +655,6 @@ type AcknowledgeRequest struct {
 	ReceiptIds *[]string `json:"receiptIds,omitempty"`
 }
 
-// Address defines model for Address.
-type Address struct {
-	AdditionalStreetName *string        `json:"additionalStreetName,omitempty"`
-	AddressFormatCode    *Code          `json:"addressFormatCode,omitempty"`
-	AddressLine          *[]AddressLine `json:"addressLine,omitempty"`
-	AddressTypeCode      *Code          `json:"addressTypeCode,omitempty"`
-	BlockName            *string        `json:"blockName,omitempty"`
-	BuildingName         *string        `json:"buildingName,omitempty"`
-	BuildingNumber       *string        `json:"buildingNumber,omitempty"`
-	CityName             *string        `json:"cityName,omitempty"`
-	CitySubdivisionName  *string        `json:"citySubdivisionName,omitempty"`
-	Country              *Country       `json:"country,omitempty"`
-	CountrySubentity     *string        `json:"countrySubentity,omitempty"`
-	CountrySubentityCode *Code          `json:"countrySubentityCode,omitempty"`
-	Department           *string        `json:"department,omitempty"`
-	Description          *[]string      `json:"description,omitempty"`
-	District             *string        `json:"district,omitempty"`
-	Floor                *string        `json:"floor,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                 *Identifier         `json:"id,omitempty"`
-	InhouseMail        *string             `json:"inhouseMail,omitempty"`
-	LocationCoordinate *LocationCoordinate `json:"locationCoordinate,omitempty"`
-	MarkAttention      *string             `json:"markAttention,omitempty"`
-	MarkCare           *string             `json:"markCare,omitempty"`
-	PlotIdentification *string             `json:"plotIdentification,omitempty"`
-	PostalZone         *string             `json:"postalZone,omitempty"`
-	Postbox            *string             `json:"postbox,omitempty"`
-	Region             *string             `json:"region,omitempty"`
-	Room               *string             `json:"room,omitempty"`
-	StreetName         *string             `json:"streetName,omitempty"`
-	TimezoneOffset     *string             `json:"timezoneOffset,omitempty"`
-}
-
 // AddressDTO defines model for AddressDTO.
 type AddressDTO struct {
 	AdditionalStreetName *string `json:"additionalStreetName,omitempty"`
@@ -678,45 +665,6 @@ type AddressDTO struct {
 	PostalZone           string  `json:"postalZone"`
 	Region               *string `json:"region,omitempty"`
 	StreetName           string  `json:"streetName"`
-}
-
-// AddressLine defines model for AddressLine.
-type AddressLine struct {
-	Line *string `json:"line,omitempty"`
-}
-
-// AllowanceCharge defines model for AllowanceCharge.
-type AllowanceCharge struct {
-	AccountingCost            *string   `json:"accountingCost,omitempty"`
-	AccountingCostCode        *Code     `json:"accountingCostCode,omitempty"`
-	AllowanceChargeReason     *[]string `json:"allowanceChargeReason,omitempty"`
-	AllowanceChargeReasonCode *Code     `json:"allowanceChargeReasonCode,omitempty"`
-	Amount                    *Amount   `json:"amount,omitempty"`
-	BaseAmount                *Amount   `json:"baseAmount,omitempty"`
-	ChargeIndicator           *bool     `json:"chargeIndicator,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                      *Identifier     `json:"id,omitempty"`
-	MultiplierFactorNumeric *float64        `json:"multiplierFactorNumeric,omitempty"`
-	PaymentMeans            *[]PaymentMeans `json:"paymentMeans,omitempty"`
-	PerUnitAmount           *Amount         `json:"perUnitAmount,omitempty"`
-	PrepaidIndicator        *bool           `json:"prepaidIndicator,omitempty"`
-	SequenceNumeric         *int32          `json:"sequenceNumeric,omitempty"`
-	TaxCategory             *TaxCategory    `json:"taxCategory,omitempty"`
-	TaxInclusiveAmount      *Amount         `json:"taxInclusiveAmount,omitempty"`
-	TaxTotal                *TaxTotal       `json:"taxTotal,omitempty"`
-}
-
-// Amount defines model for Amount.
-type Amount struct {
-	CurrencyID *string  `json:"currencyID,omitempty"`
-	Value      *float32 `json:"value,omitempty"`
-}
-
-// Attachment defines model for Attachment.
-type Attachment struct {
-	EmbeddedDocumentBinaryObject *EmbeddedDocument  `json:"embeddedDocumentBinaryObject,omitempty"`
-	ExternalReference            *ExternalReference `json:"externalReference,omitempty"`
 }
 
 // AuthorizedCardDTO defines model for AuthorizedCardDTO.
@@ -776,46 +724,8 @@ type Barcode struct {
 // BarcodeType The type of barcode or scannable code
 type BarcodeType string
 
-// Branch defines model for Branch.
-type Branch struct {
-	Address              *Address              `json:"address,omitempty"`
-	FinancialInstitution *FinancialInstitution `json:"financialInstitution,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id   *Identifier `json:"id,omitempty"`
-	Name *Name       `json:"name,omitempty"`
-}
-
 // BuyerType Type of recipient entity
 type BuyerType string
-
-// CardAccount defines model for CardAccount.
-type CardAccount struct {
-	CardChipCode *Code `json:"cardChipCode,omitempty"`
-	CardTypeCode *Code `json:"cardTypeCode,omitempty"`
-
-	// ChipApplicationID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	ChipApplicationID *Identifier         `json:"chipApplicationID,omitempty"`
-	ExpiryDate        *openapi_types.Date `json:"expiryDate,omitempty"`
-
-	// GetcV2ID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	GetcV2ID   *Identifier `json:"getcV2ID,omitempty"`
-	HolderName *string     `json:"holderName,omitempty"`
-
-	// IssueNumberID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	IssueNumberID *Identifier `json:"issueNumberID,omitempty"`
-
-	// IssuerID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	IssuerID *Identifier `json:"issuerID,omitempty"`
-
-	// NetworkID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	NetworkID *Identifier `json:"networkID,omitempty"`
-
-	// PrimaryAccountNumberID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	PrimaryAccountNumberID *Identifier         `json:"primaryAccountNumberID,omitempty"`
-	RoleCode               *Code               `json:"roleCode,omitempty"`
-	ValidityStartDate      *openapi_types.Date `json:"validityStartDate,omitempty"`
-}
 
 // CardDetails Card payment details.
 type CardDetails struct {
@@ -831,19 +741,6 @@ type CardDetails struct {
 
 // CardDetailsCardProvider The card provider, this is one of the major networks like Mastercard, Visa, American Express etc.
 type CardDetailsCardProvider string
-
-// Certificate defines model for Certificate.
-type Certificate struct {
-	CertificateType     *[]string            `json:"certificateType,omitempty"`
-	CertificateTypeCode *string              `json:"certificateTypeCode,omitempty"`
-	DocumentReference   *[]DocumentReference `json:"documentReference,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id          Identifier   `json:"id"`
-	IssuerParty *Party       `json:"issuerParty,omitempty"`
-	Remarks     *[]string    `json:"remarks,omitempty"`
-	Signature   *[]Signature `json:"signature,omitempty"`
-}
 
 // Charge The list of charges applied to the receipt on total receipt level. Example: service fee, shipping fee, etc.
 type Charge struct {
@@ -974,43 +871,6 @@ type CheqiReceipt struct {
 	TotalTaxAmount *float32 `json:"totalTaxAmount,omitempty"`
 }
 
-// Clause defines model for Clause.
-type Clause struct {
-	Content *[]string `json:"content,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-}
-
-// Code defines model for Code.
-type Code struct {
-	LanguageID     *string `json:"languageID,omitempty"`
-	ListAgencyID   *string `json:"listAgencyID,omitempty"`
-	ListAgencyName *string `json:"listAgencyName,omitempty"`
-	ListID         *string `json:"listID,omitempty"`
-	ListName       *string `json:"listName,omitempty"`
-	ListSchemeURI  *string `json:"listSchemeURI,omitempty"`
-	ListURI        *string `json:"listURI,omitempty"`
-	ListVersionID  *string `json:"listVersionID,omitempty"`
-	Name           *string `json:"name,omitempty"`
-	Value          *string `json:"value,omitempty"`
-}
-
-// CommodityClassification defines model for CommodityClassification.
-type CommodityClassification struct {
-	CargoTypeCode          *string `json:"cargoTypeCode,omitempty"`
-	CommodityCode          *string `json:"commodityCode,omitempty"`
-	ItemClassificationCode *Code   `json:"itemClassificationCode,omitempty"`
-	NatureCode             *string `json:"natureCode,omitempty"`
-}
-
-// Communication defines model for Communication.
-type Communication struct {
-	Channel     *string `json:"channel,omitempty"`
-	ChannelCode *Code   `json:"channelCode,omitempty"`
-	Value       *string `json:"value,omitempty"`
-}
-
 // CompanyCreationRequest Request payload for creating or provisioning a company.
 type CompanyCreationRequest struct {
 	Address AddressDTO `json:"address"`
@@ -1082,6 +942,24 @@ type CompanyIdentifierDTORegistrationScheme string
 // CompanyIdentifierType The type of identifier for a company
 type CompanyIdentifierType string
 
+// CompanyReceiptDeliveryDeviceDto defines model for CompanyReceiptDeliveryDeviceDto.
+type CompanyReceiptDeliveryDeviceDto struct {
+	CreatedAt              *time.Time                               `json:"createdAt,omitempty"`
+	DeviceId               *openapi_types.UUID                      `json:"deviceId,omitempty"`
+	DeviceName             *string                                  `json:"deviceName,omitempty"`
+	Platform               *CompanyReceiptDeliveryDeviceDtoPlatform `json:"platform,omitempty"`
+	ReceiptDeliveryEnabled *bool                                    `json:"receiptDeliveryEnabled,omitempty"`
+}
+
+// CompanyReceiptDeliveryDeviceDtoPlatform defines model for CompanyReceiptDeliveryDeviceDto.Platform.
+type CompanyReceiptDeliveryDeviceDtoPlatform string
+
+// CompanyReceiptDeliverySettingsResponse defines model for CompanyReceiptDeliverySettingsResponse.
+type CompanyReceiptDeliverySettingsResponse struct {
+	Devices          *[]CompanyReceiptDeliveryDeviceDto `json:"devices,omitempty"`
+	ReceiptRecipient *bool                              `json:"receiptRecipient,omitempty"`
+}
+
 // CompanyResponseBody Company response body returned by company creation endpoints.
 type CompanyResponseBody struct {
 	// AccountPaused Whether the company account is currently paused
@@ -1143,33 +1021,12 @@ type CompanyResponseBody struct {
 // CompanyRole The role of a user in a company
 type CompanyRole string
 
-// Contact defines model for Contact.
-type Contact struct {
-	Department     *string `json:"department,omitempty"`
-	ElectronicMail *string `json:"electronicMail,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                 *Identifier      `json:"id,omitempty"`
-	JobTitle           *string          `json:"jobTitle,omitempty"`
-	Name               *string          `json:"name,omitempty"`
-	Note               *string          `json:"note,omitempty"`
-	OtherCommunication *[]Communication `json:"otherCommunication,omitempty"`
-	Telefax            *string          `json:"telefax,omitempty"`
-	Telephone          *string          `json:"telephone,omitempty"`
-}
-
 // ContactDetailDto Optional additional contact details for the company
 type ContactDetailDto struct {
 	ContactType  *string `json:"contactType,omitempty"`
 	ContactValue *string `json:"contactValue,omitempty"`
 	DisplayName  *string `json:"displayName,omitempty"`
 	Id           *int64  `json:"id,omitempty"`
-}
-
-// Country defines model for Country.
-type Country struct {
-	IdentificationCode *string `json:"identificationCode,omitempty"`
-	Name               *string `json:"name,omitempty"`
 }
 
 // CreateChildCompanyRequest Child company details
@@ -1191,31 +1048,6 @@ type CreateStoreRequest struct {
 	StoreName    string     `json:"storeName"`
 }
 
-// CreditAccount defines model for CreditAccount.
-type CreditAccount struct {
-	// AccountID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	AccountID *Identifier `json:"accountID,omitempty"`
-}
-
-// CreditNote defines model for CreditNote.
-type CreditNote struct {
-	AccountingCustomerParty *Party            `json:"accountingCustomerParty,omitempty"`
-	AccountingSupplierParty *Party            `json:"accountingSupplierParty,omitempty"`
-	CreditNoteLine          *[]CreditNoteLine `json:"creditNoteLine,omitempty"`
-	CreditNoteTypeCode      *Code             `json:"creditNoteTypeCode,omitempty"`
-	DocumentCurrencyCode    *string           `json:"documentCurrencyCode,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                          *Identifier          `json:"id,omitempty"`
-	IssueDate                   *string              `json:"issueDate,omitempty"`
-	IssueTime                   *string              `json:"issueTime,omitempty"`
-	LegalMonetaryTotal          *MonetaryTotal       `json:"legalMonetaryTotal,omitempty"`
-	Note                        *string              `json:"note,omitempty"`
-	OriginatorDocumentReference *[]DocumentReference `json:"originatorDocumentReference,omitempty"`
-	ReceiptUuid                 *string              `json:"receiptUuid,omitempty"`
-	TaxTotal                    *[]TaxTotal          `json:"taxTotal,omitempty"`
-}
-
 // CreditNoteCreatedResponse defines model for CreditNoteCreatedResponse.
 type CreditNoteCreatedResponse struct {
 	// CheqiReceiptId The Cheqi receipt ID of the credit note
@@ -1229,22 +1061,6 @@ type CreditNoteCreatedResponse struct {
 
 	// TemplateHash The hash of the credit note template
 	TemplateHash *string `json:"templateHash,omitempty"`
-}
-
-// CreditNoteLine defines model for CreditNoteLine.
-type CreditNoteLine struct {
-	CreditedQuantity *Quantity `json:"creditedQuantity,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-
-	// InvoicePeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
-	InvoicePeriod       *Period     `json:"invoicePeriod,omitempty"`
-	Item                *Item       `json:"item,omitempty"`
-	LineExtensionAmount *Amount     `json:"lineExtensionAmount,omitempty"`
-	Note                *string     `json:"note,omitempty"`
-	Price               *Price      `json:"price,omitempty"`
-	TaxTotal            *[]TaxTotal `json:"taxTotal,omitempty"`
 }
 
 // CreditNoteTemplateGenerationRequest Credit note template request with refund details
@@ -1321,18 +1137,8 @@ type CreditNoteTemplateResponse struct {
 	// Cheqi Cheqi JSON credit note template object. This contains a complete CheqiCreditNote structure with products, taxes, parties, and all credit note details.
 	Cheqi *CheqiCreditNote `json:"cheqi,omitempty"`
 
-	// Ubl UBL XML credit note template as a serialized XML string following the CreditNote schema. See [UBL XML Credit Note Format](https://docs.cheqi.io/creditNote/ubl-format) for the full structure and field reference.
-	Ubl *string `json:"ubl,omitempty"`
-}
-
-// Dimension defines model for Dimension.
-type Dimension struct {
-	// AttributeID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	AttributeID    *Identifier `json:"attributeID,omitempty"`
-	Description    *string     `json:"description,omitempty"`
-	MaximumMeasure *Measure    `json:"maximumMeasure,omitempty"`
-	Measure        *Measure    `json:"measure,omitempty"`
-	MinimumMeasure *Measure    `json:"minimumMeasure,omitempty"`
+	// UblCreditNote UBL XML credit note template as a serialized XML string following the CreditNote schema. See [UBL XML Credit Note Format](https://docs.cheqi.io/creditNote/ubl-format) for the full structure and field reference.
+	UblCreditNote *string `json:"ublCreditNote,omitempty"`
 }
 
 // Discount The list of discounts applied to the receipt on total receipt level. Example: discount on total receipt level, 20% discount on complete order, etc.
@@ -1347,46 +1153,6 @@ type Discount struct {
 	Percentage *float64 `json:"percentage,omitempty"`
 }
 
-// DocumentDistribution defines model for DocumentDistribution.
-type DocumentDistribution struct {
-	Communication        *Communication `json:"communication,omitempty"`
-	CopyIndicator        *bool          `json:"copyIndicator,omitempty"`
-	DistributionType     *[]string      `json:"distributionType,omitempty"`
-	DistributionTypeCode *Code          `json:"distributionTypeCode,omitempty"`
-	DocumentTypeCode     *Code          `json:"documentTypeCode,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                      *Identifier `json:"id,omitempty"`
-	MaximumCopiesNumeric    *float64    `json:"maximumCopiesNumeric,omitempty"`
-	MaximumOriginalsNumeric *float64    `json:"maximumOriginalsNumeric,omitempty"`
-	Party                   *Party      `json:"party,omitempty"`
-	PrintQualifier          *string     `json:"printQualifier,omitempty"`
-}
-
-// DocumentReference defines model for DocumentReference.
-type DocumentReference struct {
-	Attachment          *Attachment `json:"attachment,omitempty"`
-	CopyIndicator       *bool       `json:"copyIndicator,omitempty"`
-	DocumentDescription *string     `json:"documentDescription,omitempty"`
-	DocumentStatusCode  *string     `json:"documentStatusCode,omitempty"`
-	DocumentTypeCode    *string     `json:"documentTypeCode,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                                *Identifier           `json:"id,omitempty"`
-	IssueDate                         *string               `json:"issueDate,omitempty"`
-	IssueTime                         *string               `json:"issueTime,omitempty"`
-	IssuerParty                       *Party                `json:"issuerParty,omitempty"`
-	LanguageID                        *string               `json:"languageID,omitempty"`
-	LocaleCode                        *string               `json:"localeCode,omitempty"`
-	ReferencedDocumentInternalAddress *string               `json:"referencedDocumentInternalAddress,omitempty"`
-	ResultOfVerification              *ResultOfVerification `json:"resultOfVerification,omitempty"`
-	Uuid                              *openapi_types.UUID   `json:"uuid,omitempty"`
-
-	// ValidityPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
-	ValidityPeriod *Period `json:"validityPeriod,omitempty"`
-	VersionID      *string `json:"versionID,omitempty"`
-}
-
 // DocumentType Type of document for this receipt
 type DocumentType string
 
@@ -1395,21 +1161,6 @@ type EmailReceiptRequest struct {
 	// CheqiReceipt Cheqi JSON receipt payload. Include this when the recipient accepts the CHEQI format.
 	CheqiReceipt  CheqiReceipt `json:"cheqiReceipt"`
 	CustomerEmail string       `json:"customerEmail"`
-}
-
-// EmbeddedDocument defines model for EmbeddedDocument.
-type EmbeddedDocument struct {
-	EmbeddedDocumentBinaryObject *[]byte `json:"embeddedDocumentBinaryObject,omitempty"`
-	Filename                     *string `json:"filename,omitempty"`
-	MimeCode                     *string `json:"mimeCode,omitempty"`
-}
-
-// EmissionCalculationMethod defines model for EmissionCalculationMethod.
-type EmissionCalculationMethod struct {
-	CalculationMethodCode   *string   `json:"calculationMethodCode,omitempty"`
-	FullnessIndicationCode  *string   `json:"fullnessIndicationCode,omitempty"`
-	MeasurementFromLocation *Location `json:"measurementFromLocation,omitempty"`
-	MeasurementToLocation   *Location `json:"measurementToLocation,omitempty"`
 }
 
 // EncryptedCreditNote Recipient-specific encrypted credit-note payloads. Each item contains ciphertext for one locally assembled recipient envelope plus the wrapped symmetric key and verification metadata.
@@ -1563,43 +1314,6 @@ type EncryptedReceiptsRequest struct {
 	TemplateHash string `json:"templateHash"`
 }
 
-// EnvironmentalEmission defines model for EnvironmentalEmission.
-type EnvironmentalEmission struct {
-	Description                   *[]string                    `json:"description,omitempty"`
-	EmissionCalculationMethod     *[]EmissionCalculationMethod `json:"emissionCalculationMethod,omitempty"`
-	EnvironmentalEmissionTypeCode string                       `json:"environmentalEmissionTypeCode"`
-	ValueMeasure                  Measure                      `json:"valueMeasure"`
-}
-
-// ExternalReference defines model for ExternalReference.
-type ExternalReference struct {
-	Uri *string `json:"uri,omitempty"`
-}
-
-// FinancialAccount defines model for FinancialAccount.
-type FinancialAccount struct {
-	AccountFormatCode          *Code    `json:"accountFormatCode,omitempty"`
-	AccountTypeCode            *Code    `json:"accountTypeCode,omitempty"`
-	AliasName                  *Name    `json:"aliasName,omitempty"`
-	Country                    *Country `json:"country,omitempty"`
-	CurrencyCode               *Code    `json:"currencyCode,omitempty"`
-	FinancialInstitutionBranch *Branch  `json:"financialInstitutionBranch,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id          *Identifier `json:"id,omitempty"`
-	Name        *Name       `json:"name,omitempty"`
-	PaymentNote *[]string   `json:"paymentNote,omitempty"`
-}
-
-// FinancialInstitution defines model for FinancialInstitution.
-type FinancialInstitution struct {
-	Address *Address `json:"address,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id   *Identifier `json:"id,omitempty"`
-	Name *Name       `json:"name,omitempty"`
-}
-
 // IdentificationDetails Identification and payment details used to resolve the receipt recipient. For non-cash payments, you must provide either cardDetails or paymentAccountDetails. For card payments, cardDetails may also include optional lastFourDigits for richer receipt metadata. For cash payments, cardDetails and paymentAccountDetails are not required, but you must provide either recipientEmail or pairingCode.
 type IdentificationDetails struct {
 	// CardDetails Card payment details.
@@ -1630,162 +1344,8 @@ type Identifier struct {
 	Value *string `json:"value,omitempty"`
 }
 
-// Item defines model for Item.
-type Item struct {
-	AdditionalInformation              *[]string                  `json:"additionalInformation,omitempty"`
-	AdditionalItemIdentification       *[]ItemIdentification      `json:"additionalItemIdentification,omitempty"`
-	AdditionalItemProperty             *[]ItemProperty            `json:"additionalItemProperty,omitempty"`
-	BrandName                          *[]string                  `json:"brandName,omitempty"`
-	BuyersItemIdentification           *ItemIdentification        `json:"buyersItemIdentification,omitempty"`
-	CatalogueDocumentReference         *DocumentReference         `json:"catalogueDocumentReference,omitempty"`
-	CatalogueIndicator                 *bool                      `json:"catalogueIndicator,omitempty"`
-	CatalogueItemIdentification        *ItemIdentification        `json:"catalogueItemIdentification,omitempty"`
-	Certificate                        *[]Certificate             `json:"certificate,omitempty"`
-	ClassifiedTaxCategory              *[]TaxCategory             `json:"classifiedTaxCategory,omitempty"`
-	CommodityClassification            *[]CommodityClassification `json:"commodityClassification,omitempty"`
-	Description                        *string                    `json:"description,omitempty"`
-	Dimension                          *[]Dimension               `json:"dimension,omitempty"`
-	EnvironmentalEmission              *[]EnvironmentalEmission   `json:"environmentalEmission,omitempty"`
-	HazardousRiskIndicator             *bool                      `json:"hazardousRiskIndicator,omitempty"`
-	InformationContentProviderParty    *Party                     `json:"informationContentProviderParty,omitempty"`
-	ItemInstance                       *[]ItemInstance            `json:"itemInstance,omitempty"`
-	ItemSpecificationDocumentReference *[]DocumentReference       `json:"itemSpecificationDocumentReference,omitempty"`
-	ItemTypeCode                       *Code                      `json:"itemTypeCode,omitempty"`
-	Keyword                            *[]string                  `json:"keyword,omitempty"`
-	ManufacturerParty                  *[]Party                   `json:"manufacturerParty,omitempty"`
-	ManufacturersItemIdentification    *ItemIdentification        `json:"manufacturersItemIdentification,omitempty"`
-	ModelName                          *[]string                  `json:"modelName,omitempty"`
-	Name                               *string                    `json:"name,omitempty"`
-	OriginAddress                      *[]Address                 `json:"originAddress,omitempty"`
-	OriginCountry                      *Country                   `json:"originCountry,omitempty"`
-	PackQuantity                       *Quantity                  `json:"packQuantity,omitempty"`
-	PackSizeNumeric                    *float64                   `json:"packSizeNumeric,omitempty"`
-	SellersItemIdentification          *ItemIdentification        `json:"sellersItemIdentification,omitempty"`
-	StandardItemIdentification         *ItemIdentification        `json:"standardItemIdentification,omitempty"`
-	TransactionConditions              *[]TransactionConditions   `json:"transactionConditions,omitempty"`
-	WarrantyInformation                *[]string                  `json:"warrantyInformation,omitempty"`
-}
-
-// ItemIdentification defines model for ItemIdentification.
-type ItemIdentification struct {
-	// BarcodeSymbologyID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	BarcodeSymbologyID *Identifier `json:"barcodeSymbologyID,omitempty"`
-
-	// ExtendedID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	ExtendedID *Identifier `json:"extendedID,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id          *Identifier `json:"id,omitempty"`
-	IssuerParty *Party      `json:"issuerParty,omitempty"`
-
-	// IssuerScopeID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	IssuerScopeID        *Identifier          `json:"issuerScopeID,omitempty"`
-	MeasurementDimension *[]Dimension         `json:"measurementDimension,omitempty"`
-	PhysicalAttribute    *[]PhysicalAttribute `json:"physicalAttribute,omitempty"`
-}
-
-// ItemInstance defines model for ItemInstance.
-type ItemInstance struct {
-	AdditionalItemProperty *[]ItemProperty     `json:"additionalItemProperty,omitempty"`
-	BestBeforeDate         *openapi_types.Date `json:"bestBeforeDate,omitempty"`
-	LotIdentification      *LotIdentification  `json:"lotIdentification,omitempty"`
-	ManufactureDate        *openapi_types.Date `json:"manufactureDate,omitempty"`
-	ManufactureTime        *LocalTime          `json:"manufactureTime,omitempty"`
-
-	// ProductTraceID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	ProductTraceID *Identifier `json:"productTraceID,omitempty"`
-
-	// RegistrationID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	RegistrationID *Identifier `json:"registrationID,omitempty"`
-
-	// SerialID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	SerialID *Identifier `json:"serialID,omitempty"`
-}
-
-// ItemProperty defines model for ItemProperty.
-type ItemProperty struct {
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                             *Identifier             `json:"id,omitempty"`
-	ImportanceCode                 *Code                   `json:"importanceCode,omitempty"`
-	ItemPropertyGroup              *[]ItemPropertyGroup    `json:"itemPropertyGroup,omitempty"`
-	ItemPropertyRange              *ItemPropertyRange      `json:"itemPropertyRange,omitempty"`
-	ListValue                      *[]string               `json:"listValue,omitempty"`
-	Name                           Name                    `json:"name"`
-	NameCode                       *Code                   `json:"nameCode,omitempty"`
-	RangeDimension                 *Dimension              `json:"rangeDimension,omitempty"`
-	StandardPropertyIdentification *PropertyIdentification `json:"standardPropertyIdentification,omitempty"`
-	TestMethod                     *string                 `json:"testMethod,omitempty"`
-
-	// UsabilityPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
-	UsabilityPeriod *Period   `json:"usabilityPeriod,omitempty"`
-	Value           *string   `json:"value,omitempty"`
-	ValueQualifier  *[]string `json:"valueQualifier,omitempty"`
-	ValueQuantity   *Quantity `json:"valueQuantity,omitempty"`
-}
-
-// ItemPropertyGroup defines model for ItemPropertyGroup.
-type ItemPropertyGroup struct {
-	Id             string  `json:"id"`
-	ImportanceCode *string `json:"importanceCode,omitempty"`
-	Name           *string `json:"name,omitempty"`
-}
-
-// ItemPropertyRange defines model for ItemPropertyRange.
-type ItemPropertyRange struct {
-	MaximumValue *string `json:"maximumValue,omitempty"`
-	MinimumValue *string `json:"minimumValue,omitempty"`
-}
-
 // KeyAlgorithm Key algorithm for encryption
 type KeyAlgorithm string
-
-// LocalTime defines model for LocalTime.
-type LocalTime struct {
-	Hour   *int32 `json:"hour,omitempty"`
-	Minute *int32 `json:"minute,omitempty"`
-	Nano   *int32 `json:"nano,omitempty"`
-	Second *int32 `json:"second,omitempty"`
-}
-
-// Location defines model for Location.
-type Location struct {
-	Address              *Address  `json:"address,omitempty"`
-	Conditions           *[]string `json:"conditions,omitempty"`
-	CountrySubentity     *string   `json:"countrySubentity,omitempty"`
-	CountrySubentityCode *Code     `json:"countrySubentityCode,omitempty"`
-	Description          *[]string `json:"description,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-
-	// InformationURI The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	InformationURI     *Identifier           `json:"informationURI,omitempty"`
-	LocationCoordinate *[]LocationCoordinate `json:"locationCoordinate,omitempty"`
-	LocationTypeCode   *Code                 `json:"locationTypeCode,omitempty"`
-	Name               *Name                 `json:"name,omitempty"`
-	ValidityPeriod     *[]Period             `json:"validityPeriod,omitempty"`
-}
-
-// LocationCoordinate defines model for LocationCoordinate.
-type LocationCoordinate struct {
-	AltitudeMeasure         *Measure `json:"altitudeMeasure,omitempty"`
-	CoordinateSystemCode    *Code    `json:"coordinateSystemCode,omitempty"`
-	LatitudeDegreesMeasure  *Measure `json:"latitudeDegreesMeasure,omitempty"`
-	LatitudeDirectionCode   *Code    `json:"latitudeDirectionCode,omitempty"`
-	LatitudeMinutesMeasure  *Measure `json:"latitudeMinutesMeasure,omitempty"`
-	LongitudeDegreesMeasure *Measure `json:"longitudeDegreesMeasure,omitempty"`
-	LongitudeDirectionCode  *Code    `json:"longitudeDirectionCode,omitempty"`
-	LongitudeMinutesMeasure *Measure `json:"longitudeMinutesMeasure,omitempty"`
-}
-
-// LotIdentification defines model for LotIdentification.
-type LotIdentification struct {
-	AdditionalItemProperty *[]ItemProperty     `json:"additionalItemProperty,omitempty"`
-	ExpiryDate             *openapi_types.Date `json:"expiryDate,omitempty"`
-
-	// LotNumberID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	LotNumberID *Identifier `json:"lotNumberID,omitempty"`
-}
 
 // MatchedRecipient The list of recipients found for the given recipient
 type MatchedRecipient struct {
@@ -1802,56 +1362,12 @@ type MatchedRecipient struct {
 	PublicKey *string `json:"publicKey,omitempty"`
 }
 
-// Measure defines model for Measure.
-type Measure struct {
-	UnitCode              *string  `json:"unitCode,omitempty"`
-	UnitCodeListVersionID *string  `json:"unitCodeListVersionID,omitempty"`
-	Value                 *float32 `json:"value,omitempty"`
-}
-
-// MonetaryTotal defines model for MonetaryTotal.
-type MonetaryTotal struct {
-	AllowanceTotalAmount             *Amount `json:"allowanceTotalAmount,omitempty"`
-	AllowanceTotalTaxInclusiveAmount *Amount `json:"allowanceTotalTaxInclusiveAmount,omitempty"`
-	ChargeTotalAmount                *Amount `json:"chargeTotalAmount,omitempty"`
-	ChargeTotalTaxInclusiveAmount    *Amount `json:"chargeTotalTaxInclusiveAmount,omitempty"`
-	LineExtensionAmount              *Amount `json:"lineExtensionAmount,omitempty"`
-	PayableAlternativeAmount         *Amount `json:"payableAlternativeAmount,omitempty"`
-	PayableAmount                    *Amount `json:"payableAmount,omitempty"`
-	PayableRoundingAmount            *Amount `json:"payableRoundingAmount,omitempty"`
-	PrepaidAmount                    *Amount `json:"prepaidAmount,omitempty"`
-	TaxExclusiveAmount               *Amount `json:"taxExclusiveAmount,omitempty"`
-	TaxInclusiveAmount               *Amount `json:"taxInclusiveAmount,omitempty"`
-	WithholdingTaxTotalAmount        *Amount `json:"withholdingTaxTotalAmount,omitempty"`
-}
-
-// Name defines model for Name.
-type Name struct {
-	LanguageID       *string `json:"languageID,omitempty"`
-	LanguageLocaleID *string `json:"languageLocaleID,omitempty"`
-	Value            *string `json:"value,omitempty"`
-}
-
 // NotificationDisplayCode defines model for NotificationDisplayCode.
 type NotificationDisplayCode struct {
 	Data string `json:"data"`
 
 	// Type The type of barcode or scannable code
 	Type BarcodeType `json:"type"`
-}
-
-// Party defines model for Party.
-type Party struct {
-	Contact *Contact `json:"contact,omitempty"`
-
-	// EndpointID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	EndpointID          *Identifier            `json:"endpointID,omitempty"`
-	PartyIdentification *[]PartyIdentification `json:"partyIdentification,omitempty"`
-	PartyLegalEntities  *[]PartyLegalEntity    `json:"partyLegalEntities,omitempty"`
-	PartyLegalEntity    *PartyLegalEntity      `json:"partyLegalEntity,omitempty"`
-	PartyName           *PartyName             `json:"partyName,omitempty"`
-	PartyTaxScheme      *[]PartyTaxScheme      `json:"partyTaxScheme,omitempty"`
-	PostalAddress       *Address               `json:"postalAddress,omitempty"`
 }
 
 // PartyAddress The addressDto of the receiving party
@@ -1863,31 +1379,6 @@ type PartyAddress struct {
 	ZipCode *string `json:"zipCode,omitempty"`
 }
 
-// PartyIdentification defines model for PartyIdentification.
-type PartyIdentification struct {
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-}
-
-// PartyLegalEntity defines model for PartyLegalEntity.
-type PartyLegalEntity struct {
-	// CompanyID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	CompanyID        *Identifier `json:"companyID,omitempty"`
-	CompanyLegalForm *string     `json:"companyLegalForm,omitempty"`
-	RegistrationName *string     `json:"registrationName,omitempty"`
-}
-
-// PartyName defines model for PartyName.
-type PartyName struct {
-	Name *string `json:"name,omitempty"`
-}
-
-// PartyTaxScheme defines model for PartyTaxScheme.
-type PartyTaxScheme struct {
-	CompanyID *string    `json:"companyID,omitempty"`
-	TaxScheme *TaxScheme `json:"taxScheme,omitempty"`
-}
-
 // PaymentAccountDetails Payment-account details. For now only IBAN/WERO-style identifiers are supported.
 type PaymentAccountDetails struct {
 	AccountHolderName *string `json:"accountHolderName,omitempty"`
@@ -1897,53 +1388,6 @@ type PaymentAccountDetails struct {
 	BankName              *string               `json:"bankName,omitempty"`
 	Bic                   *string               `json:"bic,omitempty"`
 	Identifier            string                `json:"identifier"`
-}
-
-// PaymentMandate defines model for PaymentMandate.
-type PaymentMandate struct {
-	Clause *Clause `json:"clause,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                                *Identifier       `json:"id,omitempty"`
-	MandateTypeCode                   *Code             `json:"mandateTypeCode,omitempty"`
-	MaximumPaidAmount                 *Amount           `json:"maximumPaidAmount,omitempty"`
-	MaximumPaymentInstructionsNumeric *float64          `json:"maximumPaymentInstructionsNumeric,omitempty"`
-	PayerFinancialAccount             *FinancialAccount `json:"payerFinancialAccount,omitempty"`
-	PayerParty                        *Party            `json:"payerParty,omitempty"`
-
-	// PaymentReversalPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
-	PaymentReversalPeriod *Period `json:"paymentReversalPeriod,omitempty"`
-
-	// SignatureID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	SignatureID *Identifier `json:"signatureID,omitempty"`
-
-	// ValidityPeriod The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
-	ValidityPeriod *Period `json:"validityPeriod,omitempty"`
-}
-
-// PaymentMeans defines model for PaymentMeans.
-type PaymentMeans struct {
-	CardAccount      *[]CardAccount `json:"cardAccount,omitempty"`
-	ChargeBearerCode *Code          `json:"chargeBearerCode,omitempty"`
-	CreditAccount    *CreditAccount `json:"creditAccount,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-
-	// InstructionID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	InstructionID                  *Identifier           `json:"instructionID,omitempty"`
-	InstructionNote                *[]string             `json:"instructionNote,omitempty"`
-	PayeeFinancialAccount          *FinancialAccount     `json:"payeeFinancialAccount,omitempty"`
-	PayerFinancialAccount          *FinancialAccount     `json:"payerFinancialAccount,omitempty"`
-	PaymentChannelCode             *Code                 `json:"paymentChannelCode,omitempty"`
-	PaymentDueDate                 *openapi_types.Date   `json:"paymentDueDate,omitempty"`
-	PaymentID                      *[]Identifier         `json:"paymentID,omitempty"`
-	PaymentMandate                 *PaymentMandate       `json:"paymentMandate,omitempty"`
-	PaymentMeansCode               *Code                 `json:"paymentMeansCode,omitempty"`
-	PaymentMeansDescription        *[]string             `json:"paymentMeansDescription,omitempty"`
-	RemittanceDocumentDistribution *DocumentDistribution `json:"remittanceDocumentDistribution,omitempty"`
-	ServiceLevelCode               *Code                 `json:"serviceLevelCode,omitempty"`
-	TradeFinancing                 *TradeFinancing       `json:"tradeFinancing,omitempty"`
 }
 
 // PaymentMeansEnvelope Payment means data derived from the customer match. This metadata is generated by Cheqi and combined into the customer context envelope before encryption.
@@ -1989,37 +1433,6 @@ type Period struct {
 type PermanentFailureAcknowledgeRequest struct {
 	FailureReason *string   `json:"failureReason,omitempty"`
 	ReceiptIds    *[]string `json:"receiptIds,omitempty"`
-}
-
-// PhysicalAttribute defines model for PhysicalAttribute.
-type PhysicalAttribute struct {
-	// AttributeID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	AttributeID     *Identifier `json:"attributeID,omitempty"`
-	Description     *[]string   `json:"description,omitempty"`
-	DescriptionCode *Code       `json:"descriptionCode,omitempty"`
-	PositionCode    *Code       `json:"positionCode,omitempty"`
-}
-
-// Price defines model for Price.
-type Price struct {
-	AllowanceCharge         *[]AllowanceCharge `json:"allowanceCharge,omitempty"`
-	BaseQuantity            *Quantity          `json:"baseQuantity,omitempty"`
-	OrderableUnitFactorRate *float32           `json:"orderableUnitFactorRate,omitempty"`
-	PriceAmount             Amount             `json:"priceAmount"`
-	PriceChangeReason       *[]string          `json:"priceChangeReason,omitempty"`
-	PriceList               *PriceList         `json:"priceList,omitempty"`
-	PriceType               *string            `json:"priceType,omitempty"`
-	PriceTypeCode           *Code              `json:"priceTypeCode,omitempty"`
-	TaxInclusivePriceAmount *Amount            `json:"taxInclusivePriceAmount,omitempty"`
-	ValidityPeriod          *[]Period          `json:"validityPeriod,omitempty"`
-}
-
-// PriceList defines model for PriceList.
-type PriceList struct {
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id             *Identifier `json:"id,omitempty"`
-	StatusCode     *Code       `json:"statusCode,omitempty"`
-	ValidityPeriod *[]Period   `json:"validityPeriod,omitempty"`
 }
 
 // Product The list of products included in the receipt. Must contain at least one product.
@@ -2069,16 +1482,6 @@ type Product struct {
 	UnitPrice float32 `json:"unitPrice"`
 }
 
-// PropertyIdentification defines model for PropertyIdentification.
-type PropertyIdentification struct {
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id          Identifier `json:"id"`
-	IssuerParty *Party     `json:"issuerParty,omitempty"`
-
-	// IssuerScopeId The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	IssuerScopeId *Identifier `json:"issuerScopeId,omitempty"`
-}
-
 // ProvisionCompanyRequest Request payload for trusted partner company provisioning.
 type ProvisionCompanyRequest struct {
 	// AdminEmail Optional admin email that should receive a company-claim invitation
@@ -2112,15 +1515,6 @@ type PublicKeyResponse struct {
 	KeyAlgorithm *KeyAlgorithm `json:"keyAlgorithm,omitempty"`
 	KeyCreatedAt *time.Time    `json:"keyCreatedAt,omitempty"`
 	PublicKey    *string       `json:"publicKey,omitempty"`
-}
-
-// Quantity defines model for Quantity.
-type Quantity struct {
-	UnitCode               *string  `json:"unitCode,omitempty"`
-	UnitCodeListAgencyID   *string  `json:"unitCodeListAgencyID,omitempty"`
-	UnitCodeListAgencyName *string  `json:"unitCodeListAgencyName,omitempty"`
-	UnitCodeListID         *string  `json:"unitCodeListID,omitempty"`
-	Value                  *float32 `json:"value,omitempty"`
 }
 
 // ReceiptContextEnvelope Receipt context envelope that is combined with the receipt template before encrypting the final recipient payload. This object is generated by Cheqi from the resolved customer match and must not be supplied by merchants directly.
@@ -2371,20 +1765,6 @@ type RecipientResolutionResponse struct {
 	Recipients        *[]MatchedRecipient `json:"recipients,omitempty"`
 }
 
-// ResultOfVerification defines model for ResultOfVerification.
-type ResultOfVerification struct {
-	SignatoryParty       *Party  `json:"signatoryParty,omitempty"`
-	ValidateProcess      *string `json:"validateProcess,omitempty"`
-	ValidateTool         *string `json:"validateTool,omitempty"`
-	ValidateToolVersion  *string `json:"validateToolVersion,omitempty"`
-	ValidationDate       *string `json:"validationDate,omitempty"`
-	ValidationResultCode *string `json:"validationResultCode,omitempty"`
-	ValidationTime       *string `json:"validationTime,omitempty"`
-
-	// ValidatorID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	ValidatorID *Identifier `json:"validatorID,omitempty"`
-}
-
 // ReturnProcessingMode The processing mode for returns
 type ReturnProcessingMode string
 
@@ -2416,25 +1796,6 @@ type SellingParty struct {
 
 	// TaxNumber The tax number of the selling party
 	TaxNumber *string `json:"taxNumber,omitempty"`
-}
-
-// Signature defines model for Signature.
-type Signature struct {
-	CanonicalizationMethod     *string            `json:"canonicalizationMethod,omitempty"`
-	DigitalSignatureAttachment *Attachment        `json:"digitalSignatureAttachment,omitempty"`
-	DocumentReference          *DocumentReference `json:"documentReference,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id              *Identifier         `json:"id,omitempty"`
-	Note            *[]string           `json:"note,omitempty"`
-	ReasonCode      *Code               `json:"reasonCode,omitempty"`
-	SignatoryParty  *Party              `json:"signatoryParty,omitempty"`
-	SignatureMethod *string             `json:"signatureMethod,omitempty"`
-	ValidationDate  *openapi_types.Date `json:"validationDate,omitempty"`
-	ValidationTime  *LocalTime          `json:"validationTime,omitempty"`
-
-	// ValidatorID The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	ValidatorID *Identifier `json:"validatorID,omitempty"`
 }
 
 // StoreDTO defines model for StoreDTO.
@@ -2471,84 +1832,13 @@ type Tax struct {
 	Type string `json:"type"`
 }
 
-// TaxCategory defines model for TaxCategory.
-type TaxCategory struct {
-	BaseUnitMeasure *Measure `json:"baseUnitMeasure,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                     *Identifier `json:"id,omitempty"`
-	Name                   *Name       `json:"name,omitempty"`
-	PerUnitAmount          *Amount     `json:"perUnitAmount,omitempty"`
-	Percent                *float64    `json:"percent,omitempty"`
-	TaxExemptionReason     *[]string   `json:"taxExemptionReason,omitempty"`
-	TaxExemptionReasonCode *Code       `json:"taxExemptionReasonCode,omitempty"`
-	TaxScheme              *TaxScheme  `json:"taxScheme,omitempty"`
-	TierRange              *string     `json:"tierRange,omitempty"`
-	TierRatePercent        *float64    `json:"tierRatePercent,omitempty"`
-}
-
-// TaxScheme defines model for TaxScheme.
-type TaxScheme struct {
-	CurrencyCode *Code `json:"currencyCode,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id                        *Identifier `json:"id,omitempty"`
-	JurisdictionRegionAddress *Address    `json:"jurisdictionRegionAddress,omitempty"`
-	Name                      *Name       `json:"name,omitempty"`
-	TaxTypeCode               *Code       `json:"taxTypeCode,omitempty"`
-}
-
-// TaxSubtotal defines model for TaxSubtotal.
-type TaxSubtotal struct {
-	BaseUnitMeasure              *Measure     `json:"baseUnitMeasure,omitempty"`
-	CalculationSequenceNumeric   *int32       `json:"calculationSequenceNumeric,omitempty"`
-	Country                      *Country     `json:"country,omitempty"`
-	PerUnitAmount                *Amount      `json:"perUnitAmount,omitempty"`
-	Percent                      *float64     `json:"percent,omitempty"`
-	TaxAmount                    *Amount      `json:"taxAmount,omitempty"`
-	TaxCategory                  *TaxCategory `json:"taxCategory,omitempty"`
-	TaxInclusiveAmount           *Amount      `json:"taxInclusiveAmount,omitempty"`
-	TaxableAmount                *Amount      `json:"taxableAmount,omitempty"`
-	TierRange                    *string      `json:"tierRange,omitempty"`
-	TierRatePercent              *float64     `json:"tierRatePercent,omitempty"`
-	TransactionCurrencyTaxAmount *Amount      `json:"transactionCurrencyTaxAmount,omitempty"`
-}
-
-// TaxTotal defines model for TaxTotal.
-type TaxTotal struct {
-	CalculationSequenceNumeric *int32         `json:"calculationSequenceNumeric,omitempty"`
-	RoundingAmount             *Amount        `json:"roundingAmount,omitempty"`
-	TaxAmount                  *Amount        `json:"taxAmount,omitempty"`
-	TaxEvidenceIndicator       *bool          `json:"taxEvidenceIndicator,omitempty"`
-	TaxIncludedIndicator       *bool          `json:"taxIncludedIndicator,omitempty"`
-	TaxSubtotals               *[]TaxSubtotal `json:"taxSubtotals,omitempty"`
-}
-
-// TradeFinancing defines model for TradeFinancing.
-type TradeFinancing struct {
-	Clause                    *Clause              `json:"clause,omitempty"`
-	ContractDocumentReference *DocumentReference   `json:"contractDocumentReference,omitempty"`
-	DocumentReference         *[]DocumentReference `json:"documentReference,omitempty"`
-	FinancingFinancialAccount *FinancialAccount    `json:"financingFinancialAccount,omitempty"`
-	FinancingInstrumentCode   *Code                `json:"financingInstrumentCode,omitempty"`
-	FinancingParty            *Party               `json:"financingParty,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-}
-
-// TransactionConditions defines model for TransactionConditions.
-type TransactionConditions struct {
-	ActionCode        *Code                `json:"actionCode,omitempty"`
-	Description       *[]string            `json:"description,omitempty"`
-	DocumentReference *[]DocumentReference `json:"documentReference,omitempty"`
-
-	// Id The identifiers for the purchase, given by the seller, for example order reference, transaction number
-	Id *Identifier `json:"id,omitempty"`
-}
-
 // UnitCode Unit of measure codes based on UN/ECE Recommendation 20
 type UnitCode string
+
+// UpdateCompanyReceiptDeliveryPreferenceRequest defines model for UpdateCompanyReceiptDeliveryPreferenceRequest.
+type UpdateCompanyReceiptDeliveryPreferenceRequest struct {
+	ReceiptDeliveryEnabled bool `json:"receiptDeliveryEnabled"`
+}
 
 // UpdateStoreRequest defines model for UpdateStoreRequest.
 type UpdateStoreRequest struct {
@@ -2666,6 +1956,9 @@ type CreateStoreJSONRequestBody = CreateStoreRequest
 
 // UpdateStoreJSONRequestBody defines body for UpdateStore for application/json ContentType.
 type UpdateStoreJSONRequestBody = UpdateStoreRequest
+
+// UpdateReceiptDeliveryDeviceJSONRequestBody defines body for UpdateReceiptDeliveryDevice for application/json ContentType.
+type UpdateReceiptDeliveryDeviceJSONRequestBody = UpdateCompanyReceiptDeliveryPreferenceRequest
 
 // AddChildCompanyJSONRequestBody defines body for AddChildCompany for application/json ContentType.
 type AddChildCompanyJSONRequestBody = CreateChildCompanyRequest

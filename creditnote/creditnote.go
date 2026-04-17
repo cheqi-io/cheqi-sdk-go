@@ -168,8 +168,8 @@ func buildCreditNoteEnvelopeForRecipient(recipient *models.MatchedRecipient, res
 				envelope.Cheqi = &cheqiReceipt
 			}
 		case models.UBLCREDITNOTE:
-			if response.Ubl != nil {
-				envelope.UblPurchaseReceipt = response.Ubl
+			if response.UblCreditNote != nil {
+				envelope.UblPurchaseReceipt = response.UblCreditNote
 			}
 		}
 	}

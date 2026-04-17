@@ -39,3 +39,19 @@ func TestProcessCompleteCreditNoteRequiresParentReceiptID(t *testing.T) {
 		t.Fatalf("unexpected error code: %s", sdkErr.ErrorCode)
 	}
 }
+
+func TestBuildCreditNoteEnvelopeForRecipient_UblCreditNote(t *testing.T) {
+	ubl := "<CreditNote>test</CreditNote>"
+	envelope := buildCreditNoteEnvelopeForRecipient(
+		&models.MatchedRecipient{
+			AcceptedFormats: &[]models.ReceiptFormat{models.UBLCREDITNOTE},
+		},
+		&models.CreditNoteTemplateResponse{
+			UblCreditNote: models.Ptr(ubl),
+		},
+	)
+
+	if envelope.UblPurchaseReceipt == nil || *envelope.UblPurchaseReceipt != ubl {
+		t.Fatalf("UblPurchaseReceipt = %v, want %s", envelope.UblPurchaseReceipt, ubl)
+	}
+}
