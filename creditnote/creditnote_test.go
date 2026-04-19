@@ -51,7 +51,7 @@ func TestBuildCreditNoteEnvelopeForRecipient_UblCreditNote(t *testing.T) {
 		},
 	)
 
-	if envelope.UblPurchaseReceipt == nil || *envelope.UblPurchaseReceipt != ubl {
-		t.Fatalf("UblPurchaseReceipt = %v, want %s", envelope.UblPurchaseReceipt, ubl)
+	if envelope.UblCreditNote == nil || *envelope.UblCreditNote != ubl {
+		t.Fatalf("UblCreditNote = %v, want %s", envelope.UblCreditNote, ubl)
 	}
 }

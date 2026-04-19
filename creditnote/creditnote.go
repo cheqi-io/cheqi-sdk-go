@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/encryption"
+	"github.com/cheqi-io/cheqi-sdk-go/decryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
 	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
@@ -18,6 +19,7 @@ type Service struct {
 	apiClient         *httpclient.Client
 	encryptionService *encryption.Service
 	matchingService   *matching.Service
+	decryptionService *decryption.Service
 }
 
 // NewService creates a new credit note service.
@@ -26,6 +28,7 @@ func NewService(apiClient *httpclient.Client, encSvc *encryption.Service, matchS
 		apiClient:         apiClient,
 		encryptionService: encSvc,
 		matchingService:   matchSvc,
+		decryptionService: decryption.NewService(),
 	}
 }
 
@@ -156,20 +159,17 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 	}, nil
 }
 
-func buildCreditNoteEnvelopeForRecipient(recipient *models.MatchedRecipient, response *models.CreditNoteTemplateResponse) *models.ReceiptEnvelope {
-	envelope := &models.ReceiptEnvelope{}
+func buildCreditNoteEnvelopeForRecipient(recipient *models.MatchedRecipient, response *models.CreditNoteTemplateResponse) *models.CreditNoteEnvelope {
+	envelope := &models.CreditNoteEnvelope{}
 	for _, format := range models.Deref(recipient.AcceptedFormats) {
 		switch format {
 		case models.CHEQI:
 			if response.Cheqi != nil {
-				cheqiBytes, _ := json.Marshal(response.Cheqi)
-				var cheqiReceipt models.CheqiReceipt
-				_ = json.Unmarshal(cheqiBytes, &cheqiReceipt)
-				envelope.Cheqi = &cheqiReceipt
+				envelope.CheqiCreditNote = response.Cheqi
 			}
 		case models.UBLCREDITNOTE:
 			if response.UblCreditNote != nil {
-				envelope.UblPurchaseReceipt = response.UblCreditNote
+				envelope.UblCreditNote = response.UblCreditNote
 			}
 		}
 	}
@@ -189,7 +189,7 @@ func validateInputs(details *models.IdentificationDetails, request *models.Credi
 	return nil
 }
 
-func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *models.ReceiptEnvelope) error {
+func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *models.CreditNoteEnvelope) error {
 	if recipient == nil {
 		return models.NewSDKError("Recipient cannot be nil", models.ErrorCodeValidation, 400, nil)
 	}
@@ -202,8 +202,51 @@ func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *mod
 	if recipient.AcceptedFormats == nil || len(*recipient.AcceptedFormats) == 0 {
 		return models.NewSDKError("Recipient accepted formats cannot be empty", models.ErrorCodeValidation, 400, nil)
 	}
-	if envelope == nil || (envelope.Cheqi == nil && (envelope.UblPurchaseReceipt == nil || strings.TrimSpace(*envelope.UblPurchaseReceipt) == "")) {
+	if envelope == nil || (envelope.CheqiCreditNote == nil && (envelope.UblCreditNote == nil || strings.TrimSpace(*envelope.UblCreditNote) == "")) {
 		return models.NewSDKError("Recipient delivery envelope is empty", models.ErrorCodeValidation, 400, nil)
 	}
 	return nil
+}
+
+func (s *Service) DecryptDeliveredCreditNote(encrypted *models.EncryptedCreditNote, privateKeyBase64 string) (*decryption.DecryptedDeliveredCreditNote, error) {
+	decrypted, err := s.decryptionService.DecryptDeliveredCreditNote(encrypted, privateKeyBase64)
+	if err != nil {
+		return nil, err
+	}
+	return mergeCreditNoteContext(decrypted), nil
+}
+
+func mergeCreditNoteContext(decrypted *decryption.DecryptedDeliveredCreditNote) *decryption.DecryptedDeliveredCreditNote {
+	if decrypted == nil || decrypted.CreditNoteContextEnvelope == nil || decrypted.CreditNoteEnvelope == nil {
+		return decrypted
+	}
+
+	context := decrypted.CreditNoteContextEnvelope
+	envelope := decrypted.CreditNoteEnvelope
+
+	if context.ReceivingParty != nil && context.ReceivingParty.XmlReceivingParty != nil && envelope.UblCreditNote != nil {
+		*envelope.UblCreditNote = strings.ReplaceAll(
+			*envelope.UblCreditNote,
+			"<cac:AccountingCustomerParty/>",
+			models.Deref(context.ReceivingParty.XmlReceivingParty),
+		)
+	}
+
+	if context.PaymentMeans != nil && context.PaymentMeans.XmlPaymentMeans != nil && envelope.UblCreditNote != nil {
+		xml := *envelope.UblCreditNote
+		xmlPaymentMeans := models.Deref(context.PaymentMeans.XmlPaymentMeans)
+		switch {
+		case strings.Contains(xml, "</cac:AccountingCustomerParty>"):
+			xml = strings.Replace(xml, "</cac:AccountingCustomerParty>", "</cac:AccountingCustomerParty>"+xmlPaymentMeans, 1)
+		case strings.Contains(xml, "<cac:AccountingCustomerParty/>"):
+			xml = strings.Replace(xml, "<cac:AccountingCustomerParty/>", "<cac:AccountingCustomerParty/>"+xmlPaymentMeans, 1)
+		}
+		envelope.UblCreditNote = &xml
+	}
+
+	if context.ReceivingParty != nil && context.ReceivingParty.ReceivingParty != nil && envelope.CheqiCreditNote != nil {
+		envelope.CheqiCreditNote.ReceivingParty = context.ReceivingParty.ReceivingParty
+	}
+
+	return decrypted
 }

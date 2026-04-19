@@ -11,6 +11,7 @@ import (
 	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
+	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/receipt"
 	"github.com/cheqi-io/cheqi-sdk-go/verification"
 )
@@ -103,3 +104,7 @@ func (s *SDK) VerificationService() *verification.Service { return s.verificatio
 func (s *SDK) CreditNoteService() *creditnote.Service     { return s.creditNoteService }
 func (s *SDK) APIClient() *httpclient.Client              { return s.apiClient }
 func (s *SDK) Config() *config.Config                     { return s.config }
+
+func (s *SDK) ProcessEncryptedCreditNote(encrypted *models.EncryptedCreditNote, privateKeyBase64 string) (*decryption.DecryptedDeliveredCreditNote, error) {
+	return s.creditNoteService.DecryptDeliveredCreditNote(encrypted, privateKeyBase64)
+}

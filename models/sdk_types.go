@@ -23,6 +23,12 @@ type EncryptedReceipt struct {
 	TemplateHash             string `json:"templateHash,omitempty"`
 }
 
+// CreditNoteEnvelope represents a delivered credit note envelope received via webhook or API.
+type CreditNoteEnvelope struct {
+	CheqiCreditNote *CheqiCreditNote `json:"cheqiCreditNote,omitempty"`
+	UblCreditNote   *string          `json:"ublCreditNote,omitempty"`
+}
+
 // CreditNoteResult represents the result of credit note processing.
 type CreditNoteResult struct {
 	Success        bool                       `json:"success"`
