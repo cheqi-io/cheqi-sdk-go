@@ -61,10 +61,10 @@ func (s *Service) EncryptReceiptForRecipient(purchaseReceipt string, recipient *
 	}
 
 	return &models.EncryptedReceiptRequest{
-		RecipientId:           recipient.Id,
-		PublicKey:             recipient.PublicKey,
-		EncryptedReceipt:      &encryptedData,
-		EncryptedSymmetricKey: &encryptedKey,
+		RecipientId:           models.Deref(recipient.Id),
+		PublicKey:             models.Deref(recipient.PublicKey),
+		EncryptedReceipt:      encryptedData,
+		EncryptedSymmetricKey: encryptedKey,
 	}, nil
 }
 

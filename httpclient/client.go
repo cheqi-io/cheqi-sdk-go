@@ -9,12 +9,14 @@ import (
 	"math"
 	"math/rand"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
 	"github.com/cheqi-io/cheqi-sdk-go/config"
 	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 const userAgent = "CheqiSDK-Go/1.0"
@@ -115,7 +117,7 @@ func (c *Client) MatchCustomer(ctx context.Context, request *models.Identificati
 	if err := c.postJSON(ctx, CustomerMatchEndpoint, request, &result, accessToken); err != nil {
 		return nil, err
 	}
-	sdklog.Printf(c.config.Logger(), "cheqi sdk: customer match completed customerFound=%t", models.Deref(result.CustomerFound))
+	sdklog.Printf(c.config.Logger(), "cheqi sdk: customer match completed routeFound=%t", models.Deref(result.RouteFound))
 	return &result, nil
 }
 
@@ -129,7 +131,7 @@ func (c *Client) MatchCustomerWithAPIKey(ctx context.Context, request *models.Id
 	if err := c.postJSONWithAPIKey(ctx, CustomerMatchEndpoint, request, &result); err != nil {
 		return nil, err
 	}
-	sdklog.Printf(c.config.Logger(), "cheqi sdk: customer match completed customerFound=%t", models.Deref(result.CustomerFound))
+	sdklog.Printf(c.config.Logger(), "cheqi sdk: customer match completed routeFound=%t", models.Deref(result.RouteFound))
 	return &result, nil
 }
 
@@ -274,6 +276,93 @@ func (c *Client) SendReceiptViaEmailWithToken(ctx context.Context, customerEmail
 	return c.postJSON(ctx, EmailReceiptEndpoint, request, nil, accessToken)
 }
 
+// CreateStore creates a store for a company using an access token.
+func (c *Client) CreateStore(ctx context.Context, companyID openapi_types.UUID, request *models.CreateStoreRequest, accessToken string) (*models.StoreDTO, error) {
+	if strings.TrimSpace(accessToken) == "" {
+		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if request == nil {
+		return nil, models.NewAPIError("Store request is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+
+	var result models.StoreDTO
+	if err := c.postJSON(ctx, companyStoresPath(companyID), request, &result, accessToken); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// GetStores lists stores for a company using an access token.
+func (c *Client) GetStores(ctx context.Context, companyID openapi_types.UUID, activeOnly *bool, accessToken string) ([]models.StoreDTO, error) {
+	if strings.TrimSpace(accessToken) == "" {
+		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+
+	path := companyStoresPath(companyID)
+	if activeOnly != nil && *activeOnly {
+		path += "?active=true"
+	}
+
+	var result []models.StoreDTO
+	if err := c.getJSON(ctx, path, &result, accessToken); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// GetStore retrieves a single store using an access token.
+func (c *Client) GetStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) (*models.StoreDTO, error) {
+	if strings.TrimSpace(accessToken) == "" {
+		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+
+	var result models.StoreDTO
+	if err := c.getJSON(ctx, companyStorePath(companyID, storeID), &result, accessToken); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// UpdateStore updates a store using an access token.
+func (c *Client) UpdateStore(ctx context.Context, companyID, storeID openapi_types.UUID, request *models.UpdateStoreRequest, accessToken string) (*models.StoreDTO, error) {
+	if strings.TrimSpace(accessToken) == "" {
+		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	if request == nil {
+		return nil, models.NewAPIError("Store request is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+
+	var result models.StoreDTO
+	if err := c.putJSON(ctx, companyStorePath(companyID, storeID), request, &result, accessToken); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// DeleteStore deletes a store using an access token.
+func (c *Client) DeleteStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) error {
+	if strings.TrimSpace(accessToken) == "" {
+		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	return c.deleteJSON(ctx, companyStorePath(companyID, storeID), accessToken)
+}
+
+// ActivateStore activates a store using an access token.
+func (c *Client) ActivateStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) error {
+	if strings.TrimSpace(accessToken) == "" {
+		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	return c.patchJSON(ctx, companyStorePath(companyID, storeID)+"/activate", nil, nil, accessToken)
+}
+
+// DeactivateStore deactivates a store using an access token.
+func (c *Client) DeactivateStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) error {
+	if strings.TrimSpace(accessToken) == "" {
+		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
+	}
+	return c.patchJSON(ctx, companyStorePath(companyID, storeID)+"/deactivate", nil, nil, accessToken)
+}
+
 // postJSON sends a POST request with JSON body and deserializes the response.
 func (c *Client) postJSON(ctx context.Context, path string, body, result interface{}, accessToken string) error {
 	return c.doRequest(ctx, http.MethodPost, path, body, result, accessToken)
@@ -298,6 +387,16 @@ func (c *Client) getJSON(ctx context.Context, path string, result interface{}, a
 // putJSON sends a PUT request with JSON body.
 func (c *Client) putJSON(ctx context.Context, path string, body, result interface{}, accessToken string) error {
 	return c.doRequest(ctx, http.MethodPut, path, body, result, accessToken)
+}
+
+// patchJSON sends a PATCH request with an optional JSON body.
+func (c *Client) patchJSON(ctx context.Context, path string, body, result interface{}, accessToken string) error {
+	return c.doRequest(ctx, http.MethodPatch, path, body, result, accessToken)
+}
+
+// deleteJSON sends a DELETE request.
+func (c *Client) deleteJSON(ctx context.Context, path string, accessToken string) error {
+	return c.doRequest(ctx, http.MethodDelete, path, nil, nil, accessToken)
 }
 
 // doRequest performs the HTTP request with retry logic.
@@ -404,4 +503,12 @@ func (c *Client) calculateBackoff(attempt int) time.Duration {
 	base := time.Duration(math.Pow(2, float64(attempt))) * time.Second
 	jitter := time.Duration(rand.Int63n(int64(time.Second)))
 	return base + jitter
+}
+
+func companyStoresPath(companyID openapi_types.UUID) string {
+	return "/company/" + url.PathEscape(companyID.String()) + "/stores"
+}
+
+func companyStorePath(companyID, storeID openapi_types.UUID) string {
+	return companyStoresPath(companyID) + "/" + url.PathEscape(storeID.String())
 }
