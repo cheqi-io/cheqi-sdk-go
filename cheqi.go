@@ -5,6 +5,7 @@ package cheqi
 import (
 	"log"
 
+	"github.com/cheqi-io/cheqi-sdk-go/company"
 	"github.com/cheqi-io/cheqi-sdk-go/config"
 	"github.com/cheqi-io/cheqi-sdk-go/creditnote"
 	"github.com/cheqi-io/cheqi-sdk-go/decryption"
@@ -13,6 +14,7 @@ import (
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/receipt"
+	"github.com/cheqi-io/cheqi-sdk-go/store"
 	"github.com/cheqi-io/cheqi-sdk-go/verification"
 )
 
@@ -29,6 +31,8 @@ type SDK struct {
 	apiClient           *httpclient.Client
 	matchingService     *matching.Service
 	receiptService      *receipt.Service
+	companyService      *company.Service
+	storeService        *store.Service
 	verificationService *verification.Service
 	creditNoteService   *creditnote.Service
 }
@@ -81,6 +85,8 @@ func NewSDK(opts ...Option) (*SDK, error) {
 	apiClient := httpclient.NewClient(cfg)
 	matchSvc := matching.NewService(apiClient)
 	receiptSvc := receipt.NewService(apiClient, encSvc, matchSvc)
+	companySvc := company.NewService(apiClient)
+	storeSvc := store.NewService(apiClient)
 	verifySvc := verification.NewService()
 	creditNoteSvc := creditnote.NewService(apiClient, encSvc, matchSvc)
 
@@ -91,6 +97,8 @@ func NewSDK(opts ...Option) (*SDK, error) {
 		apiClient:           apiClient,
 		matchingService:     matchSvc,
 		receiptService:      receiptSvc,
+		companyService:      companySvc,
+		storeService:        storeSvc,
 		verificationService: verifySvc,
 		creditNoteService:   creditNoteSvc,
 	}, nil
@@ -100,6 +108,8 @@ func (s *SDK) EncryptionService() *encryption.Service     { return s.encryptionS
 func (s *SDK) DecryptionService() *decryption.Service     { return s.decryptionService }
 func (s *SDK) MatchingService() *matching.Service         { return s.matchingService }
 func (s *SDK) ReceiptService() *receipt.Service           { return s.receiptService }
+func (s *SDK) CompanyService() *company.Service           { return s.companyService }
+func (s *SDK) StoreService() *store.Service               { return s.storeService }
 func (s *SDK) VerificationService() *verification.Service { return s.verificationService }
 func (s *SDK) CreditNoteService() *creditnote.Service     { return s.creditNoteService }
 func (s *SDK) APIClient() *httpclient.Client              { return s.apiClient }

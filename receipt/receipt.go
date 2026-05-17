@@ -198,7 +198,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		return nil, models.NewSDKError("Customer matching failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
-	if !models.Deref(matchResponse.CustomerFound) && !ptrNotEmpty(details.RecipientEmail) {
+	if !models.Deref(matchResponse.RouteFound) && !ptrNotEmpty(details.RecipientEmail) {
 		sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: receipt workflow customer not found and email fallback unavailable")
 		return &Result{
 			Success:        false,
@@ -232,7 +232,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		return nil, models.NewSDKError("Template generation failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
-	if models.Deref(matchResponse.CustomerFound) {
+	if models.Deref(matchResponse.RouteFound) {
 		recipients := models.Deref(matchResponse.Recipients)
 		if len(recipients) == 0 {
 			return nil, models.NewSDKError("Customer was matched but no recipients were returned", models.ErrorCodeInvalidRequest, 0, nil)
@@ -368,7 +368,7 @@ func validateSendInputs(receipts []models.EncryptedReceiptRequest, hash string, 
 	if match == nil {
 		return models.NewSDKError("Customer match response cannot be null", models.ErrorCodeValidation, 400, nil)
 	}
-	if !models.Deref(match.CustomerFound) {
+	if !models.Deref(match.RouteFound) {
 		return models.NewSDKError("Cannot send receipts: customer was not found", models.ErrorCodeCustomerNotFound, 400, nil)
 	}
 	return nil

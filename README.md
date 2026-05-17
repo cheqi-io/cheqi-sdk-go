@@ -82,6 +82,66 @@ Validation and workflow failures are returned as structured SDK errors where pos
 - `*models.APIError` for API and transport-layer request failures
 - `*models.EncryptionError` / `*models.DecryptionError` for crypto failures
 
+## Notification display codes
+
+The complete receipt workflow can attach a notification display code to each encrypted receipt request. Use this when the receipt notification should include a scannable barcode or QR-style code.
+
+```go
+notificationCode := &models.NotificationDisplayCode{
+	Type: models.QRCODE,
+	Data: "https://example.com/order/123",
+}
+
+result, err := sdk.ReceiptService().ProcessCompleteReceiptWithAPIKeyAndNotification(
+	context.Background(),
+	identificationDetails,
+	receiptTemplate,
+	notificationCode,
+)
+if err != nil {
+	return err
+}
+
+_ = result
+```
+
+For OAuth access-token flows, use `ProcessCompleteReceiptWithNotification(...)`.
+
+## Store management
+
+The SDK exposes store/location management through `StoreService()`. These methods require an OAuth access token with the appropriate store scopes.
+
+```go
+store, err := sdk.StoreService().CreateStore(
+	context.Background(),
+	companyID,
+	&models.CreateStoreRequest{
+		StoreName: "Amsterdam Central",
+		StoreCode: "AMS-001",
+		AddressDto: models.AddressDTO{
+			StreetName:     "Kalverstraat 1",
+			CityName:       "Amsterdam",
+			PostalZone:     "1012NX",
+			CountryIsoCode: "NL",
+		},
+	},
+	accessToken,
+)
+if err != nil {
+	return err
+}
+
+stores, err := sdk.StoreService().GetActiveStores(context.Background(), companyID, accessToken)
+if err != nil {
+	return err
+}
+
+_ = store
+_ = stores
+```
+
+Available store operations are `CreateStore`, `GetStores`, `GetActiveStores`, `GetStore`, `UpdateStore`, `DeleteStore`, `ActivateStore`, and `DeactivateStore`.
+
 ## Deterministic template hashing
 
 Receipt and credit note workflows compute `templateHash` from RFC 8785 canonicalized Cheqi JSON before hashing. This makes the hash deterministic and aligned with the verification utilities in the SDK.
