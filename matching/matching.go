@@ -32,7 +32,7 @@ func (s *Service) MatchCustomer(ctx context.Context, details *models.Identificat
 		return nil, err
 	}
 
-	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: customer match decision customerFound=%t recipientCount=%d", models.Deref(resp.CustomerFound), len(models.Deref(resp.Recipients)))
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: customer match decision routeFound=%t recipientCount=%d", models.Deref(resp.RouteFound), len(models.Deref(resp.Recipients)))
 
 	return resp, nil
 }
@@ -50,7 +50,7 @@ func (s *Service) MatchCustomerWithAPIKey(ctx context.Context, details *models.I
 		return nil, err
 	}
 
-	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: customer match decision customerFound=%t recipientCount=%d", models.Deref(resp.CustomerFound), len(models.Deref(resp.Recipients)))
+	sdklog.Printf(s.apiClient.Config().Logger(), "cheqi sdk: customer match decision routeFound=%t recipientCount=%d", models.Deref(resp.RouteFound), len(models.Deref(resp.Recipients)))
 
 	return resp, nil
 }

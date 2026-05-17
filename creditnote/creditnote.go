@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/decryption"
+	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
 	"github.com/cheqi-io/cheqi-sdk-go/internal/sdklog"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
@@ -85,7 +85,7 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 		return nil, models.NewSDKError("Customer matching failed", models.ErrorCodeInvalidRequest, 0, err)
 	}
 
-	if !models.Deref(matchResponse.CustomerFound) {
+	if !models.Deref(matchResponse.RouteFound) {
 		return &models.CreditNoteResult{
 			Success:        false,
 			DeliveryStatus: models.DeliveryStatusCustomerNotFound,

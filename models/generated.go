@@ -263,6 +263,54 @@ func (e DocumentType) Valid() bool {
 	}
 }
 
+// Defines values for EncryptedCreditNoteDtoReceiverType.
+const (
+	EncryptedCreditNoteDtoReceiverTypeCLIENTAPPLICATION EncryptedCreditNoteDtoReceiverType = "CLIENT_APPLICATION"
+	EncryptedCreditNoteDtoReceiverTypeCOMPANY           EncryptedCreditNoteDtoReceiverType = "COMPANY"
+	EncryptedCreditNoteDtoReceiverTypeDEVICE            EncryptedCreditNoteDtoReceiverType = "DEVICE"
+	EncryptedCreditNoteDtoReceiverTypeEMAILFALLBACK     EncryptedCreditNoteDtoReceiverType = "EMAIL_FALLBACK"
+)
+
+// Valid indicates whether the value is a known member of the EncryptedCreditNoteDtoReceiverType enum.
+func (e EncryptedCreditNoteDtoReceiverType) Valid() bool {
+	switch e {
+	case EncryptedCreditNoteDtoReceiverTypeCLIENTAPPLICATION:
+		return true
+	case EncryptedCreditNoteDtoReceiverTypeCOMPANY:
+		return true
+	case EncryptedCreditNoteDtoReceiverTypeDEVICE:
+		return true
+	case EncryptedCreditNoteDtoReceiverTypeEMAILFALLBACK:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EncryptedReceiptDtoReceiverType.
+const (
+	EncryptedReceiptDtoReceiverTypeCLIENTAPPLICATION EncryptedReceiptDtoReceiverType = "CLIENT_APPLICATION"
+	EncryptedReceiptDtoReceiverTypeCOMPANY           EncryptedReceiptDtoReceiverType = "COMPANY"
+	EncryptedReceiptDtoReceiverTypeDEVICE            EncryptedReceiptDtoReceiverType = "DEVICE"
+	EncryptedReceiptDtoReceiverTypeEMAILFALLBACK     EncryptedReceiptDtoReceiverType = "EMAIL_FALLBACK"
+)
+
+// Valid indicates whether the value is a known member of the EncryptedReceiptDtoReceiverType enum.
+func (e EncryptedReceiptDtoReceiverType) Valid() bool {
+	switch e {
+	case EncryptedReceiptDtoReceiverTypeCLIENTAPPLICATION:
+		return true
+	case EncryptedReceiptDtoReceiverTypeCOMPANY:
+		return true
+	case EncryptedReceiptDtoReceiverTypeDEVICE:
+		return true
+	case EncryptedReceiptDtoReceiverTypeEMAILFALLBACK:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KeyAlgorithm.
 const (
 	RSA2048 KeyAlgorithm = "RSA_2048"
@@ -320,27 +368,6 @@ func (e ReceiptFormat) Valid() bool {
 	case UBLINVOICE:
 		return true
 	case UBLPURCHASERECEIPT:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ReceiverType.
-const (
-	CLIENTAPPLICATION ReceiverType = "CLIENT_APPLICATION"
-	COMPANY           ReceiverType = "COMPANY"
-	DEVICE            ReceiverType = "DEVICE"
-)
-
-// Valid indicates whether the value is a known member of the ReceiverType enum.
-func (e ReceiverType) Valid() bool {
-	switch e {
-	case CLIENTAPPLICATION:
-		return true
-	case COMPANY:
-		return true
-	case DEVICE:
 		return true
 	default:
 		return false
@@ -601,16 +628,19 @@ func (e VatRegime) Valid() bool {
 
 // Defines values for WebhookEventDTOEvent.
 const (
-	WebhookEventDTOEventCREDITNOTECREATED WebhookEventDTOEvent = "CREDIT_NOTE_CREATED"
-	WebhookEventDTOEventRECEIPTCREATED    WebhookEventDTOEvent = "RECEIPT_CREATED"
-	WebhookEventDTOEventRECEIPTFINALIZED  WebhookEventDTOEvent = "RECEIPT_FINALIZED"
-	WebhookEventDTOEventRETURNREQUESTED   WebhookEventDTOEvent = "RETURN_REQUESTED"
+	WebhookEventDTOEventCREDITNOTECREATED   WebhookEventDTOEvent = "CREDIT_NOTE_CREATED"
+	WebhookEventDTOEventCREDITNOTEFINALIZED WebhookEventDTOEvent = "CREDIT_NOTE_FINALIZED"
+	WebhookEventDTOEventRECEIPTCREATED      WebhookEventDTOEvent = "RECEIPT_CREATED"
+	WebhookEventDTOEventRECEIPTFINALIZED    WebhookEventDTOEvent = "RECEIPT_FINALIZED"
+	WebhookEventDTOEventRETURNREQUESTED     WebhookEventDTOEvent = "RETURN_REQUESTED"
 )
 
 // Valid indicates whether the value is a known member of the WebhookEventDTOEvent enum.
 func (e WebhookEventDTOEvent) Valid() bool {
 	switch e {
 	case WebhookEventDTOEventCREDITNOTECREATED:
+		return true
+	case WebhookEventDTOEventCREDITNOTEFINALIZED:
 		return true
 	case WebhookEventDTOEventRECEIPTCREATED:
 		return true
@@ -625,16 +655,19 @@ func (e WebhookEventDTOEvent) Valid() bool {
 
 // Defines values for WebhookRequestBodyEvents.
 const (
-	WebhookRequestBodyEventsCREDITNOTECREATED WebhookRequestBodyEvents = "CREDIT_NOTE_CREATED"
-	WebhookRequestBodyEventsRECEIPTCREATED    WebhookRequestBodyEvents = "RECEIPT_CREATED"
-	WebhookRequestBodyEventsRECEIPTFINALIZED  WebhookRequestBodyEvents = "RECEIPT_FINALIZED"
-	WebhookRequestBodyEventsRETURNREQUESTED   WebhookRequestBodyEvents = "RETURN_REQUESTED"
+	WebhookRequestBodyEventsCREDITNOTECREATED   WebhookRequestBodyEvents = "CREDIT_NOTE_CREATED"
+	WebhookRequestBodyEventsCREDITNOTEFINALIZED WebhookRequestBodyEvents = "CREDIT_NOTE_FINALIZED"
+	WebhookRequestBodyEventsRECEIPTCREATED      WebhookRequestBodyEvents = "RECEIPT_CREATED"
+	WebhookRequestBodyEventsRECEIPTFINALIZED    WebhookRequestBodyEvents = "RECEIPT_FINALIZED"
+	WebhookRequestBodyEventsRETURNREQUESTED     WebhookRequestBodyEvents = "RETURN_REQUESTED"
 )
 
 // Valid indicates whether the value is a known member of the WebhookRequestBodyEvents enum.
 func (e WebhookRequestBodyEvents) Valid() bool {
 	switch e {
 	case WebhookRequestBodyEventsCREDITNOTECREATED:
+		return true
+	case WebhookRequestBodyEventsCREDITNOTEFINALIZED:
 		return true
 	case WebhookRequestBodyEventsRECEIPTCREATED:
 		return true
@@ -890,6 +923,9 @@ type CompanyCreationRequest struct {
 	// ContactDetails Optional additional contact details for the company
 	ContactDetails *[]ContactDetailDto `json:"contactDetails,omitempty"`
 
+	// EmailFallbackEnabled Whether receipts may fall back to PDF email delivery when recipient matching does not find a Cheqi recipient
+	EmailFallbackEnabled *bool `json:"emailFallbackEnabled,omitempty"`
+
 	// Identifiers Optional company registration identifiers
 	Identifiers *[]CompanyIdentifierDTO `json:"identifiers,omitempty"`
 
@@ -905,8 +941,8 @@ type CompanyCreationRequest struct {
 	// ReturnProcessingMode The processing mode for returns
 	ReturnProcessingMode *ReturnProcessingMode `json:"returnProcessingMode,omitempty"`
 
-	// TaxNumber Tax identification number of the company
-	TaxNumber string `json:"taxNumber"`
+	// TaxNumber Legacy tax identification number of the company. Prefer identifiers for new integrations.
+	TaxNumber *string `json:"taxNumber,omitempty"`
 
 	// Website Public company website
 	Website *string `json:"website,omitempty"`
@@ -926,6 +962,9 @@ type CompanyIdentifierDTO struct {
 	// IsVerified Whether this identifier has been verified by Cheqi
 	IsVerified *bool `json:"isVerified,omitempty"`
 
+	// Label Human-readable display label for this identifier
+	Label *string `json:"label,omitempty"`
+
 	// RegistrationScheme The local registration scheme or registry name. Use a known value or a custom string for unsupported registries.
 	RegistrationScheme *CompanyIdentifierDTORegistrationScheme `json:"registrationScheme,omitempty"`
 
@@ -938,6 +977,27 @@ type CompanyIdentifierDTO struct {
 
 // CompanyIdentifierDTORegistrationScheme The local registration scheme or registry name. Use a known value or a custom string for unsupported registries.
 type CompanyIdentifierDTORegistrationScheme string
+
+// CompanyIdentifierRequirement Country-specific company identifier option for onboarding and company creation.
+type CompanyIdentifierRequirement struct {
+	// IdentifierType The type of identifier for a company
+	IdentifierType *CompanyIdentifierType `json:"identifierType,omitempty"`
+
+	// Label User-facing label
+	Label *string `json:"label,omitempty"`
+
+	// Placeholder Input placeholder
+	Placeholder *string `json:"placeholder,omitempty"`
+
+	// ReceiptRelevant Whether this identifier is typically printed on receipts or invoices
+	ReceiptRelevant *bool `json:"receiptRelevant,omitempty"`
+
+	// RegistrationScheme Optional registry or local scheme
+	RegistrationScheme *string `json:"registrationScheme,omitempty"`
+
+	// Required Whether this identifier should be collected for this country
+	Required *bool `json:"required,omitempty"`
+}
 
 // CompanyIdentifierType The type of identifier for a company
 type CompanyIdentifierType string
@@ -989,6 +1049,9 @@ type CompanyResponseBody struct {
 
 	// ContactDetails Additional contact details configured for the company
 	ContactDetails *[]ContactDetailDto `json:"contactDetails,omitempty"`
+
+	// EmailFallbackEnabled Whether receipts may fall back to PDF email delivery when recipient matching does not find a Cheqi recipient
+	EmailFallbackEnabled *bool `json:"emailFallbackEnabled,omitempty"`
 
 	// Id Unique company identifier
 	Id *openapi_types.UUID `json:"id,omitempty"`
@@ -1196,9 +1259,6 @@ type EncryptedCreditNote struct {
 	// PublicKey Base64-encoded public key used to encrypt the request
 	PublicKey string `json:"publicKey"`
 
-	// ReceiverType Type of receiver for this receipt
-	ReceiverType *ReceiverType `json:"receiverType,omitempty"`
-
 	// RecipientId The recipient ID of the credit note
 	RecipientId *string `json:"recipientId,omitempty"`
 
@@ -1231,7 +1291,7 @@ type EncryptedCreditNoteDto struct {
 	PublicKey string `json:"publicKey"`
 
 	// ReceiverType Type of receiver for this receipt
-	ReceiverType *ReceiverType `json:"receiverType,omitempty"`
+	ReceiverType *EncryptedCreditNoteDtoReceiverType `json:"receiverType,omitempty"`
 
 	// RecipientId The recipient ID of the credit note
 	RecipientId openapi_types.UUID `json:"recipientId"`
@@ -1239,6 +1299,9 @@ type EncryptedCreditNoteDto struct {
 	// SupplierPartyId Supplier party ID for storage
 	SupplierPartyId openapi_types.UUID `json:"supplierPartyId"`
 }
+
+// EncryptedCreditNoteDtoReceiverType Type of receiver for this receipt
+type EncryptedCreditNoteDtoReceiverType string
 
 // EncryptedCreditNoteInitiationRequest Encrypted credit note initiation request from a customer's device
 type EncryptedCreditNoteInitiationRequest struct {
@@ -1284,28 +1347,31 @@ type EncryptedReceiptDto struct {
 	ReceiptId                *string                            `json:"receiptId,omitempty"`
 
 	// ReceiverType Type of receiver for this receipt
-	ReceiverType    *ReceiverType       `json:"receiverType,omitempty"`
-	RecipientId     *openapi_types.UUID `json:"recipientId,omitempty"`
-	SupplierPartyId *openapi_types.UUID `json:"supplierPartyId,omitempty"`
+	ReceiverType    *EncryptedReceiptDtoReceiverType `json:"receiverType,omitempty"`
+	RecipientId     *openapi_types.UUID              `json:"recipientId,omitempty"`
+	SupplierPartyId *openapi_types.UUID              `json:"supplierPartyId,omitempty"`
 }
+
+// EncryptedReceiptDtoReceiverType Type of receiver for this receipt
+type EncryptedReceiptDtoReceiverType string
 
 // EncryptedReceiptRequest Recipient-specific encrypted receipt payloads. Each item contains ciphertext for one recipient envelope plus the wrapped symmetric key and verification metadata.
 type EncryptedReceiptRequest struct {
 	// EncryptedReceipt Base64 ciphertext of the receipt envelope.
-	EncryptedReceipt *string `json:"encryptedReceipt,omitempty"`
+	EncryptedReceipt string `json:"encryptedReceipt"`
 
 	// EncryptedSymmetricKey Wrapped symmetric content-encryption key for this recipient. Encrypt the content key with the recipient public key and submit the wrapped value here.
-	EncryptedSymmetricKey *string `json:"encryptedSymmetricKey,omitempty"`
+	EncryptedSymmetricKey string `json:"encryptedSymmetricKey"`
 
 	// FinalHash Final hash of the canonicalized CHEQI JSON receipt contained in the plaintext envelope. Used for downstream verification and integrity checks.
 	FinalHash               *string                  `json:"finalHash,omitempty"`
 	NotificationDisplayCode *NotificationDisplayCode `json:"notificationDisplayCode,omitempty"`
 
 	// PublicKey Recipient public key that was used to encrypt the symmetric content key and ciphertext payload.
-	PublicKey *string `json:"publicKey,omitempty"`
+	PublicKey string `json:"publicKey"`
 
 	// RecipientId Temporary recipient identifier returned by recipient resolution for a single matched recipient. This is not the final device or client-application id.
-	RecipientId *string `json:"recipientId,omitempty"`
+	RecipientId string `json:"recipientId"`
 
 	// SupplierPartyId The id of the selling party
 	SupplierPartyId *openapi_types.UUID `json:"supplierPartyId,omitempty"`
@@ -1323,7 +1389,7 @@ type EncryptedReceiptsRequest struct {
 	TemplateHash string `json:"templateHash"`
 }
 
-// IdentificationDetails Identification and payment details used to resolve the receipt recipient. For non-cash payments, you must provide either cardDetails or paymentAccountDetails. For card payments, cardDetails may also include optional lastFourDigits for richer receipt metadata. For cash payments, cardDetails and paymentAccountDetails are not required, but you must provide either recipientEmail or pairingCode.
+// IdentificationDetails Identification and payment details used to resolve the receipt recipient. paymentType is optional when pairingCode is supplied because the pairing code carries the customer-selected payment method. For card payments without pairingCode, provide cardDetails. For direct debit without pairingCode, provide paymentAccountDetails. For cash payments, provide recipientEmail or pairingCode.
 type IdentificationDetails struct {
 	// CardDetails Card payment details.
 	CardDetails *CardDetails `json:"cardDetails,omitempty"`
@@ -1331,7 +1397,7 @@ type IdentificationDetails struct {
 	// CheqiReceiptId The Cheqi receipt ID, only needed for credit notes
 	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
 
-	// PairingCode A temporary 6-digit pairing code generated by the receipt recipient.
+	// PairingCode A temporary 8-digit pairing code generated by the receipt recipient.
 	PairingCode *string `json:"pairingCode,omitempty"`
 
 	// PaymentAccountDetails Payment-account details. For now only IBAN/WERO-style identifiers are supported.
@@ -1341,7 +1407,7 @@ type IdentificationDetails struct {
 	PaymentIds *[]string `json:"paymentIds,omitempty"`
 
 	// PaymentType Describes how the transaction was paid. This is payment context for receipt generation and is independent from how the recipient was matched.
-	PaymentType PaymentType `json:"paymentType"`
+	PaymentType *PaymentType `json:"paymentType,omitempty"`
 
 	// RecipientEmail Recipient email used as a fallback customer identifier.
 	RecipientEmail *string `json:"recipientEmail,omitempty"`
@@ -1489,31 +1555,6 @@ type Product struct {
 
 	// UnitPrice The unit price of this item
 	UnitPrice float32 `json:"unitPrice"`
-}
-
-// ProvisionCompanyRequest Request payload for trusted partner company provisioning.
-type ProvisionCompanyRequest struct {
-	// AdminEmail Optional admin email that should receive a company-claim invitation
-	AdminEmail *string `json:"adminEmail,omitempty"`
-
-	// Company Request payload for creating or provisioning a company.
-	Company CompanyCreationRequest `json:"company"`
-}
-
-// ProvisionCompanyResponse defines model for ProvisionCompanyResponse.
-type ProvisionCompanyResponse struct {
-	AccessToken             *string `json:"accessToken,omitempty"`
-	CompanyId               *string `json:"companyId,omitempty"`
-	ExpiresIn               *int64  `json:"expiresIn,omitempty"`
-	InvitationSent          *bool   `json:"invitationSent,omitempty"`
-	MerchantClaimed         *bool   `json:"merchantClaimed,omitempty"`
-	Message                 *string `json:"message,omitempty"`
-	PartnerProvisioned      *bool   `json:"partnerProvisioned,omitempty"`
-	ProvisioningPartnerTier *string `json:"provisioningPartnerTier,omitempty"`
-	RefreshToken            *string `json:"refreshToken,omitempty"`
-	RequiresOAuth           *bool   `json:"requiresOAuth,omitempty"`
-	Status                  *string `json:"status,omitempty"`
-	TokenType               *string `json:"tokenType,omitempty"`
 }
 
 // PublicKeyResponse defines model for PublicKeyResponse.
@@ -1712,9 +1753,6 @@ type ReceiptTemplateResponse struct {
 	VatMetadata *VatMetadata `json:"vatMetadata,omitempty"`
 }
 
-// ReceiverType Type of receiver for this receipt
-type ReceiverType string
-
 // ReceivingParty Cheqi JSON receiving-party object for the matched customer or customer company. Include this when the recipient accepts the CHEQI JSON receipt format.
 type ReceivingParty struct {
 	// Address The addressDto of the receiving party
@@ -1757,9 +1795,6 @@ type RecipientResolutionResponse struct {
 	// BuyerType Type of recipient entity
 	BuyerType *BuyerType `json:"buyerType,omitempty"`
 
-	// CustomerFound Indicates if a customer was found for the given recipient
-	CustomerFound *bool `json:"customerFound,omitempty"`
-
 	// ExpiresAt The expiration time for the matching process
 	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 
@@ -1772,6 +1807,9 @@ type RecipientResolutionResponse struct {
 	// MatchedRecipients The list of recipients found for the given recipient
 	MatchedRecipients *[]MatchedRecipient `json:"matchedRecipients,omitempty"`
 	Recipients        *[]MatchedRecipient `json:"recipients,omitempty"`
+
+	// RouteFound Indicates if Cheqi found a delivery route for the receipt
+	RouteFound *bool `json:"routeFound,omitempty"`
 }
 
 // ReturnProcessingMode The processing mode for returns
@@ -1942,6 +1980,11 @@ type WebhookSecretRotationResponse struct {
 	WebhookSecret *string             `json:"webhookSecret,omitempty"`
 }
 
+// GetIdentifierRequirementsParams defines parameters for GetIdentifierRequirements.
+type GetIdentifierRequirementsParams struct {
+	CountryCode string `form:"countryCode" json:"countryCode"`
+}
+
 // GetStoresParams defines parameters for GetStores.
 type GetStoresParams struct {
 	// Active Filter by active status
@@ -1956,9 +1999,6 @@ type CreateCreditNoteParams struct {
 
 // UploadClientApplicationPublicKeyJSONRequestBody defines body for UploadClientApplicationPublicKey for application/json ContentType.
 type UploadClientApplicationPublicKeyJSONRequestBody = UploadPublicKeyRequest
-
-// ProvisionCompanyJSONRequestBody defines body for ProvisionCompany for application/json ContentType.
-type ProvisionCompanyJSONRequestBody = ProvisionCompanyRequest
 
 // CreateStoreJSONRequestBody defines body for CreateStore for application/json ContentType.
 type CreateStoreJSONRequestBody = CreateStoreRequest

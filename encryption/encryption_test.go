@@ -45,16 +45,16 @@ func TestEncryptReceiptForRecipient(t *testing.T) {
 		t.Fatalf("encryption failed: %v", err)
 	}
 
-	if result.EncryptedReceipt == nil || *result.EncryptedReceipt == "" {
+	if result.EncryptedReceipt == "" {
 		t.Error("encrypted receipt should not be empty")
 	}
-	if result.EncryptedSymmetricKey == nil || *result.EncryptedSymmetricKey == "" {
+	if result.EncryptedSymmetricKey == "" {
 		t.Error("encrypted symmetric key should not be empty")
 	}
-	if *result.RecipientId != recipientID {
-		t.Errorf("recipientId = %s, want %s", *result.RecipientId, recipientID)
+	if result.RecipientId != recipientID {
+		t.Errorf("recipientId = %s, want %s", result.RecipientId, recipientID)
 	}
-	if *result.PublicKey != pubB64 {
+	if result.PublicKey != pubB64 {
 		t.Error("public key should match recipient")
 	}
 }
@@ -119,7 +119,7 @@ func TestEncryptDecryptRoundTrip(t *testing.T) {
 	}
 
 	// Decrypt the AES key with RSA
-	encKeyBytes, _ := base64.StdEncoding.DecodeString(*encrypted.EncryptedSymmetricKey)
+	encKeyBytes, _ := base64.StdEncoding.DecodeString(encrypted.EncryptedSymmetricKey)
 	privKeyBytes, _ := base64.StdEncoding.DecodeString(privB64)
 	privKey, _ := x509.ParsePKCS8PrivateKey(privKeyBytes)
 	rsaPriv := privKey.(*rsa.PrivateKey)
@@ -136,7 +136,7 @@ func TestEncryptDecryptRoundTrip(t *testing.T) {
 	}
 
 	// Decrypt the receipt with AES
-	encData, _ := base64.StdEncoding.DecodeString(*encrypted.EncryptedReceipt)
+	encData, _ := base64.StdEncoding.DecodeString(encrypted.EncryptedReceipt)
 	iv := encData[:gcmIVLength]
 	ciphertext := encData[gcmIVLength : len(encData)-gcmTagSize]
 	tag := encData[len(encData)-gcmTagSize:]

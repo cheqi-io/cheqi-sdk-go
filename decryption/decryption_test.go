@@ -56,10 +56,10 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 	}
 
 	encReceipt := &models.EncryptedReceipt{
-		RecipientID:          recipientID,
-		EncryptedReceipt:     *encrypted.EncryptedReceipt,
-		EncryptedSymmetricKey: *encrypted.EncryptedSymmetricKey,
-		PublicKey:            pubB64,
+		RecipientID:           recipientID,
+		EncryptedReceipt:      encrypted.EncryptedReceipt,
+		EncryptedSymmetricKey: encrypted.EncryptedSymmetricKey,
+		PublicKey:             pubB64,
 	}
 
 	decrypted, err := decSvc.DecryptReceipt(encReceipt, privB64)
@@ -99,9 +99,9 @@ func TestDecryptReceipt_WrongKey(t *testing.T) {
 	}
 
 	encReceipt := &models.EncryptedReceipt{
-		RecipientID:          recipientID,
-		EncryptedReceipt:     *encrypted.EncryptedReceipt,
-		EncryptedSymmetricKey: *encrypted.EncryptedSymmetricKey,
+		RecipientID:           recipientID,
+		EncryptedReceipt:      encrypted.EncryptedReceipt,
+		EncryptedSymmetricKey: encrypted.EncryptedSymmetricKey,
 	}
 
 	_, err = decSvc.DecryptReceipt(encReceipt, wrongPrivB64)
