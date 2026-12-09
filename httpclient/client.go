@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
+
 	"math/rand"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,6 +55,11 @@ func NewClient(cfg *config.Config) *Client {
 		Transport: transport,
 	}
 
+	if cfg.HTTPClient() != nil {
+		clientCopy := *cfg.HTTPClient()
+		clientCopy.Timeout = httpClient.Timeout
+		httpClient = &clientCopy
+	}
 	return &Client{
 		config:     cfg,
 		httpClient: httpClient,
@@ -278,9 +284,6 @@ func (c *Client) SendReceiptViaEmailWithToken(ctx context.Context, customerEmail
 
 // CreateStore creates a store for a company using an access token.
 func (c *Client) CreateStore(ctx context.Context, companyID openapi_types.UUID, request *models.CreateStoreRequest, accessToken string) (*models.StoreDTO, error) {
-	if strings.TrimSpace(accessToken) == "" {
-		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
 	if request == nil {
 		return nil, models.NewAPIError("Store request is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
@@ -294,10 +297,6 @@ func (c *Client) CreateStore(ctx context.Context, companyID openapi_types.UUID, 
 
 // GetStores lists stores for a company using an access token.
 func (c *Client) GetStores(ctx context.Context, companyID openapi_types.UUID, activeOnly *bool, accessToken string) ([]models.StoreDTO, error) {
-	if strings.TrimSpace(accessToken) == "" {
-		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
-
 	path := companyStoresPath(companyID)
 	if activeOnly != nil && *activeOnly {
 		path += "?active=true"
@@ -312,10 +311,6 @@ func (c *Client) GetStores(ctx context.Context, companyID openapi_types.UUID, ac
 
 // GetStore retrieves a single store using an access token.
 func (c *Client) GetStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) (*models.StoreDTO, error) {
-	if strings.TrimSpace(accessToken) == "" {
-		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
-
 	var result models.StoreDTO
 	if err := c.getJSON(ctx, companyStorePath(companyID, storeID), &result, accessToken); err != nil {
 		return nil, err
@@ -325,9 +320,6 @@ func (c *Client) GetStore(ctx context.Context, companyID, storeID openapi_types.
 
 // UpdateStore updates a store using an access token.
 func (c *Client) UpdateStore(ctx context.Context, companyID, storeID openapi_types.UUID, request *models.UpdateStoreRequest, accessToken string) (*models.StoreDTO, error) {
-	if strings.TrimSpace(accessToken) == "" {
-		return nil, models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
 	if request == nil {
 		return nil, models.NewAPIError("Store request is required", 400, models.ErrorCodeInvalidRequest, nil)
 	}
@@ -341,25 +333,16 @@ func (c *Client) UpdateStore(ctx context.Context, companyID, storeID openapi_typ
 
 // DeleteStore deletes a store using an access token.
 func (c *Client) DeleteStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) error {
-	if strings.TrimSpace(accessToken) == "" {
-		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
 	return c.deleteJSON(ctx, companyStorePath(companyID, storeID), accessToken)
 }
 
 // ActivateStore activates a store using an access token.
 func (c *Client) ActivateStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) error {
-	if strings.TrimSpace(accessToken) == "" {
-		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
 	return c.patchJSON(ctx, companyStorePath(companyID, storeID)+"/activate", nil, nil, accessToken)
 }
 
 // DeactivateStore deactivates a store using an access token.
 func (c *Client) DeactivateStore(ctx context.Context, companyID, storeID openapi_types.UUID, accessToken string) error {
-	if strings.TrimSpace(accessToken) == "" {
-		return models.NewAPIError("Access token is required", 400, models.ErrorCodeInvalidRequest, nil)
-	}
 	return c.patchJSON(ctx, companyStorePath(companyID, storeID)+"/deactivate", nil, nil, accessToken)
 }
 
@@ -370,12 +353,6 @@ func (c *Client) postJSON(ctx context.Context, path string, body, result interfa
 
 // postJSONWithAPIKey sends a POST request using the configured API key.
 func (c *Client) postJSONWithAPIKey(ctx context.Context, path string, body, result interface{}) error {
-	if c.config.APIKey() == "" {
-		return &models.APIError{
-			Message:   "API key is not configured",
-			ErrorCode: models.ErrorCodeInvalidRequest,
-		}
-	}
 	return c.doRequest(ctx, http.MethodPost, path, body, result, c.config.APIKey())
 }
 
@@ -401,91 +378,152 @@ func (c *Client) deleteJSON(ctx context.Context, path string, accessToken string
 
 // doRequest performs the HTTP request with retry logic.
 func (c *Client) doRequest(ctx context.Context, method, path string, body, result interface{}, bearerToken string) error {
-	url := c.buildURL(path)
-
-	var bodyReader io.Reader
-	if body != nil {
-		jsonBytes, err := json.Marshal(body)
-		if err != nil {
-			return models.NewAPIError("Failed to marshal request body: "+err.Error(), 0, models.ErrorCodeUnknown, err)
-		}
-		bodyReader = bytes.NewReader(jsonBytes)
+	options, _ := ctx.Value(optionsKey{}).(RequestOptions)
+	if options.Timeout < 0 || (options.MaxRetries != nil && *options.MaxRetries < 0) {
+		return invalidRequest("timeout and retries must be nonnegative")
 	}
-
-	var lastErr error
-	for attempt := 0; attempt <= c.config.MaxRetries(); attempt++ {
+	client := *c.httpClient
+	if options.Timeout > 0 {
+		client.Timeout = options.Timeout
+	}
+	if path != "/oauth2/token" {
+		if options.AccessToken != "" {
+			bearerToken = options.AccessToken
+		}
+		if bearerToken == "" {
+			bearerToken = c.config.APIKey()
+		}
+		if strings.TrimSpace(bearerToken) == "" {
+			return models.NewAPIError("a bearer credential is required", 0, models.ErrorCodeAuthFailed, nil)
+		}
+	}
+	var data []byte
+	var err error
+	if body != nil {
+		data, err = json.Marshal(body)
+		if err != nil {
+			return models.NewAPIError("invalid request body", 0, models.ErrorCodeInvalidRequest, err)
+		}
+	}
+	retries := 0
+	if path == CustomerMatchEndpoint || strings.HasPrefix(path, "/recipient/matches/") {
+		retries = c.config.MaxRetries()
+		if options.MaxRetries != nil {
+			retries = *options.MaxRetries
+		}
+	}
+	var delay time.Duration
+	for attempt := 0; ; attempt++ {
 		if attempt > 0 {
-			backoff := c.calculateBackoff(attempt)
-			sdklog.Printf(c.config.Logger(), "cheqi sdk: retrying request method=%s path=%s attempt=%d backoff=%s", method, path, attempt, backoff)
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case <-time.After(backoff):
-			}
-
-			if body != nil {
-				jsonBytes, _ := json.Marshal(body)
-				bodyReader = bytes.NewReader(jsonBytes)
+			case <-time.After(delay):
 			}
 		}
-
-		req, err := http.NewRequestWithContext(ctx, method, url, bodyReader)
+		req, err := http.NewRequestWithContext(ctx, method, c.buildURL(path), bytes.NewReader(data))
 		if err != nil {
-			return models.NewAPIError("Failed to create request: "+err.Error(), 0, models.ErrorCodeNetworkError, err)
+			return models.NewAPIError("invalid request URL", 0, models.ErrorCodeInvalidRequest, err)
 		}
-
-		req.Header.Set("Authorization", "Bearer "+bearerToken)
+		if path != "/oauth2/token" {
+			req.Header.Set("Authorization", "Bearer "+bearerToken)
+		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json")
 		req.Header.Set("User-Agent", userAgent)
-
 		sdklog.Printf(c.config.Logger(), "cheqi sdk: sending request method=%s path=%s attempt=%d", method, path, attempt)
-
-		resp, err := c.httpClient.Do(req)
+		resp, err := client.Do(req)
+		delay = retryDelay(attempt, 0)
 		if err != nil {
-			lastErr = models.NewAPIError("Network error: "+err.Error(), 0, models.ErrorCodeNetworkError, err)
-			sdklog.Printf(c.config.Logger(), "cheqi sdk: request failed method=%s path=%s attempt=%d category=network", method, path, attempt)
-			continue
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if attempt < retries {
+				continue
+			}
+			return models.NewAPIError("Cheqi could not be reached", 0, models.ErrorCodeNetworkError, err)
 		}
-
-		respBody, readErr := io.ReadAll(resp.Body)
+		response, readErr := io.ReadAll(resp.Body)
 		resp.Body.Close()
+		correlation := resp.Header.Get("X-Correlation-ID")
+		sdklog.Printf(c.config.Logger(), "cheqi sdk: request completed method=%s path=%s status=%d", method, path, resp.StatusCode)
 		if readErr != nil {
-			lastErr = models.NewAPIError("Failed to read response: "+readErr.Error(), resp.StatusCode, models.ErrorCodeNetworkError, readErr)
-			continue
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if attempt < retries {
+				continue
+			}
+			return &models.APIError{Message: "incomplete response", HTTPStatus: resp.StatusCode, ErrorCode: models.ErrorCodeNetworkError, CorrelationID: correlation, Cause: readErr, Retryable: true}
 		}
-
 		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			sdklog.Printf(c.config.Logger(), "cheqi sdk: request completed method=%s path=%s status=%d", method, path, resp.StatusCode)
-			if result != nil && len(respBody) > 0 {
-				if err := json.Unmarshal(respBody, result); err != nil {
-					return models.NewAPIError("Failed to parse response: "+err.Error(), resp.StatusCode, models.ErrorCodeUnknown, err)
+			return decodeResponse(response, result, resp.StatusCode, correlation)
+		}
+		apiErr := responseError(resp.StatusCode, correlation, response)
+		if !apiErr.Retryable || attempt >= retries {
+			return apiErr
+		}
+		delay = retryDelay(attempt, resp.StatusCode)
+		if sec, err := strconv.ParseInt(resp.Header.Get("Retry-After"), 10, 32); err == nil && sec >= 0 {
+			delay = time.Duration(sec) * time.Second
+		}
+	}
+}
+
+func decodeResponse(response []byte, result any, status int, correlation string) error {
+	if result == nil {
+		return nil
+	}
+	if len(bytes.TrimSpace(response)) == 0 {
+		switch result.(type) {
+		case *[]models.StoreDTO, *[]models.DestinationResponse, *[]models.WebhookReceiptEnvelope:
+			response = []byte("[]")
+		}
+	}
+	if bytes.Equal(bytes.TrimSpace(response), []byte("null")) {
+		return &models.APIError{Message: "null response", ErrorCode: "INVALID_RESPONSE", HTTPStatus: status, CorrelationID: correlation}
+	}
+	if err := json.Unmarshal(response, result); err != nil {
+		return &models.APIError{Message: "invalid JSON response", ErrorCode: "INVALID_RESPONSE", HTTPStatus: status, CorrelationID: correlation, Cause: err}
+	}
+	return nil
+}
+
+func responseError(status int, correlation string, body []byte) *models.APIError {
+	apiErr := models.NewAPIError(fmt.Sprintf("Cheqi returned HTTP %d", status), status, models.ErrorCodeInvalidRequest, nil)
+	apiErr.CorrelationID = correlation
+	switch status {
+	case 401:
+		apiErr.ErrorCode = models.ErrorCodeAuthFailed
+	case 403:
+		apiErr.ErrorCode = "AUTHORIZATION_FAILED"
+	case 408:
+		apiErr.ErrorCode = "TIMEOUT_ERROR"
+	case 429:
+		apiErr.ErrorCode = "RATE_LIMIT_EXCEEDED"
+	case 500, 502, 503, 504:
+		apiErr.ErrorCode = "SERVER_ERROR"
+	case 400:
+		apiErr.ErrorCode = models.ErrorCodeInvalidRequest
+	default:
+		apiErr.ErrorCode = models.ErrorCodeUnknown
+	}
+	if status != 401 && status != 403 {
+		var detail struct {
+			Message     string
+			Error       string
+			Description string `json:"error_description"`
+		}
+		if json.Unmarshal(body, &detail) == nil {
+			for _, message := range []string{detail.Message, detail.Error, detail.Description} {
+				if message != "" {
+					apiErr.Message = message
+					break
 				}
 			}
-			return nil
 		}
-
-		sdklog.Printf(c.config.Logger(), "cheqi sdk: request completed method=%s path=%s status=%d", method, path, resp.StatusCode)
-
-		if resp.StatusCode < 500 && resp.StatusCode != 429 {
-			errMsg := string(respBody)
-			return models.NewAPIError(
-				fmt.Sprintf("API error (%d): %s", resp.StatusCode, errMsg),
-				resp.StatusCode,
-				models.ErrorCodeInvalidRequest,
-				nil,
-			)
-		}
-
-		lastErr = models.NewAPIError(
-			fmt.Sprintf("API error (%d): %s", resp.StatusCode, string(respBody)),
-			resp.StatusCode,
-			models.ErrorCodeNetworkError,
-			nil,
-		)
 	}
-
-	return lastErr
+	return apiErr
 }
 
 func (c *Client) buildURL(path string) string {
@@ -499,10 +537,13 @@ func (c *Client) buildURL(path string) string {
 	return base + path
 }
 
-func (c *Client) calculateBackoff(attempt int) time.Duration {
-	base := time.Duration(math.Pow(2, float64(attempt))) * time.Second
-	jitter := time.Duration(rand.Int63n(int64(time.Second)))
-	return base + jitter
+func retryDelay(attempt, status int) time.Duration {
+	base := time.Second
+	if status == http.StatusTooManyRequests {
+		base = 5 * time.Second
+	}
+	exponential := base << min(6, attempt)
+	return min(30*time.Second, time.Duration(float64(exponential)*(0.75+0.5*rand.Float64())))
 }
 
 func companyStoresPath(companyID openapi_types.UUID) string {

@@ -1,169 +1,104 @@
 # Cheqi Go SDK
 
-The Cheqi Go SDK provides receipt generation, customer matching, encryption, decryption, verification, and credit note workflows for the Cheqi API.
+Issue receipts and credit notes from Go, encrypt receipt downloads, and manage stores and receipt destinations. The SDK validates the issuer’s definitive receipt values locally and encrypts the validated JSON for each matched device.
 
 ## Installation
 
-```bash
+The SDK requires Go 1.24 or newer.
+
+```sh
 go get github.com/cheqi-io/cheqi-sdk-go
 ```
 
-## Creating an SDK client
-
-Use either an API key or per-request access tokens, depending on your integration model.
-
 ```go
-package main
-
-import (
-	"log"
-	"os"
-
-	"github.com/cheqi-io/cheqi-sdk-go"
+sdk, err := cheqi.NewSDK(
+    cheqi.WithEnvironment(cheqi.Sandbox),
+    cheqi.WithAPIKey(os.Getenv("CHEQI_API_KEY")),
 )
-
-func main() {
-	logger := log.New(os.Stdout, "cheqi-sdk ", log.LstdFlags)
-
-	sdk, err := cheqi.NewSDK(
-		cheqi.WithEnvironment(cheqi.Sandbox),
-		cheqi.WithAPIKey("sk_test_..."),
-		cheqi.WithTimeout(30),
-		cheqi.WithMaxRetries(3),
-		cheqi.WithLogger(logger),
-	)
-	if err != nil {
-		panic(err)
-	}
-
-	_ = sdk
+if err != nil {
+    return err
 }
 ```
 
-## Authentication modes
+Use `cheqi.Production` or `cheqi.Test` for the other hosted environments. With a custom API origin, set `WithCustomEndpoint` and `WithReceiptDownloadBaseURL` to the corresponding API and customer-facing receipt URLs.
 
-- API key mode: use `WithAPIKey(...)` when your application issues receipts directly for its own company context.
-- OAuth mode: omit `WithAPIKey(...)` and pass an access token to the methods that require it when you are acting on behalf of merchants or other third parties.
+## Validate a receipt
 
-The SDK keeps API key configuration optional so both models remain supported.
-
-## Logging
-
-The SDK does not log anything unless you explicitly opt in with `WithLogger(...)`.
-
-When a logger is configured, the SDK only emits sanitized operational logs such as:
-
-- request start and completion
-- retry attempts and backoff
-- high-level workflow decisions such as customer match or email fallback
-
-The SDK does not log:
-
-- request or response bodies
-- API keys, access tokens, or private keys
-- emails, pairing codes, payment identifiers, or other customer identifiers
-- encrypted payloads
-
-## Validation behavior
-
-The SDK now fails fast on local validation errors before making network calls when it can determine the request cannot succeed.
-
-Examples:
-
-- missing access token for token-based operations
-- missing `CheqiReceiptId` for credit note workflows
-- empty recipient IDs or public keys before encryption
-- empty recipient format sets or empty delivery envelopes
-- empty template hashes, match IDs, or parent receipt IDs before submission
-
-Validation and workflow failures are returned as structured SDK errors where possible:
-
-- `*models.SDKError` for local SDK validation/workflow failures
-- `*models.APIError` for API and transport-layer request failures
-- `*models.EncryptionError` / `*models.DecryptionError` for crypto failures
-
-## Notification display codes
-
-The complete receipt workflow can attach a notification display code to each encrypted receipt request. Use this when the receipt notification should include a scannable barcode or QR-style code.
+Decode the issuer’s JSON into `models.ReceiptPayload`, or build that struct directly. Monetary fields use `models.Decimal`, which accepts decimal text such as `"8.9050000000000001"`. Use `models.Ptr` for pointer fields when constructing a payload. The [example receipt](validation/testdata/receipt-payload.json) contains the amounts, tax breakdown and payment details of a valid invoice.
 
 ```go
-notificationCode := &models.NotificationDisplayCode{
-	Type: models.QRCODE,
-	Data: "https://example.com/order/123",
+var payload models.ReceiptPayload
+if err := json.Unmarshal(receiptJSON, &payload); err != nil {
+    return err
 }
 
-result, err := sdk.ReceiptService().ProcessCompleteReceiptWithAPIKeyAndNotification(
-	context.Background(),
-	identificationDetails,
-	receiptTemplate,
-	notificationCode,
-)
+report, err := sdk.ReceiptService().Validate(ctx, &payload)
 if err != nil {
-	return err
+    return err
 }
-
-_ = result
+if !report.Valid {
+    for _, issue := range report.Issues {
+        fmt.Printf("%s [%s] %s\n", issue.Path, issue.RuleID, issue.Message)
+    }
+    return errors.New("receipt needs correction")
+}
 ```
 
-For OAuth access-token flows, use `ProcessCompleteReceiptWithNotification(...)`.
+Validation works offline. To check raw JSON, including malformed input, use `validation.ValidateJSON(ctx, receiptJSON)`. Issuance runs validation automatically. A rejected payload produces a `*models.SDKError` with the full `ValidationReport` before the SDK contacts Cheqi.
 
-## Store management
-
-The SDK exposes store/location management through `StoreService()`. These methods require an OAuth access token with the appropriate store scopes.
+## Issue and recover receipts
 
 ```go
-store, err := sdk.StoreService().CreateStore(
-	context.Background(),
-	companyID,
-	&models.CreateStoreRequest{
-		StoreName: "Amsterdam Central",
-		StoreCode: "AMS-001",
-		AddressDto: models.AddressDTO{
-			StreetName:     "Kalverstraat 1",
-			CityName:       "Amsterdam",
-			PostalZone:     "1012NX",
-			CountryIsoCode: "NL",
-		},
-	},
-	accessToken,
-)
+details := &models.IdentificationDetails{PairingCode: models.Ptr(pairingCode)}
+result, err := sdk.ReceiptService().IssueReceipt(ctx, details, &payload, nil)
 if err != nil {
-	return err
+    return err
 }
-
-stores, err := sdk.StoreService().GetActiveStores(context.Background(), companyID, accessToken)
-if err != nil {
-	return err
-}
-
-_ = store
-_ = stores
 ```
 
-Available store operations are `CreateStore`, `GetStores`, `GetActiveStores`, `GetStore`, `UpdateStore`, `DeleteStore`, `ActivateStore`, and `DeactivateStore`.
+The last argument is the optional store UUID. Use the result state to determine what to do next.
 
-## Deterministic template hashing
+| State | Merchant action |
+| --- | --- |
+| `receipt.DigitalSubmitted` | Record the accepted Cheqi receipt ID. |
+| `receipt.DigitalPending` | Persist the match ID and any prepared download. Call `ResumeReceipt` with the original payload and store ID after the indicated delay. |
+| `receipt.DigitalExpired` | Record that the digital match expired. |
+| `receipt.DownloadFallback` | Present the download URL when available. Persist a prepared download for replay with `UploadPreparedDownload`. When `DownloadEnvelopeRequired` is set, call `CompleteDownloadFallback` with a locally generated envelope. |
+| `receipt.EmailFallback` | When `EmailReceiptRequired` is set, use `SendReceiptViaEmail` with the customer’s email and a generated Cheqi receipt. |
 
-Receipt and credit note workflows compute `templateHash` from RFC 8785 canonicalized Cheqi JSON before hashing. This makes the hash deterministic and aligned with the verification utilities in the SDK.
+Use `IssueDownloadReceipt` with payment details for an explicit download without matching. A prepared download contains a secret URL fragment and an encrypted upload request. Persist the pair securely and pass the same prepared value to each upload attempt. Only the encrypted request goes to the API.
 
-If you previously depended on the older non-canonical template hash behavior, expect the resulting hash values to change.
+For lower-level digital delivery, use `GetMatch`, `GenerateEncryptedReceiptEnvelope` (or `GenerateEncryptedReceiptEnvelopeFromMatch` for a retrieved match), and `SubmitEncryptedReceipt`. Automatic retries apply to match resolution and retrieval. The caller owns submission recovery.
 
-## Verification
+## Authentication and other services
 
-The verification service exposes helpers for deterministic hashing and canonicalization:
+Use the configured API key or attach a company OAuth token to a call.
 
-- `CalculateCheqiReceiptHash`
-- `CalculateCheqiReceiptHashFromObject`
-- `CalculateUblXmlHash`
-- `CanonicalizeCheqiReceipt`
-- `CanonicalizeCheqiReceiptFromObject`
-- `CanonicalizeUblXml`
+```go
+ctx = cheqi.WithRequestOptions(ctx, cheqi.RequestOptions{
+    AccessToken: accessToken,
+    Timeout:     10 * time.Second,
+    MaxRetries:  models.Ptr(1),
+})
+```
+
+- `OAuthService().RequestAccessToken` exchanges client credentials and a grant ID for a company token.
+- `CreditNoteService().IssueCreditNote` encrypts a digital credit note for the resolved recipients. For a wallet download, use `CreditNoteService().PrepareDownload` and `ReceiptService().UploadPreparedDownload`. Supply the credit note’s document number, original document reference, and `taxesApplied`.
+- `DecryptionService().DecryptDelivery` and `DecryptWebhookReceipt` open delivered envelopes. `DecryptCreditNoteInitiationRequest` decrypts and validates customer returns.
+- `CompanyService()` provides employee invitations and receipt destination registration, listing, queue retrieval, acknowledgement, and deactivation. `WebhookService().UpdateSubscriptionURL` updates a subscription.
+- `StoreService()` provides create, list, get, update, activate, deactivate, and delete operations. Its existing token argument accepts an empty string when the context or SDK supplies the credential.
+- `VerificationService()` provides Cheqi JSON and UBL XML canonicalization and hashing. `WithLogger` enables operational request logging.
+
+The older `ProcessCompleteReceipt`, `ProcessCompleteCreditNote` and template-generation helpers target deployments that still provide the template API. Use `IssueReceipt` and `IssueCreditNote` with the current production API. Regenerated model fields follow the production schema, so integrations upgrading from template models may need source changes.
 
 ## Development
 
-Run the local verification steps with:
-
-```bash
-GOCACHE=/tmp/go-build go test ./...
-GOCACHE=/tmp/go-build go vet ./...
+```sh
+make fetch-spec env=PROD
+make generate
+make build
+make test
+make vet
 ```
+
+The generator overlay preserves exact decimals and distinguishes absent issuer facts from explicit zero values. The embedded validator and its reference cases come from the Java 3.2.0 release. Its engine revision and checksum are recorded in [the validator manifest](validation/manifest.json).

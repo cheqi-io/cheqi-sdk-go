@@ -188,3 +188,50 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
+
+func TestCompanyDestinationAndWebhookContract(t *testing.T) {
+	id := uuid.New()
+	base := "/company/receipt-destinations"
+	dest := base + "/" + id.String()
+	cases := []struct {
+		method, path, body, response string
+		run                          func(*Client, context.Context) error
+	}{
+		{"GET", base, "", "[]", func(c *Client, ctx context.Context) error { _, err := c.ListReceiptDestinations(ctx); return err }},
+		{"POST", base, `{"keyAlgorithm":"RSA-OAEP-256","name":"inbox","publicKey":"public"}`, "{}", func(c *Client, ctx context.Context) error {
+			_, err := c.RegisterReceiptDestination(ctx, &models.RegisterRequest{KeyAlgorithm: "RSA-OAEP-256", Name: "inbox", PublicKey: "public"})
+			return err
+		}},
+		{"GET", dest + "/receipts/queue", "", "[]", func(c *Client, ctx context.Context) error { _, err := c.GetPendingReceipts(ctx, id); return err }},
+		{"POST", dest + "/receipts/queue/acknowledge", `{"receiptIds":["a"]}`, "", func(c *Client, ctx context.Context) error { return c.AcknowledgeReceipts(ctx, id, []string{"a", "a"}) }},
+		{"DELETE", dest, "", "", func(c *Client, ctx context.Context) error { return c.DeactivateReceiptDestination(ctx, id) }},
+		{"PATCH", "/webhook/subscription/" + id.String(), `{"notificationUrl":"https://example.test/events"}`, "{}", func(c *Client, ctx context.Context) error {
+			_, err := c.UpdateWebhookSubscriptionURL(ctx, id, "https://example.test/events")
+			return err
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.method+tc.path, func(t *testing.T) {
+			cfg, err := config.NewBuilder().APIEndpoint(config.Sandbox).Build()
+			if err != nil {
+				t.Fatal(err)
+			}
+			c := NewClient(cfg)
+			called := false
+			c.httpClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				called = true
+				if r.Header.Get("Authorization") != "Bearer company" || r.Method != tc.method || r.URL.Path != tc.path {
+					t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+				}
+				body, err := io.ReadAll(r.Body)
+				if err != nil || string(body) != tc.body {
+					t.Fatalf("body = %q, want %q", body, tc.body)
+				}
+				return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(tc.response))}, nil
+			})
+			if err := tc.run(c, WithRequestOptions(t.Context(), RequestOptions{AccessToken: "company"})); err != nil || !called {
+				t.Fatalf("call failed: %v", err)
+			}
+		})
+	}
+}

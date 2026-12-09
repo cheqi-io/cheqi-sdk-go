@@ -300,8 +300,8 @@ func (s *Service) processInternal(ctx context.Context, details *models.Identific
 	return nil, models.NewSDKError("No Cheqi receipt available for email delivery", models.ErrorCodeInvalidRequest, 0, nil)
 }
 
-func buildEnvelopeForRecipient(recipient *models.MatchedRecipient, response *models.ReceiptTemplateResponse) *models.ReceiptEnvelope {
-	envelope := &models.ReceiptEnvelope{}
+func buildEnvelopeForRecipient(recipient *models.MatchedRecipient, response *models.ReceiptTemplateResponse) *models.LegacyReceiptEnvelope {
+	envelope := &models.LegacyReceiptEnvelope{}
 
 	for _, format := range models.Deref(recipient.AcceptedFormats) {
 		switch format {
@@ -337,7 +337,7 @@ func validateInputs(details *models.IdentificationDetails, request *models.Recei
 	return nil
 }
 
-func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *models.ReceiptEnvelope) error {
+func validateRecipientDelivery(recipient *models.MatchedRecipient, envelope *models.LegacyReceiptEnvelope) error {
 	if recipient == nil {
 		return models.NewSDKError("Recipient cannot be nil", models.ErrorCodeValidation, 400, nil)
 	}

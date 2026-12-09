@@ -38,7 +38,7 @@ func TestDecryptReceipt_RoundTrip(t *testing.T) {
 	encSvc := encryption.NewService()
 	decSvc := NewService()
 
-	envelope := &models.ReceiptEnvelope{
+	envelope := &models.LegacyReceiptEnvelope{
 		Cheqi:              &models.CheqiReceipt{},
 		UblPurchaseReceipt: models.Ptr("<PurchaseReceipt>test</PurchaseReceipt>"),
 	}

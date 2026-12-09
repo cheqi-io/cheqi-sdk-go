@@ -1,0 +1,18 @@
+overlay: 1.0.0
+x-speakeasy-jsonpath: rfc9535
+info:
+  title: Preserve issuer-supplied decimal precision
+  version: 1.0.0
+actions:
+  - target: "$.components.schemas.*.properties[?(@.format == 'decimal')]"
+    update:
+      x-go-type: Decimal
+  - target: "$.components.schemas.ReceiptPayload.properties['taxesApplied','issueDate']"
+    update:
+      nullable: true
+  - target: "$.components.schemas.Tax.properties.rate"
+    update:
+      nullable: true
+  - target: "$.components.schemas.ReturnLineItem.properties.quantity"
+    update:
+      x-go-type: Decimal

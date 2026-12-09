@@ -63,3 +63,12 @@ func TestXMLCanonicalize_EscapesSpecialChars(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+func TestXMLCanonicalizeUBLNamespacesAndIndentation(t *testing.T) {
+	input := "<Invoice xmlns=\"urn:test:invoice\" xmlns:a=\"urn:test:common\" xmlns:b=\"urn:test:unused\">\n  <a:Name>Cheqi  BV</a:Name>\n</Invoice>"
+	want := `<Invoice xmlns="urn:test:invoice"><a:Name xmlns:a="urn:test:common">Cheqi  BV</a:Name></Invoice>`
+	got, err := XMLCanonicalize(input)
+	if err != nil || got != want {
+		t.Fatalf("got %q (%v), want %q", got, err, want)
+	}
+}

@@ -4,42 +4,67 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
+	"strings"
 )
 
 // Environment represents a predefined Cheqi API environment.
 type Environment string
 
 const (
+	Test       Environment = "https://test.api.cheqi.io"
 	Sandbox    Environment = "https://sandbox.api.cheqi.io"
 	Production Environment = "https://api.cheqi.io"
 )
 
+// ReceiptDownloadBaseURL returns the customer-facing origin for a hosted environment.
+func (env Environment) ReceiptDownloadBaseURL() string {
+	switch env {
+	case Production:
+		return "https://receipt.cheqi.io"
+	case Sandbox:
+		return "https://sandbox.receipt.cheqi.io"
+	case Test:
+		return "https://test.receipt.cheqi.io"
+	default:
+		return ""
+	}
+}
+
 // Config holds all configuration needed for SDK operation.
 // Thread-safe and immutable after construction.
 type Config struct {
-	apiEndpoint    string
-	apiKey         string
-	privateKey     string
-	timeoutSeconds int
-	maxRetries     int
-	logger         *log.Logger
+	downloadBaseURL string
+	httpClient      *http.Client
+	apiEndpoint     string
+	apiKey          string
+	privateKey      string
+	timeoutSeconds  int
+	maxRetries      int
+	logger          *log.Logger
 }
 
-func (c *Config) APIEndpoint() string { return c.apiEndpoint }
-func (c *Config) APIKey() string      { return c.apiKey }
-func (c *Config) PrivateKey() string  { return c.privateKey }
-func (c *Config) TimeoutSeconds() int { return c.timeoutSeconds }
-func (c *Config) MaxRetries() int     { return c.maxRetries }
-func (c *Config) Logger() *log.Logger { return c.logger }
+func (c *Config) ReceiptDownloadBaseURL() string              { return c.downloadBaseURL }
+func (c *Config) HTTPClient() *http.Client                    { return c.httpClient }
+func (b *Builder) ReceiptDownloadBaseURL(url string) *Builder { b.downloadBaseURL = url; return b }
+func (b *Builder) HTTPClient(client *http.Client) *Builder    { b.httpClient = client; return b }
+func (c *Config) APIEndpoint() string                         { return c.apiEndpoint }
+func (c *Config) APIKey() string                              { return c.apiKey }
+func (c *Config) PrivateKey() string                          { return c.privateKey }
+func (c *Config) TimeoutSeconds() int                         { return c.timeoutSeconds }
+func (c *Config) MaxRetries() int                             { return c.maxRetries }
+func (c *Config) Logger() *log.Logger                         { return c.logger }
 
 // Builder constructs a Config instance.
 type Builder struct {
-	apiEndpoint    string
-	apiKey         string
-	privateKey     string
-	timeoutSeconds int
-	maxRetries     int
-	logger         *log.Logger
+	downloadBaseURL string
+	httpClient      *http.Client
+	apiEndpoint     string
+	apiKey          string
+	privateKey      string
+	timeoutSeconds  int
+	maxRetries      int
+	logger          *log.Logger
 }
 
 // NewBuilder creates a new Config builder with default values.
@@ -87,7 +112,7 @@ func (b *Builder) Logger(logger *log.Logger) *Builder {
 
 // Build validates the configuration and returns an immutable Config.
 func (b *Builder) Build() (*Config, error) {
-	if b.apiEndpoint == "" {
+	if strings.TrimSpace(b.apiEndpoint) == "" {
 		return nil, errors.New("API endpoint must be set using APIEndpoint or CustomAPIEndpoint")
 	}
 
@@ -99,7 +124,11 @@ func (b *Builder) Build() (*Config, error) {
 		return nil, fmt.Errorf("max retries cannot be negative, got: %d", b.maxRetries)
 	}
 
-	cfg := &Config{
+	downloadURL := b.downloadBaseURL
+	if downloadURL == "" {
+		downloadURL = Environment(b.apiEndpoint).ReceiptDownloadBaseURL()
+	}
+	cfg := &Config{downloadBaseURL: downloadURL, httpClient: b.httpClient,
 		apiEndpoint:    b.apiEndpoint,
 		apiKey:         b.apiKey,
 		privateKey:     b.privateKey,

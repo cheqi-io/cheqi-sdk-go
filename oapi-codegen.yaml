@@ -8,3 +8,5 @@ generate:
   strict-server: false
 output-options:
   skip-prune: true
+  overlay:
+    path: openapi-overlay.yaml
