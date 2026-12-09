@@ -36,14 +36,15 @@ vet:
 	go vet ./...
 
 spec-check:
-	@curl -fsSL $(SPEC_URL) -o openapi.yaml.tmp
-	@if diff -q openapi.yaml openapi.yaml.tmp > /dev/null 2>&1; then \
-		echo "Spec is up to date."; \
-	else \
-		echo "ERROR: Local openapi.yaml differs from $(SPEC_URL)"; \
-		echo "Run 'make fetch-spec && make generate' to update."; \
-		diff openapi.yaml openapi.yaml.tmp || true; \
-		rm openapi.yaml.tmp; \
+	@set -eu; \
+	tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	curl -fsSL "$(SPEC_URL)" -o "$$tmp/remote.yaml"; \
+	go run ./internal/cmd/specjson < openapi.yaml > "$$tmp/local.json"; \
+	go run ./internal/cmd/specjson < "$$tmp/remote.yaml" > "$$tmp/remote.json"; \
+	if ! diff -u "$$tmp/local.json" "$$tmp/remote.json"; then \
+		echo "Local openapi.yaml differs from $(SPEC_URL)"; \
+		echo "Run 'make fetch-spec ENV=$(ENV) && make generate' to update."; \
 		exit 1; \
-	fi
-	@rm -f openapi.yaml.tmp
+	fi; \
+	echo "Spec is up to date."
