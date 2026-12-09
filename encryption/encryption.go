@@ -1,17 +1,15 @@
 package encryption
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
 	"fmt"
-	"math/big"
 	"strings"
 
+	"github.com/cheqi-io/cheqi-sdk-go/internal/cryptoutil"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
 )
@@ -117,32 +115,7 @@ func generateAESKey() ([]byte, error) {
 
 // aesEncrypt encrypts plaintext with AES-256-GCM and returns base64(IV + ciphertext + tag).
 func aesEncrypt(plaintext, key []byte) (string, error) {
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return "", fmt.Errorf("failed to create AES cipher: %w", err)
-	}
-
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", fmt.Errorf("failed to create GCM: %w", err)
-	}
-
-	iv := make([]byte, gcmIVLength)
-	if _, err := rand.Read(iv); err != nil {
-		return "", fmt.Errorf("failed to generate IV: %w", err)
-	}
-
-	ciphertextWithTag := gcm.Seal(nil, iv, plaintext, nil)
-
-	ciphertext := ciphertextWithTag[:len(ciphertextWithTag)-gcmTagSize]
-	tag := ciphertextWithTag[len(ciphertextWithTag)-gcmTagSize:]
-
-	combined := make([]byte, 0, len(iv)+len(ciphertext)+len(tag))
-	combined = append(combined, iv...)
-	combined = append(combined, ciphertext...)
-	combined = append(combined, tag...)
-
-	return base64.StdEncoding.EncodeToString(combined), nil
+	return cryptoutil.Encrypt(plaintext, key)
 }
 
 // rsaEncryptKey encrypts an AES key with RSA-OAEP using the recipient's public key.
@@ -175,78 +148,34 @@ func parseRSAPublicKey(publicKeyBase64 string) (*rsa.PublicKey, error) {
 		return nil, fmt.Errorf("parsed key is not RSA")
 	}
 
-	rsaPub, err := parseRawRSAPublicKey(keyBytes)
+	rsaPub, err := x509.ParsePKCS1PublicKey(keyBytes)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse RSA public key in any format: %w", err)
 	}
 	return rsaPub, nil
 }
 
-func parseRawRSAPublicKey(data []byte) (*rsa.PublicKey, error) {
-	offset := 0
-	if len(data) < 2 || data[offset] != 0x30 {
-		return nil, fmt.Errorf("invalid ASN.1 SEQUENCE tag")
-	}
-	offset++
-	offset += asn1LengthBytes(data, offset)
-
-	modulus, newOffset, err := parseASN1Integer(data, offset)
+// EncryptForDevice encrypts a definitive payload for one temporary device recipient.
+func (s *Service) EncryptForDevice(payload string, recipient *models.MatchedRecipient) (*models.EncryptedReceiptPayload, error) {
+	encrypted, err := s.EncryptReceiptForRecipient(payload, recipient)
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse modulus: %w", err)
+		return nil, err
 	}
-	offset = newOffset
-
-	exponent, _, err := parseASN1Integer(data, offset)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse exponent: %w", err)
-	}
-
-	if !exponent.IsInt64() {
-		return nil, fmt.Errorf("exponent too large")
-	}
-
-	return &rsa.PublicKey{
-		N: modulus,
-		E: int(exponent.Int64()),
-	}, nil
+	return &models.EncryptedReceiptPayload{DeviceRecipientId: encrypted.RecipientId, EncryptedContent: encrypted.EncryptedReceipt, EncryptedAesKey: encrypted.EncryptedSymmetricKey}, nil
 }
 
-func parseASN1Integer(data []byte, offset int) (*big.Int, int, error) {
-	if offset >= len(data) || data[offset] != 0x02 {
-		return nil, 0, fmt.Errorf("invalid ASN.1 INTEGER tag at offset %d", offset)
+// EncryptForDevices uses a fresh symmetric key and nonce for each recipient.
+func (s *Service) EncryptForDevices(payload string, recipients []models.MatchedRecipient) ([]models.EncryptedReceiptPayload, error) {
+	if len(recipients) == 0 {
+		return nil, models.NewSDKError("match must contain owner devices", models.ErrorCodeValidation, 400, nil)
 	}
-	offset++
-
-	length, lengthBytes := asn1Length(data, offset)
-	offset += lengthBytes
-
-	if offset+length > len(data) {
-		return nil, 0, fmt.Errorf("ASN.1 INTEGER extends beyond data")
+	deliveries := make([]models.EncryptedReceiptPayload, 0, len(recipients))
+	for i := range recipients {
+		d, err := s.EncryptForDevice(payload, &recipients[i])
+		if err != nil {
+			return nil, err
+		}
+		deliveries = append(deliveries, *d)
 	}
-
-	intBytes := data[offset : offset+length]
-	n := new(big.Int).SetBytes(intBytes)
-
-	return n, offset + length, nil
-}
-
-func asn1Length(data []byte, offset int) (int, int) {
-	if offset >= len(data) {
-		return 0, 1
-	}
-	firstByte := data[offset]
-	if firstByte&0x80 == 0 {
-		return int(firstByte), 1
-	}
-	numBytes := int(firstByte & 0x7F)
-	length := 0
-	for i := 0; i < numBytes && offset+1+i < len(data); i++ {
-		length = (length << 8) | int(data[offset+1+i])
-	}
-	return length, 1 + numBytes
-}
-
-func asn1LengthBytes(data []byte, offset int) int {
-	_, bytes := asn1Length(data, offset)
-	return bytes
+	return deliveries, nil
 }

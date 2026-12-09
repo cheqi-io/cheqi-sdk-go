@@ -3,22 +3,28 @@
 package cheqi
 
 import (
+	"context"
 	"log"
+	"net/http"
 
 	"github.com/cheqi-io/cheqi-sdk-go/company"
 	"github.com/cheqi-io/cheqi-sdk-go/config"
 	"github.com/cheqi-io/cheqi-sdk-go/creditnote"
 	"github.com/cheqi-io/cheqi-sdk-go/decryption"
+	"github.com/cheqi-io/cheqi-sdk-go/download"
 	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
+	"github.com/cheqi-io/cheqi-sdk-go/oauth"
 	"github.com/cheqi-io/cheqi-sdk-go/receipt"
 	"github.com/cheqi-io/cheqi-sdk-go/store"
 	"github.com/cheqi-io/cheqi-sdk-go/verification"
+	"github.com/cheqi-io/cheqi-sdk-go/webhook"
 )
 
 const (
+	Test       = config.Test
 	Sandbox    = config.Sandbox
 	Production = config.Production
 )
@@ -118,3 +124,18 @@ func (s *SDK) Config() *config.Config                     { return s.config }
 func (s *SDK) ProcessEncryptedCreditNote(encrypted *models.EncryptedCreditNote, privateKeyBase64 string) (*decryption.DecryptedDeliveredCreditNote, error) {
 	return s.creditNoteService.DecryptDeliveredCreditNote(encrypted, privateKeyBase64)
 }
+
+type RequestOptions = httpclient.RequestOptions
+
+func WithRequestOptions(ctx context.Context, opts RequestOptions) context.Context {
+	return httpclient.WithRequestOptions(ctx, opts)
+}
+func WithReceiptDownloadBaseURL(url string) Option {
+	return func(b *config.Builder) { b.ReceiptDownloadBaseURL(url) }
+}
+func WithHTTPClient(client *http.Client) Option {
+	return func(b *config.Builder) { b.HTTPClient(client) }
+}
+func (s *SDK) DownloadService() *download.Service { return &download.Service{} }
+func (s *SDK) OAuthService() *oauth.Service       { return oauth.NewService(s.apiClient) }
+func (s *SDK) WebhookService() *webhook.Service   { return webhook.NewService(s.apiClient) }

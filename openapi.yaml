@@ -11,6 +11,7 @@ servers:
   description: Sandbox
 security:
 - cheqi_oauth: []
+- cheqi_api_key: []
 tags:
 - name: Store Management
   description: Endpoints for managing lightweight store/location records under a company.
@@ -18,12 +19,15 @@ tags:
 - name: Client Application Management
   description: "Endpoints for managing OAuth2 client applications, including registration,\
     \ secret management, and public key configuration"
+- name: OAuth2 Authorization
+  description: Authorize a company integration and request application issuance or
+    company-bound access tokens
 - name: Credit Note Management
   description: "Endpoints for creating, managing, and retrieving credit notes (refund\
     \ receipts)"
 - name: Company Management
-  description: Public company endpoints for trusted partner provisioning and parent-child
-    company hierarchy management
+  description: "Manage company profiles, memberships, invitations, receipt destinations,\
+    \ and company hierarchy"
 - name: Recipient Management
   description: Endpoints for resolving and matching receipt recipients
 - name: Receipt Management
@@ -33,50 +37,202 @@ tags:
   description: Endpoints for managing webhook subscriptions to receive real-time event
     notifications
 paths:
-  /company/{id}/receipt-delivery/devices/{deviceId}:
-    put:
+  /oauth2/authorize:
+    get:
       tags:
-      - Company Management
-      summary: Update company receipt delivery for one device
-      description: |-
-        Enables or disables company receipt delivery for one of the authenticated user's devices.
-
-        **Accessible for:** User
-      operationId: updateReceiptDeliveryDevice
+      - OAuth2 Authorization
+      summary: Initiate OAuth2 authorization
+      description: Initiates the OAuth2 authorization flow. Redirects to the frontend
+        authorization page where users can approve or deny access.
+      operationId: authorize
       parameters:
-      - name: id
-        in: path
+      - name: client_id
+        in: query
+        description: Client application ID
         required: true
         schema:
           type: string
-          format: uuid
-      - name: deviceId
-        in: path
+      - name: scope
+        in: query
+        description: Requested OAuth scopes (space-separated)
         required: true
         schema:
           type: string
+      - name: state
+        in: query
+        description: State parameter for CSRF protection
+        required: true
+        schema:
+          type: string
+      - name: redirect_uri
+        in: query
+        description: Redirect URI after authorization
+        required: true
+        schema:
+          type: string
+      - name: code_challenge
+        in: query
+        description: PKCE S256 code challenge
+        required: true
+        schema:
+          type: string
+      - name: code_challenge_method
+        in: query
+        description: PKCE challenge method; only S256 is supported
+        required: true
+        schema:
+          type: string
+      - name: company_id
+        in: query
+        description: Requested company context
+        required: false
+        schema:
+          type: string
           format: uuid
+      responses:
+        "302":
+          description: Redirect to the authorization page
+          headers:
+            Location:
+              description: Authorization page URL
+              style: simple
+              schema:
+                type: string
+                format: uri
+        "400":
+          description: Invalid OAuth2 parameters
+      security: []
+  /oauth2/authorization-code/exchange:
+    post:
+      tags:
+      - OAuth2 Authorization
+      summary: Exchange authorization code
+      description: Consume a one-time authorization code using PKCE. Returns approved
+        company Grant metadata or delegated tokens for a sandbox test customer’s personal
+        receipt grant.
+      operationId: exchangeAuthorizationCode
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateCompanyReceiptDeliveryPreferenceRequest"
+              $ref: "#/components/schemas/AuthorizationCodeExchangeRequest"
         required: true
       responses:
         "200":
-          description: OK
+          description: Authorization code exchanged successfully
           content:
-            application/json:
+            '*/*':
               schema:
-                $ref: "#/components/schemas/CompanyReceiptDeliveryDeviceDto"
-      x-accessible-for: User
+                $ref: "#/components/schemas/CompanyAuthorizationResponse"
+        "401":
+          description: Invalid client credentials
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompanyAuthorizationResponse"
+        "400":
+          description: "Invalid, expired, or already used authorization code"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CompanyAuthorizationResponse"
+      security: []
+  /oauth2/grants/{grantId}:
+    get:
+      tags:
+      - OAuth2 Authorization
+      summary: Get Grant details
+      description: Returns the current Company and Store metadata for the Grant bound
+        to the access token.
+      operationId: getGrantDetails
+      parameters:
+      - name: grantId
+        in: path
+        description: Grant identifier
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: Grant not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthGrantDetailsResponse"
+        "200":
+          description: Grant details retrieved successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthGrantDetailsResponse"
+        "403":
+          description: The token is not authorized for this Grant or lacks company:read
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthGrantDetailsResponse"
+  /oauth2/token:
+    post:
+      tags:
+      - OAuth2 Authorization
+      summary: OAuth token exchange
+      description: "Request a short-lived access token. Only confidential applications\
+        \ enabled for POS authentication by a Cheqi platform administrator may omit\
+        \ grant_id to reuse one token across consenting companies. Request receipt:issue\
+        \ for purchases, company:read for the connected profile, store:read for locations\
+        \ and store:manage for store creation. Select only the scopes needed. Send\
+        \ Cheqi-Company-Id on each request. Supply grant_id for a company-bound token."
+      operationId: getToken
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientCredentialsTokenRequest"
+        required: true
+      responses:
+        "403":
+          description: POS authentication is disabled or the requested scopes are
+            unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
+        "401":
+          description: Invalid client credentials
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
+        "400":
+          description: Invalid authorization code or request parameters
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
+        "200":
+          description: OAuth exchange completed successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OAuthTokenExchangeResponse"
+              examples:
+                Client credentials response:
+                  summary: Company access token
+                  description: Client credentials response
+                  value:
+                    access_token: opaque-access-token
+                    token_type: bearer
+                    expires_in: 900
+                    scope: receipt:issue
+      security: []
   /company/{companyId}/stores/{storeId}:
     get:
       tags:
       - Store Management
       summary: Get store location
       description: Gets a specific lightweight store/location record under the specified
-        company. OAuth client applications require the read_stores scope.
+        company. OAuth client applications require the store:read scope.
       operationId: getStore
       parameters:
       - name: companyId
@@ -93,15 +249,18 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `store:read`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       responses:
         "403":
           description: Not authorized to view this store
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/StoreDTO"
-        "404":
-          description: Store or company not found
           content:
             '*/*':
               schema:
@@ -112,14 +271,23 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
+        "404":
+          description: Store or company not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
       security:
-      - bearerAuth: []
+      - cheqi_oauth: []
+      - cheqi_api_key: []
+      - cheqi_pos_client: []
+      x-cheqi-pos-scope: store:read
     put:
       tags:
       - Store Management
       summary: Update store location
       description: Updates a lightweight store/location record under the specified
-        company. OAuth client applications require the write_stores scope.
+        company. OAuth client applications require the store:manage scope.
       operationId: updateStore
       parameters:
       - name: companyId
@@ -167,15 +335,96 @@ paths:
             '*/*':
               schema:
                 type: object
+  /company/receipt-settings/qr-fallback:
+    put:
+      tags:
+      - company-qr-fallback-controller
+      summary: Set the connected company’s QR receipt fallback
+      description: |-
+        Requires an all-stores company grant. The supplied company ID must match the token.
+
+        **Accessible for:** Client Application
+      operationId: update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QrFallbackUpdate"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/QrFallbackUpdate"
       security:
-      - bearerAuth: []
+      - cheqi_oauth:
+        - receipt:qr-fallback:manage
+      x-accessible-for: Client Application
+  /company/receipt-destinations/{id}:
+    put:
+      tags:
+      - Company Management
+      summary: Refresh a registered receipt destination
+      description: |-
+        Requires a receipt:read company API key, the saved destination ID and the original public key. To bind a replacement API key, also provide the existing destination webhook secret in X-Destination-Secret. An unavailable destination returns 404. This operation never creates a destination.
+
+        **Accessible for:** Company
+      operationId: refreshReceiptDestination
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Destination-Secret
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+      x-accessible-for: Company
+    delete:
+      tags:
+      - Company Management
+      summary: Deactivate a company receipt destination
+      description: |-
+        Requires the bound company API key with receipt:read. Deactivates the destination and its active webhook subscriptions.
+
+        **Accessible for:** Company
+      operationId: deactivate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+      x-accessible-for: Company
   /webhook/subscription:
     post:
       tags:
       - Webhook Management
       summary: Create webhook subscription
       description: |-
-        Creates a webhook subscription to receive real-time notifications for receipt and credit note events. The webhook URL will be called when events occur for the authenticated company or client application.
+        Creates subscriptions for requested events. COMPANY_INVITATION_ACCEPTED requires a company context and company:members:invite for delegated clients. Receipt events require receipt:read or receipt:read:user-shared. With destinationId, use the company API key bound to that destination; repeating the call returns the existing subscriptions in existingWebhooks.
 
         **Accessible for:** Company, Client Application
       operationId: handleWebhook
@@ -186,6 +435,12 @@ paths:
               $ref: "#/components/schemas/WebhookRequestBody"
         required: true
       responses:
+        "200":
+          description: Webhook subscription created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookResponse"
         "400":
           description: Invalid webhook request data
           content:
@@ -199,31 +454,163 @@ paths:
               schema:
                 $ref: "#/components/schemas/WebhookResponse"
         "403":
-          description: Insufficient permissions - requires read_receipts scope
+          description: Insufficient permissions for one or more requested event types
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/WebhookResponse"
-        "200":
-          description: Webhook subscription created successfully
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/WebhookResponse"
       security:
       - cheqi_oauth:
-        - read_receipts
+        - receipt:read
+        - receipt:read:user-shared
+        - company:members:invite
       x-accessible-for: "Company, Client Application"
+  /company/{companyId}/stores:
+    get:
+      tags:
+      - Store Management
+      summary: List store locations
+      description: "Lists lightweight store/location records. When companyId is omitted,\
+        \ the company is derived from the authenticated principal. Delegated applications\
+        \ require store:read and see only the locations within the company permission."
+      operationId: getStores
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID; omit to use the authenticated company
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: active
+        in: query
+        description: Filter by active status
+        required: false
+        schema:
+          type: boolean
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `store:read`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: Company not found
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreDTO"
+        "200":
+          description: Stores retrieved successfully
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to view stores for this company
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreDTO"
+      security:
+      - cheqi_oauth: []
+      - cheqi_api_key: []
+      - cheqi_pos_client: []
+      x-cheqi-pos-scope: store:read
+    post:
+      tags:
+      - Store Management
+      summary: Create store location
+      description: "Creates a lightweight store/location record. When companyId is\
+        \ omitted, the company is derived from the authenticated principal. Use child\
+        \ companies instead when the branch or franchisee needs its own Cheqi company\
+        \ identity, tax details, permissions, or reporting boundary. Delegated store\
+        \ creation requires store:manage and all-stores access. For a shared POS token,\
+        \ send Cheqi-Company-Id matching the company in the path."
+      operationId: createStore
+      parameters:
+      - name: companyId
+        in: path
+        description: Company ID; omit to use the authenticated company
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `store:manage`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStoreRequest"
+        required: true
+      responses:
+        "201":
+          description: Store created successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to create stores for this company
+          content:
+            '*/*':
+              schema:
+                type: object
+        "404":
+          description: Company not found
+          content:
+            '*/*':
+              schema:
+                type: object
+        "400":
+          description: Invalid request data
+          content:
+            '*/*':
+              schema:
+                type: object
+      security:
+      - cheqi_oauth: []
+      - cheqi_api_key: []
+      - cheqi_pos_client: []
+      x-cheqi-pos-scope: store:manage
   /recipient/resolve:
     post:
       tags:
       - Recipient Management
-      summary: Resolve receipt recipient
+      summary: Resolve receipt processing devices
       description: |-
-        Resolves and matches a receipt recipient based on the provided identification details (email, phone number, IBAN, or card number). Returns the matched recipient's details if found, enabling receipt delivery to the correct user.
+        Matches the customer from the provided identification details and returns one temporary recipient for every device owned by the matched customer. Each device receives an independently encrypted generation request. Downstream wallet and third-party recipients are resolved later for exactly one processing device.
 
         **Accessible for:** Company, Client Application
       operationId: matchCustomer
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -231,14 +618,14 @@ paths:
               $ref: "#/components/schemas/IdentificationDetails"
         required: true
       responses:
-        "403":
-          description: Insufficient permissions - requires write_receipts scope
+        "404":
+          description: No recipient found matching the provided identification details
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
-        "404":
-          description: No recipient found matching the provided identification details
+        "403":
+          description: Insufficient permissions - requires receipt:issue scope
           content:
             '*/*':
               schema:
@@ -263,54 +650,17 @@ paths:
                 $ref: "#/components/schemas/RecipientResolutionResponse"
       security:
       - cheqi_oauth:
-        - write_receipts
+        - receipt:issue
+      - cheqi_pos_client: []
       x-accessible-for: "Company, Client Application"
-  /receipt/template:
-    post:
-      tags:
-      - Receipt Management
-      summary: Generate receipt template
-      description: |-
-        Generates a receipt template without matched customer context. The response contains the requested receipt representations, such as CHEQI JSON and optional UBL XML, plus VAT metadata for the transaction. Requires write_receipts OAuth scope.
-
-        **Accessible for:** Company, Client Application
-      operationId: createReceiptTemplate
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ReceiptTemplateGenerationRequest"
-        required: true
-      responses:
-        "400":
-          description: Invalid template request data
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ReceiptTemplateResponse"
-        "403":
-          description: Insufficient permissions - requires write_receipts scope
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ReceiptTemplateResponse"
-        "201":
-          description: Receipt template created successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ReceiptTemplateResponse"
-      security:
-      - cheqi_oauth:
-        - write_receipts
-      x-accessible-for: "Company, Client Application"
-  /receipt/queue/acknowledge/received:
+      x-cheqi-pos-scope: receipt:issue
+  /receipts/queue/acknowledge/received:
     post:
       tags:
       - Receipt Management
       summary: Acknowledge queued receipts
       description: |-
-        Acknowledges successfully processed queued receipts for the authenticated company or client application. Requires read_receipts OAuth scope.
+        Acknowledges successfully processed queued receipts for the authenticated company or client application. Requires an applicable receipt read scope.
 
         **Accessible for:** Client Application, Company
       operationId: acknowledgeQueuedReceipts
@@ -324,18 +674,19 @@ paths:
         "200":
           description: Queued receipts acknowledged successfully
         "403":
-          description: Insufficient permissions - requires read_receipts scope
+          description: Insufficient receipt read permission
       security:
       - cheqi_oauth:
-        - read_receipts
+        - receipt:read
+        - receipt:read:user-shared
       x-accessible-for: "Client Application, Company"
-  /receipt/queue/acknowledge/failed-permanent:
+  /receipts/queue/acknowledge/failed-permanent:
     post:
       tags:
       - Receipt Management
       summary: Acknowledge permanent failure for queued receipts
       description: |-
-        Marks queued receipts as permanently failed for the authenticated company or client application. Requires read_receipts OAuth scope.
+        Marks queued receipts as permanently failed for the authenticated company or client application. Requires an applicable receipt read scope.
 
         **Accessible for:** Client Application, Company
       operationId: acknowledgeQueuedReceiptsPermanentFailure
@@ -346,60 +697,93 @@ paths:
               $ref: "#/components/schemas/PermanentFailureAcknowledgeRequest"
         required: true
       responses:
+        "403":
+          description: Insufficient receipt read permission
         "200":
           description: Queued receipts marked as permanently failed successfully
-        "403":
-          description: Insufficient permissions - requires read_receipts scope
       security:
       - cheqi_oauth:
-        - read_receipts
+        - receipt:read
+        - receipt:read:user-shared
       x-accessible-for: "Client Application, Company"
   /receipt/encrypted:
     post:
       tags:
       - Receipt Management
-      summary: Submit encrypted receipt
+      summary: Submit an encrypted receipt payload
       description: |-
-        Submits recipient-specific encrypted purchase receipts to the queue for delivery. Each encryptedReceipt value must be the ciphertext of a plaintext envelope assembled locally from the receipt template plus customer context envelope for that recipient. Requires write_receipts OAuth scope.
+        Queues independently encrypted definitive receipt payloads for the devices returned by POST /recipient/resolve. Replays by the original requester return the original acceptance result even with regenerated ciphertext. An active submission returns IN_PROGRESS and Retry-After: 2. Expired unsubmitted matches return EXPIRED with HTTP 410. The backend never decrypts these requests.
 
         **Accessible for:** Company, Client Application
       operationId: submitEncryptedReceipt
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EncryptedReceiptsRequest"
+              $ref: "#/components/schemas/EncryptedReceiptEnvelope"
         required: true
       responses:
+        "410":
+          description: Unsubmitted match expired
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MatchStatusResponse"
         "403":
-          description: Insufficient permissions - requires write_receipts scope
+          description: Insufficient permissions
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/ReceiptCreatedResponse"
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
         "400":
-          description: Invalid encrypted receipt data
+          description: Invalid encrypted generation request
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/ReceiptCreatedResponse"
-        "201":
-          description: Receipt created successfully
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "202":
+          description: Encrypted receipt payload accepted for on-device formatting
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/ReceiptCreatedResponse"
+                oneOf:
+                - $ref: "#/components/schemas/ReceiptSubmissionResponse"
+                - $ref: "#/components/schemas/MatchStatusResponse"
+        "404":
+          description: Match absent or belongs to another requester
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "409":
+          description: Match already used for another document
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
       security:
       - cheqi_oauth:
-        - write_receipts
+        - receipt:issue
+      - cheqi_pos_client: []
       x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
   /receipt/email:
     post:
       tags:
       - Receipt Management
       summary: Send receipt via email
       description: |-
-        Sends a purchase receipt directly to a customer via email. The receipt is delivered as a PDF attachment. Requires write_receipts OAuth scope.
+        Sends a purchase receipt directly to a customer via email. The receipt is delivered as a PDF attachment. Requires the receipt:issue scope.
 
         **Accessible for:** Company, Client Application
       operationId: submitReceiptWithEmail
@@ -410,70 +794,33 @@ paths:
               $ref: "#/components/schemas/EmailReceiptRequest"
         required: true
       responses:
-        "403":
-          description: Insufficient permissions - requires write_receipts scope
         "400":
           description: Invalid email receipt request data
+        "403":
+          description: Insufficient permissions - requires receipt:issue scope
         "201":
           description: Receipt sent successfully via email
       security:
       - cheqi_oauth:
-        - write_receipts
+        - receipt:issue
       x-accessible-for: "Company, Client Application"
-  /credit-note/template:
+  /receipt/download:
     post:
       tags:
-      - Credit Note Management
-      summary: Generate credit note template
+      - Receipt Management
+      summary: Upload a client-encrypted receipt for a client-generated download link
       description: |-
-        Generates a UBL-compliant credit note template without customer personal data. The template can be used by the SDK to inject customer information and encrypt the credit note. Requires write_receipts OAuth scope.
+        Stores the ciphertext behind a download id the SDK generated locally, so the QR code worked before this upload. First write wins: resubmitting the same downloadId with identical bytes returns 200 with the original identifiers (safe retry); different bytes or a different principal conflict with 409 and never replace the stored receipt. Requires the receipt:issue scope.
 
         **Accessible for:** Company, Client Application
-      operationId: createReceiptTemplate_1
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreditNoteTemplateGenerationRequest"
-        required: true
-      responses:
-        "400":
-          description: Invalid template request data
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CreditNoteTemplateResponse"
-        "403":
-          description: Insufficient permissions - requires write_receipts scope
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CreditNoteTemplateResponse"
-        "201":
-          description: Credit note template created successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CreditNoteTemplateResponse"
-      security:
-      - cheqi_oauth:
-        - write_receipts
-      x-accessible-for: "Company, Client Application"
-  /credit-note/initiate:
-    post:
-      tags:
-      - Credit Note Management
-      summary: Initiate credit note request
-      description: |-
-        Initiates a credit note (refund) request from a customer's device. The request is encrypted and queued for processing.
-
-        **Accessible for:** User
-      operationId: createCreditNote
+      operationId: uploadClientEncryptedReceipt
       parameters:
-      - name: X-Device-ID
+      - name: Cheqi-Company-Id
         in: header
-        description: Device ID of the requesting device
-        required: true
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
         schema:
           type: string
           format: uuid
@@ -481,23 +828,52 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EncryptedCreditNoteInitiationRequest"
+              $ref: "#/components/schemas/ClientReceiptDownloadRequest"
         required: true
       responses:
-        "403":
-          description: Not authorized to initiate credit notes
-        "200":
-          description: Credit note initiation request accepted
+        "409":
+          description: A different receipt is already stored under this download id
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
         "400":
-          description: Invalid request data
-      x-accessible-for: User
+          description: "Invalid download id, IV, or ciphertext"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
+        "403":
+          description: Insufficient permissions - requires receipt:issue scope
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
+        "201":
+          description: Encrypted receipt stored
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
+        "200":
+          description: Idempotent replay of an identical earlier upload
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ClientReceiptDownloadResponse"
+      security:
+      - cheqi_oauth:
+        - receipt:issue
+      - cheqi_pos_client: []
+      x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
   /credit-note/encrypted:
     post:
       tags:
       - Credit Note Management
-      summary: Submit encrypted credit note
+      summary: Submit encrypted credit-note generation input
       description: |-
-        Submits an encrypted credit note to the queue for delivery to customer devices. The credit note is encrypted with customer device keys for end-to-end privacy.
+        Submits independently encrypted credit-note generation input for every matched owner device. Devices generate CHEQI JSON and any requested UBL CreditNote locally.
 
         **Accessible for:** Company, Client Application
       operationId: submitEncryptedReceipt_1
@@ -505,7 +881,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EncryptedCreditNotesRequest"
+              $ref: "#/components/schemas/EncryptedCreditNoteEnvelope"
         required: true
       responses:
         "400":
@@ -513,22 +889,22 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/CreditNoteCreatedResponse"
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
         "403":
-          description: Insufficient permissions - requires write_receipts scope
+          description: Insufficient permissions - requires receipt:issue scope
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/CreditNoteCreatedResponse"
-        "201":
-          description: Encrypted credit note queued successfully
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        "202":
+          description: Encrypted credit-note generation job accepted
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/CreditNoteCreatedResponse"
+                $ref: "#/components/schemas/ReceiptSubmissionResponse"
       security:
       - cheqi_oauth:
-        - write_receipts
+        - receipt:issue
       x-accessible-for: "Company, Client Application"
   /company/{parentId}/children:
     post:
@@ -560,81 +936,38 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompanyResponseBody"
+                $ref: "#/components/schemas/CompanyResponse"
         "404":
           description: Parent company not found
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompanyResponseBody"
+                $ref: "#/components/schemas/CompanyResponse"
         "201":
           description: Child company created successfully
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompanyResponseBody"
+                $ref: "#/components/schemas/CompanyResponse"
+        "400":
+          description: Invalid company details or company identifier format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
       x-accessible-for: User
-  /company/{companyId}/stores:
-    get:
-      tags:
-      - Store Management
-      summary: List store locations
-      description: Lists lightweight store/location records for the specified company.
-        This does not list child companies. OAuth client applications require the
-        read_stores scope.
-      operationId: getStores
-      parameters:
-      - name: companyId
-        in: path
-        description: Company ID
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: active
-        in: query
-        description: Filter by active status
-        required: false
-        schema:
-          type: boolean
-      responses:
-        "404":
-          description: Company not found
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/StoreDTO"
-        "200":
-          description: Stores retrieved successfully
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/StoreDTO"
-        "403":
-          description: Not authorized to view stores for this company
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/StoreDTO"
-      security:
-      - bearerAuth: []
+  /company/{id}/invite/employees:
     post:
       tags:
-      - Store Management
-      summary: Create store location
-      description: "Creates a lightweight store/location record under the specified\
-        \ company. Use child companies instead when the branch or franchisee needs\
-        \ its own Cheqi company identity, tax details, permissions, or reporting boundary.\
-        \ OAuth client applications require the write_stores scope."
-      operationId: createStore
+      - Company Management
+      summary: Invite employees to company
+      description: |-
+        Invites employees as ordinary company members without receipt permissions. Addresses are normalized and deduplicated. Already existing company members are returned with their Cheqi user IDs, including verified secondary email matches. Pending invitations remain pending by default; resendPending=true replaces their invitation and sends a new email. New acceptances emit COMPANY_INVITATION_ACCEPTED to authorized company webhook subscribers. Company-bound client applications require the company:members:invite scope.
+
+        **Accessible for:** User, Company, Client Application
+      operationId: inviteEmployees
       parameters:
-      - name: companyId
+      - name: id
         in: path
         description: Company ID
         required: true
@@ -645,45 +978,87 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateStoreRequest"
+              $ref: "#/components/schemas/InviteEmployeeRequest"
         required: true
       responses:
-        "403":
-          description: Not authorized to create stores for this company
+        "400":
+          description: Invalid invitation request
           content:
-            '*/*':
+            application/json:
               schema:
-                type: object
+                $ref: "#/components/schemas/InviteEmployeesResponse"
         "404":
           description: Company not found
           content:
-            '*/*':
+            application/json:
               schema:
-                type: object
-        "201":
-          description: Store created successfully
+                $ref: "#/components/schemas/InviteEmployeesResponse"
+        "200":
+          description: "Existing members, new invitations, and pending invitations"
           content:
-            '*/*':
+            application/json:
               schema:
-                $ref: "#/components/schemas/StoreDTO"
-        "400":
-          description: Invalid request data
+                $ref: "#/components/schemas/InviteEmployeesResponse"
+        "403":
+          description: Not authorized to invite employees to this company
           content:
-            '*/*':
+            application/json:
               schema:
-                type: object
-      security:
-      - bearerAuth: []
-  /client-application/{id}/webhook/rotate-secret:
+                $ref: "#/components/schemas/InviteEmployeesResponse"
+      x-accessible-for: "User, Company, Client Application"
+  /company/receipt-destinations:
+    get:
+      tags:
+      - Company Management
+      summary: List active company receipt destinations
+      description: |-
+        Requires a company API key with receipt:read. Lists only active destinations bound to the calling key.
+
+        **Accessible for:** Company
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DestinationResponse"
+      x-accessible-for: Company
     post:
       tags:
-      - Client Application Management
-      summary: Rotate webhook signing secret
+      - Company Management
+      summary: Register a company receipt destination
       description: |-
-        Generates a new signing secret for all webhook subscriptions owned by this client application. Only the owning company or admin users can rotate the secret. The old secret will be invalidated immediately.
+        Requires a company API key with receipt:read. Register an RSA public key for encrypted receipt delivery; the response includes the destination ID and webhook signing secret. Create webhook subscriptions separately with POST /webhook/subscription using destinationId. To receive employee submissions, set acceptsEmployeeSubmissions=true and use an API key with receipt:read:user-shared. Repeat registration with the bound API key to update the existing destination. Use PUT on the saved destination ID when replacing the API key.
 
-        **Accessible for:** User, Company
-      operationId: rotateWebhookSecret
+        **Accessible for:** Company
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterResponse"
+      x-accessible-for: Company
+  /company/receipt-destinations/{id}/receipts/queue/acknowledge:
+    post:
+      tags:
+      - Company Management
+      summary: Acknowledge queued receipts for a destination
+      description: |-
+        Requires the bound company API key with receipt:read. Removes the specified receipt IDs from this destination's recovery queue after the consumer has processed them.
+
+        **Accessible for:** Company
+      operationId: acknowledge
       parameters:
       - name: id
         in: path
@@ -691,26 +1066,16 @@ paths:
         schema:
           type: string
           format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcknowledgeRequest"
+        required: true
       responses:
         "200":
-          description: Secret rotated successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/WebhookSecretRotationResponse"
-        "403":
-          description: Not authorized to rotate webhook secret for this client application
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/WebhookSecretRotationResponse"
-        "404":
-          description: Client application not found
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/WebhookSecretRotationResponse"
-      x-accessible-for: "User, Company"
+          description: OK
+      x-accessible-for: Company
   /client-application/{clientApplicationId}/public-key:
     get:
       tags:
@@ -782,13 +1147,134 @@ paths:
         "404":
           description: Client application not found
       x-accessible-for: "Company, User"
+  /client-application/public-key:
+    post:
+      tags:
+      - Client Application Management
+      summary: Register the authenticated application's public encryption key
+      description: "Authenticates an approved confidential application using client_id\
+        \ and an active client_secret in the request body, then registers its public\
+        \ encryption key. Alternatively, omit client_secret and send the owning company\
+        \ API key as a bearer token. The API key must belong to the company that owns\
+        \ the selected client_id. Client credentials require no API key, bearer token,\
+        \ company grant, or application UUID. The credentials select the application;\
+        \ another application cannot be selected. Keep the corresponding private key\
+        \ in the receiving application. Use HTTPS."
+      operationId: registerPublicKey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientApplicationPublicKeyRequest"
+        required: true
+      responses:
+        "200":
+          description: Public key registered
+        "400":
+          description: Missing fields or invalid public key
+        "401":
+          description: Invalid or revoked client credentials
+        "403":
+          description: "API key company does not own the application, or client credential\
+            \ registration is not allowed"
+        "429":
+          description: Authentication rate limit exceeded
+      security: []
+  /webhook/subscription/{id}:
+    patch:
+      tags:
+      - Webhook Management
+      summary: Update a webhook subscription's notification URL
+      description: |-
+        Changes where the owner's subscription is delivered. Destination subscriptions require the bound company API key. Requires the same scope as subscribing to its event.
+
+        **Accessible for:** Company, Client Application
+      operationId: updateSubscriptionUrl
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubscriptionRequest"
+        required: true
+      responses:
+        "200":
+          description: Notification URL updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDTO"
+        "403":
+          description: Insufficient permissions for the subscription's event type
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WebhookDTO"
+        "400":
+          description: Invalid notification URL
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WebhookDTO"
+        "404":
+          description: No active subscription with this id for the caller
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WebhookDTO"
+      security:
+      - cheqi_oauth:
+        - receipt:read
+        - receipt:read:user-shared
+        - company:members:invite
+      x-accessible-for: "Company, Client Application"
+  /credit-note/requests/{requestId}/status:
+    patch:
+      tags:
+      - Credit Note Management
+      summary: Update a return request status
+      description: |-
+        Updates a return request owned by the authenticated company and issuing application. Requires receipt:issue; delegated company grants and selected-store restrictions are revalidated. The encrypted request remains opaque to Cheqi.
+
+        **Accessible for:** Company, Client Application
+      operationId: updateRequestStatus
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCreditNoteRequestStatusRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EncryptedCreditNoteInitiationRequestResponse"
+      security:
+      - cheqi_oauth:
+        - receipt:issue
+      x-accessible-for: "Company, Client Application"
   /company/{companyId}/stores/{storeId}/deactivate:
     patch:
       tags:
       - Store Management
       summary: Deactivate store location
       description: Deactivates a store/location without deleting its history. OAuth
-        client applications require the write_stores scope.
+        client applications require the store:manage scope.
       operationId: deactivateStore
       parameters:
       - name: companyId
@@ -824,15 +1310,13 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
-      security:
-      - bearerAuth: []
   /company/{companyId}/stores/{storeId}/activate:
     patch:
       tags:
       - Store Management
       summary: Activate store location
       description: Reactivates a previously deactivated store/location. OAuth client
-        applications require the write_stores scope.
+        applications require the store:manage scope.
       operationId: activateStore
       parameters:
       - name: companyId
@@ -856,61 +1340,169 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
-        "403":
-          description: Not authorized to activate this store
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/StoreDTO"
         "200":
           description: Store activated successfully
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/StoreDTO"
+        "403":
+          description: Not authorized to activate this store
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StoreDTO"
+  /recipient/matches/{matchId}:
+    get:
+      tags:
+      - Recipient Management
+      summary: Recover a receipt match or its original submission
+      description: |-
+        Returns MATCHED with original recipient keys, SUBMITTED with the original acceptance result, IN_PROGRESS with retryAfterSeconds, or EXPIRED. Matches are bound to the original authenticated subject, company and client application. No customer-matching identifiers are returned.
+
+        **Accessible for:** Company, Client Application
+      operationId: getMatch
+      parameters:
+      - name: matchId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `receipt:issue`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Match status
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MatchStatusResponse"
+        "404":
+          description: Match absent or belongs to another requester
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MatchStatusResponse"
       security:
-      - bearerAuth: []
-  /receipt/queue:
+      - cheqi_oauth:
+        - receipt:issue
+      - cheqi_pos_client: []
+      x-accessible-for: "Company, Client Application"
+      x-cheqi-pos-scope: receipt:issue
+  /receipts/queue:
     get:
       tags:
       - Receipt Management
       summary: Get queued encrypted receipts
       description: |-
-        Returns pending encrypted receipts for the authenticated company or client application. Receipts remain in the queue until they are explicitly acknowledged or marked as permanently failed. Requires read_receipts OAuth scope.
+        Returns pending encrypted receipts for the authenticated company or client application. Receipts remain in the queue until they are explicitly acknowledged or marked as permanently failed. Delegated clients require receipt:read or receipt:read:user-shared.
 
         **Accessible for:** Client Application, Company
       operationId: getQueuedReceipts
       responses:
         "403":
-          description: Insufficient permissions - requires read_receipts scope
+          description: Insufficient receipt read permission
           content:
             application/json:
               schema:
                 uniqueItems: true
                 type: array
                 items:
-                  $ref: "#/components/schemas/ReceiptQueueDto"
+                  $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
         "200":
           description: Queued receipts returned successfully
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ReceiptQueueDto"
+                $ref: "#/components/schemas/EncryptedReceiptDeliveryResponse"
       security:
       - cheqi_oauth:
-        - read_receipts
+        - receipt:read
+        - receipt:read:user-shared
       x-accessible-for: "Client Application, Company"
+  /receipt/document-capabilities:
+    get:
+      tags:
+      - Receipt Management
+      summary: List supported receipt formats
+      description: "Public metadata for formatPreferences. Each ReceiptFormat value\
+        \ selects a representation and, for versioned invoice formats, its UBL schema\
+        \ and conformance profile. Newer UBL schema compatibility does not imply EN\
+        \ 16931:2026 or Peppol support."
+      operationId: get
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReceiptFormat"
+      security: []
+  /oauth2/company:
+    get:
+      tags:
+      - OAuth2 Authorization
+      summary: Get the connected company profile
+      description: |-
+        Returns the selected company's trading and legal names, address, identifiers and website. Requires company:read.
+
+        **Accessible for:** Client Application
+      operationId: getCompanyProfile
+      parameters:
+      - name: Cheqi-Company-Id
+        in: header
+        description: "Legal issuer's issuer_company_id from OAuth consent. Required\
+          \ for direct client credentials and shared application issuance tokens.\
+          \ The application must have POS access and the retailer must grant `company:read`.\
+          \ For a company-bound credential, omit or supply its own company ID."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "401":
+          description: Missing or invalid credentials
+        "200":
+          description: Connected company profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthGrantCompanyResponse"
+        "400":
+          description: Shared token requires one valid Cheqi-Company-Id header
+        "403":
+          description: Company profile access denied
+      security:
+      - cheqi_oauth:
+        - company:read
+      - cheqi_pos_client: []
+      x-accessible-for: Client Application
+      x-cheqi-pos-scope: company:read
   /credit-note:
     get:
       tags:
       - Credit Note Management
       summary: Get all outstanding credit note initiation requests
       description: |-
-        Retrieves all outstanding credit note initiation requests for the authenticated company or client application. These are customer-initiated refund requests that are pending processing.
+        Retrieves outstanding customer return requests for the authenticated company and issuing application only. Requires receipt:read; delegated company grants and selected-store restrictions are revalidated.
 
         **Accessible for:** Company, Client Application
       operationId: getAllCreditNotes
       responses:
+        "200":
+          description: Return requests retrieved successfully
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EncryptedCreditNoteInitiationRequestResponse"
         "403":
           description: Not authorized to access credit notes
           content:
@@ -918,24 +1510,66 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/EncryptedCreditNoteDto"
-        "200":
-          description: Credit notes retrieved successfully
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/EncryptedCreditNoteDto"
+                  $ref: "#/components/schemas/EncryptedCreditNoteInitiationRequestResponse"
+      security:
+      - cheqi_oauth:
+        - receipt:read
       x-accessible-for: "Company, Client Application"
-  /company/{id}/receipt-delivery/devices:
+  /company/{companyId}/invitation-acceptances:
     get:
       tags:
       - Company Management
-      summary: Get company receipt delivery devices for the current user
+      summary: List accepted company invitations
       description: |-
-        Returns the authenticated user's active devices and whether each one is enabled to receive company receipts for the specified company.
+        Recover missed COMPANY_INVITATION_ACCEPTED events. Requires the matching company context and company:members:invite for delegated clients. Results are ordered by acceptance time and invitation ID. Use the inclusive after timestamp and page number to reconcile events.
 
-        **Accessible for:** User
-      operationId: getReceiptDeliveryDevices
+        **Accessible for:** Company, Client Application
+      operationId: list_1
+      parameters:
+      - name: companyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: after
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageWebhookCompanyInvitationAccepted"
+      x-accessible-for: "Company, Client Application"
+  /company/receipt-destinations/{id}/receipts/queue:
+    get:
+      tags:
+      - Company Management
+      summary: List queued encrypted receipts for a destination
+      description: |-
+        Requires the bound company API key with receipt:read. Returns encrypted receipt envelopes retained for this company-owned destination so a consumer can recover missed webhook deliveries.
+
+        **Accessible for:** Company
+      operationId: queue
       parameters:
       - name: id
         in: path
@@ -949,40 +1583,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CompanyReceiptDeliverySettingsResponse"
-      x-accessible-for: User
-  /company/identifier-requirements:
-    get:
-      tags:
-      - Company Management
-      description: |2-
-
-
-        **Accessible for:** User
-      operationId: getIdentifierRequirements
-      parameters:
-      - name: countryCode
-        in: query
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/CompanyIdentifierRequirement"
-      x-accessible-for: User
+                  $ref: "#/components/schemas/WebhookReceiptEnvelope"
+      x-accessible-for: Company
   /client-application/authorized-resources:
     get:
       tags:
       - Client Application Management
       summary: Get authorized resources
       description: |-
-        Returns all resources the client application is authorized to access, organized hierarchically by companies, payment accounts, cards, and emails.
+        Returns receipt-routing resources for the authenticated company or user context only. Requires receipt:read. Company tokens must reference the active company grant and revision; application-wide credentials are not accepted.
 
         **Accessible for:** Client Application
       operationId: getAuthorizedResources
@@ -1000,40 +1611,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthorizedResourcesResponse"
         "403":
-          description: Not a client application token
+          description: Missing receipt:read or a valid delegated context
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AuthorizedResourcesResponse"
+      security:
+      - cheqi_oauth:
+        - receipt:read
       x-accessible-for: Client Application
 components:
   schemas:
-    UpdateCompanyReceiptDeliveryPreferenceRequest:
-      required:
-      - receiptDeliveryEnabled
-      type: object
-      properties:
-        receiptDeliveryEnabled:
-          type: boolean
-    CompanyReceiptDeliveryDeviceDto:
-      type: object
-      properties:
-        deviceId:
-          type: string
-          format: uuid
-        deviceName:
-          type: string
-        platform:
-          type: string
-          enum:
-          - IOS
-          - ANDROID
-          - SERVER
-        createdAt:
-          type: string
-          format: date-time
-        receiptDeliveryEnabled:
-          type: boolean
     AddressDTO:
       required:
       - cityName
@@ -1126,6 +1714,61 @@ components:
         updatedAt:
           type: string
           format: date-time
+      description: Optional issuing location included by the receipt-template engine.
+    QrFallbackUpdate:
+      required:
+      - companyId
+      - enabled
+      type: object
+      properties:
+        companyId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+    ReceiptFormat:
+      type: string
+      description: "Receipt output selection. Choose at most one invoice format: UBL_INVOICE\
+        \ (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas) or UBL_INVOICE_2_1_EN16931_CORE_2017_V1\
+        \ (EN 16931:2017 core invoice, UBL 2.1 binding)."
+      enum:
+      - CHEQI
+      - UBL_PURCHASE_RECEIPT
+      - UBL_INVOICE
+      - UBL_CREDIT_NOTE
+      - UBL_INVOICE_2_1_EN16931_CORE_2017_V1
+    RegisterRequest:
+      required:
+      - keyAlgorithm
+      - name
+      - publicKey
+      type: object
+      properties:
+        name:
+          type: string
+        publicKey:
+          type: string
+        keyAlgorithm:
+          type: string
+        acceptsEmployeeSubmissions:
+          type: boolean
+        formatPreferences:
+          maxItems: 2147483647
+          minItems: 1
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptFormat"
+    RegisterResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        webhookSecret:
+          type: string
     WebhookRequestBody:
       type: object
       properties:
@@ -1137,16 +1780,22 @@ components:
             type: string
             enum:
             - RECEIPT_CREATED
-            - RECEIPT_FINALIZED
             - RETURN_REQUESTED
             - CREDIT_NOTE_CREATED
-            - CREDIT_NOTE_FINALIZED
+            - COMPANY_INVITATION_ACCEPTED
+            - SELF_BILLED_INVOICE_CREATED
         notificationUrl:
           type: string
+        destinationId:
+          type: string
+          format: uuid
       description: Webhook subscription request with URL and event types
     WebhookDTO:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         notificationUrl:
@@ -1161,6 +1810,9 @@ components:
           format: uuid
         companyId:
           type: string
+        destinationId:
+          type: string
+          format: uuid
     WebhookResponse:
       type: object
       properties:
@@ -1172,6 +1824,39 @@ components:
           type: array
           items:
             type: string
+        existingWebhooks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookDTO"
+    CreateStoreRequest:
+      required:
+      - addressDto
+      - storeCode
+      - storeName
+      type: object
+      properties:
+        storeName:
+          maxLength: 255
+          minLength: 0
+          type: string
+        storeCode:
+          maxLength: 50
+          minLength: 0
+          type: string
+        addressDto:
+          $ref: "#/components/schemas/AddressDTO"
+        phoneNumber:
+          maxLength: 20
+          minLength: 0
+          type: string
+        email:
+          maxLength: 255
+          minLength: 0
+          type: string
+        openingHours:
+          maxLength: 500
+          minLength: 0
+          type: string
     AccountIdentifierType:
       type: string
       description: Account type identifier
@@ -1191,6 +1876,7 @@ components:
           - MASTERCARD
           - VISA
           - AMERICAN_EXPRESS
+          - UNKNOWN
         paymentAccountReference:
           type: string
           description: "The Payment Account Reference (PAR), a stable identifier for\
@@ -1220,7 +1906,8 @@ components:
               your side
         recipientEmail:
           type: string
-          description: Recipient email used as a fallback customer identifier.
+          description: "Recipient email used as a fallback customer identifier, only\
+            \ resolved when no earlier strategy matches."
           example: recipient@example.com
         cheqiReceiptId:
           type: string
@@ -1232,11 +1919,17 @@ components:
           description: A temporary 8-digit pairing code generated by the receipt recipient.
           example: "84739201"
       description: "Identification and payment details used to resolve the receipt\
-        \ recipient. paymentType is optional when pairingCode is supplied because\
-        \ the pairing code carries the customer-selected payment method. For card\
-        \ payments without pairingCode, provide cardDetails. For direct debit without\
-        \ pairingCode, provide paymentAccountDetails. For cash payments, provide recipientEmail\
-        \ or pairingCode."
+        \ recipient. Multiple compatible identifiers may be supplied to improve matching:\
+        \ strategies are tried in order (cheqiReceiptId, pairingCode, paymentAccountDetails,\
+        \ cardDetails, recipientEmail), stopping at the first customer match. Remaining\
+        \ identifiers are not resolved or compared. paymentType is optional when pairingCode\
+        \ is supplied because the pairing code carries the customer-selected payment\
+        \ method. A customer locator (cardDetails, paymentAccountDetails, recipientEmail\
+        \ or pairingCode) is optional: when none is supplied the request is treated\
+        \ as an anonymous \"no customer\" receipt, which resolves to the QR-code download\
+        \ fallback route (when downloadFallbackEnabled). The mutual-exclusion rules\
+        \ below still apply so a locator is never paired with an incompatible payment\
+        \ type."
     PaymentAccountDetails:
       required:
       - accountIdentifierType
@@ -1267,6 +1960,7 @@ components:
     BuyerType:
       type: string
       description: Type of recipient entity
+      example: BUSINESS/CONSUMER
       enum:
       - BUSINESS
       - CONSUMER
@@ -1288,30 +1982,25 @@ components:
           description: "Receipt formats this recipient accepts (e.g., CHEQI, UBL_PURCHASE_RECEIPT)."
           items:
             $ref: "#/components/schemas/ReceiptFormat"
-      description: The list of recipients found for the given recipient
-    ReceiptFormat:
-      type: string
-      description: Receipt output format
-      enum:
-      - CHEQI
-      - UBL_PURCHASE_RECEIPT
-      - UBL_INVOICE
-      - UBL_CREDIT_NOTE
     RecipientResolutionResponse:
       type: object
       properties:
-        recipients:
-          type: array
-          items:
-            $ref: "#/components/schemas/MatchedRecipient"
         routeFound:
           type: boolean
           description: Indicates if Cheqi found a delivery route for the receipt
           example: true
+        deliveryRouteType:
+          type: string
+          description: The selected receipt delivery route
+          example: DIGITAL
+          enum:
+          - DIGITAL
+          - EMAIL_FALLBACK
+          - DOWNLOAD_FALLBACK
         matchId:
           type: string
           description: The unique identifier for the matching process
-        matchedRecipients:
+        recipients:
           type: array
           description: The list of recipients found for the given recipient
           items:
@@ -1321,15 +2010,135 @@ components:
           description: The expiration time for the matching process
           format: date-time
           example: 2023-01-01T00:00:00Z
-        instructions:
-          type: string
-          description: Instructions on what to do with this response
         buyerCountryCode:
           type: string
           description: The country code of the buyer
           example: NL
         buyerType:
           $ref: "#/components/schemas/BuyerType"
+    AcknowledgeRequest:
+      type: object
+      properties:
+        receiptIds:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+    PermanentFailureAcknowledgeRequest:
+      type: object
+      properties:
+        receiptIds:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+        failureReason:
+          type: string
+    EncryptedReceiptEnvelope:
+      required:
+      - deviceDeliveries
+      - matchId
+      type: object
+      properties:
+        matchId:
+          type: string
+          description: Device-processing match ID returned by POST /recipient/resolve.
+        childCompanyId:
+          type: string
+          description: Deprecated compatibility field. It may only equal the company
+            in the authentication context and no longer grants parent-to-child issuance.
+          format: uuid
+          deprecated: true
+        storeId:
+          type: string
+          description: "Optional store/location issuing the receipt. It must be owned\
+            \ by the company in the authentication context, which remains the legal\
+            \ receipt issuer."
+          format: uuid
+        deviceDeliveries:
+          type: array
+          description: Independently encrypted copies of the definitive receipt payload
+            for the matched devices.
+          items:
+            $ref: "#/components/schemas/EncryptedReceiptPayload"
+      description: Encrypted definitive receipt payloads submitted for on-device formatting.
+    EncryptedReceiptPayload:
+      required:
+      - deviceRecipientId
+      - encryptedAesKey
+      - encryptedContent
+      type: object
+      properties:
+        deviceRecipientId:
+          type: string
+          description: Temporary device recipient ID returned by the recipient-resolution
+            endpoint.
+        encryptedContent:
+          type: string
+          description: "Base64-encoded AES-256-GCM ciphertext for this device. After\
+            \ decryption, the plaintext JSON must conform to the ReceiptPayload schema\
+            \ shown under Receipt Management. Cheqi never receives or decrypts that\
+            \ plaintext."
+        encryptedAesKey:
+          type: string
+          description: Base64-encoded AES content key encrypted with this device's
+            public key.
+      description: One encrypted definitive receipt payload addressed to an owner
+        device.
+    MatchState:
+      type: string
+      description: State of a receipt match and its submission
+      enum:
+      - MATCHED
+      - SUBMITTED
+      - IN_PROGRESS
+      - EXPIRED
+    MatchStatusResponse:
+      type: object
+      properties:
+        state:
+          $ref: "#/components/schemas/MatchState"
+        matchId:
+          type: string
+        route:
+          type: string
+          enum:
+          - DIGITAL
+          - EMAIL_FALLBACK
+          - DOWNLOAD_FALLBACK
+        expiresAt:
+          type: string
+          format: date-time
+        recipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatchedRecipient"
+        submission:
+          $ref: "#/components/schemas/ReceiptSubmissionResponse"
+        retryAfterSeconds:
+          type: integer
+          format: int32
+    ReceiptSubmissionResponse:
+      type: object
+      properties:
+        cheqiReceiptId:
+          type: string
+          description: Stable Cheqi receipt identifier assigned to the processing
+            job.
+        matchId:
+          type: string
+        status:
+          type: string
+          description: Processing status of an encrypted receipt payload submission.
+          enum:
+          - PENDING
+          - CLAIMED
+          - COMPLETED
+          - FAILED_PERMANENT
+        createdAt:
+          type: string
+          format: date-time
+      description: Acknowledgement of an accepted encrypted receipt payload submission.
     Barcode:
       type: object
       properties:
@@ -1346,16 +2155,6 @@ components:
           description: A human-readable label for the barcode
           example: Return code
       description: Optional list of barcodes or QR codes embedded in the receipt
-    BarcodeType:
-      type: string
-      description: The type of barcode or scannable code
-      enum:
-      - QR_CODE
-      - EAN_13
-      - EAN_8
-      - CODE_128
-      - UPC_A
-      - DATA_MATRIX
     Charge:
       required:
       - amount
@@ -1364,6 +2163,7 @@ components:
         amount:
           type: number
           description: The charge amount
+          format: decimal
           example: 5.0
         percentage:
           type: number
@@ -1377,6 +2177,190 @@ components:
           example: Shipping
       description: "The list of charges applied to the receipt on total receipt level.\
         \ Example: service fee, shipping fee, etc."
+    CheqiReceipt:
+      type: object
+      properties:
+        totalAmount:
+          type: number
+          description: The total amount of the receipt
+          format: decimal
+          example: 10.0
+        totalDiscountAmount:
+          type: number
+          description: Issuer-supplied sum of the receipt-level discounts.
+          format: decimal
+          example: 1.0
+        totalChargeAmount:
+          type: number
+          description: Issuer-supplied sum of the receipt-level charges.
+          format: decimal
+          example: 2.0
+        documentNumber:
+          type: string
+          description: "The document number of the receipt, given by the seller, for\
+            \ example invoice number."
+          example: INV-12356
+        identifiers:
+          type: array
+          description: "The identifiers for the purchase, given by the seller, for\
+            \ example order reference, transaction number"
+          example: "ORD-12356, TRN-12356"
+          items:
+            $ref: "#/components/schemas/Identifier"
+        issueDate:
+          type: string
+          description: The issue date of the receipt
+          format: date-time
+          example: 2024-01-01T00:00:00Z
+        currency:
+          type: string
+          description: The currency of the receipt
+          example: EUR
+        receiptSubtotal:
+          type: number
+          description: The subtotal of the receipt
+          format: decimal
+          example: 10.0
+        totalBeforeTax:
+          type: number
+          description: The total before tax of the receipt
+          format: decimal
+          example: 10.0
+        totalTaxAmount:
+          type: number
+          description: The total tax amount of the receipt
+          format: decimal
+          example: 10.0
+        products:
+          type: array
+          description: The list of products included in the receipt. Must contain
+            at least one product.
+          items:
+            $ref: "#/components/schemas/Product"
+        discounts:
+          type: array
+          description: "The list of discounts applied to the receipt on total receipt\
+            \ level. Example: discount on total receipt level, 20% discount on complete\
+            \ order, etc."
+          items:
+            $ref: "#/components/schemas/Discount"
+        charges:
+          type: array
+          description: "The list of charges applied to the receipt on total receipt\
+            \ level. Example: service fee, shipping fee, etc."
+          items:
+            $ref: "#/components/schemas/Charge"
+        taxes:
+          type: array
+          description: The list of taxes applied to the receipt
+          items:
+            $ref: "#/components/schemas/Tax"
+        transactionDate:
+          type: string
+          description: Transaction date when it differs from the issue date.
+          format: date-time
+        purchaseDate:
+          type: string
+          description: Purchase date when it differs from the issue date.
+          format: date-time
+        period:
+          $ref: "#/components/schemas/Period"
+        note:
+          type: string
+          description: The note of the receipt.
+          example: "Thank you for your purchase, have a nice day!"
+        sellingParty:
+          $ref: "#/components/schemas/SellingParty"
+        store:
+          $ref: "#/components/schemas/StoreDTO"
+        receivingParty:
+          $ref: "#/components/schemas/ReceivingParty"
+        paymentMeans:
+          $ref: "#/components/schemas/PaymentDetails"
+        barcodes:
+          type: array
+          description: Optional list of barcodes or QR codes embedded in the receipt
+          items:
+            $ref: "#/components/schemas/Barcode"
+        jurisdictionalData:
+          $ref: "#/components/schemas/JurisdictionalData"
+        receiptUuid:
+          type: string
+          description: The verification nonce of the receipt
+      description: Canonical CHEQI JSON document generated by the receipt-template
+        engine. This schema defines the decrypted CHEQI wire format consumed by SDK
+        clients.
+      x-tags:
+      - Receipt Management
+    CompanyIdentifierDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier of this company identifier entry
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        identifierType:
+          $ref: "#/components/schemas/CompanyIdentifierType"
+        registrationScheme:
+          type: string
+          description: The local registration scheme or registry name. Use a known
+            value or a custom string for unsupported registries.
+          example: KVK
+          enum:
+          - BN
+          - KENNITALA
+          - KVK
+          - HRB
+          - HRA
+          - SIREN
+          - SIRET
+          - KBO
+          - COMPANIES_HOUSE
+          - CNPJ
+          - ABN
+          - CIK
+          - OTHER
+        value:
+          type: string
+          description: "Identifier value, 1–255 characters without control characters.\
+            \ KVK requires exactly 8 digits; Dutch VAT requires NL followed by 9 digits,\
+            \ B and 2 digits. VAT must have an issuing country prefix and passes national\
+            \ format checks for all EU countries and XI. VAT spaces are removed and\
+            \ letters upper-cased. These are format checks, not registry or checksum\
+            \ verification."
+          example: "12345678"
+        label:
+          type: string
+          description: Human-readable display label for this identifier
+          example: KVK Number
+        countryCode:
+          type: string
+          description: "Issuing country from the canonical receipt country list, normalized\
+            \ to upper case. VAT prefix must match this country (GR uses EL, MC uses\
+            \ FR, LI uses CH; GB also accepts XI for Northern Ireland). May differ\
+            \ from the company address country."
+          example: NL
+        isVerified:
+          type: boolean
+          description: Whether this identifier has been verified by Cheqi
+          example: false
+        verifiedAt:
+          type: string
+          description: Timestamp when this identifier was verified
+          format: date-time
+          example: 2024-01-15T10:30:00Z
+    CompanyIdentifierType:
+      type: string
+      description: The type of identifier for a company
+      example: COMPANY_REGISTRATION
+      enum:
+      - COMPANY_REGISTRATION
+      - VAT
+      - TAX
+      - EIN
+      - DUNS
+      - OTHER
     Discount:
       required:
       - amount
@@ -1385,6 +2369,7 @@ components:
         amount:
           type: number
           description: The total discount amount
+          format: decimal
           example: 5.0
         percentage:
           type: number
@@ -1398,16 +2383,302 @@ components:
       description: "The list of discounts applied to the receipt on total receipt\
         \ level. Example: discount on total receipt level, 20% discount on complete\
         \ order, etc."
-    Identifier:
+    EmailReceiptRequest:
+      required:
+      - cheqiReceipt
+      - customerEmail
       type: object
       properties:
-        name:
+        customerEmail:
           type: string
+        cheqiReceipt:
+          $ref: "#/components/schemas/CheqiReceipt"
+      description: Email receipt request with customer email and receipt details
+    FiscalizationData:
+      required:
+      - status
+      - system
+      type: object
+      properties:
+        system:
+          type: string
+          description: Local fiscalization system or regime
+          example: DE_KASSENSICHV_TSE
+        status:
+          $ref: "#/components/schemas/FiscalizationStatus"
+        fiscalDocumentNumber:
+          type: string
+        fiscalDeviceId:
+          type: string
+        cashRegisterId:
+          type: string
+        businessPremiseId:
+          type: string
+        operatorId:
+          type: string
+        transactionId:
+          type: string
+        sequenceNumber:
+          type: string
+        authorityReference:
+          type: string
+        softwareId:
+          type: string
+        verificationCode:
+          type: string
+        signature:
+          type: string
+        signatureAlgorithm:
+          type: string
+        verificationUrl:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        additionalFields:
+          type: array
+          items:
+            $ref: "#/components/schemas/JurisdictionField"
+    FiscalizationStatus:
+      type: string
+      description: Outcome supplied by the merchant's local fiscalization system.
+        PENDING and FAILED are rejected when generating a final receipt.
+      enum:
+      - FISCALIZED
+      - NOT_REQUIRED
+      - PENDING
+      - FAILED
+    Identifier:
+      required:
+      - type
+      - value
+      type: object
+      properties:
+        type:
+          type: string
+          description: The canonical receipt identifier type.
+          example: PAYMENT_SERVICE_PROVIDER_REFERENCE
         value:
           type: string
+          description: The issuer-supplied identifier value.
+          example: PSP-123
       description: "The identifiers for the purchase, given by the seller, for example\
         \ order reference, transaction number"
       example: "ORD-12356, TRN-12356"
+    JurisdictionField:
+      required:
+      - code
+      - value
+      type: object
+      properties:
+        code:
+          type: string
+          description: "Stable uppercase, preferably country-namespaced field code"
+          example: PT:ATCUD
+        value:
+          type: string
+          description: Exact value supplied by the fiscal/POS system
+        label:
+          type: string
+          description: Optional display label
+    JurisdictionLegalText:
+      required:
+      - code
+      - text
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable uppercase legal-text code
+          example: REVERSE_CHARGE_NOTICE
+        text:
+          type: string
+          description: Exact legally required text
+        languageCode:
+          type: string
+          description: Optional BCP 47 language tag
+          example: pt-PT
+        displayRole:
+          type: string
+          description: Semantic presentation role for exact jurisdictional legal text
+          enum:
+          - DOCUMENT_HEADING
+          - NOTICE
+          - FOOTER
+      description: Exact jurisdictional legal text for structured CHEQI and UBL output.
+        This does not populate the merchant-configured receipt note.
+    JurisdictionalData:
+      type: object
+      properties:
+        countryCode:
+          type: string
+          description: "Optional ISO 3166-1 alpha-2 issuance country; when omitted,\
+            \ the on-device engine uses supplierParty.address.countryIsoCode"
+          example: DE
+        regime:
+          type: string
+          description: "Optional external fiscal, authority, or regulated-system regime\
+            \ selected by the merchant POS"
+          example: DE_KASSENSICHV
+        regimeVersion:
+          type: string
+          description: Version of Cheqi's data contract for the selected external
+            regime
+          example: 2026-07
+        fiscalization:
+          $ref: "#/components/schemas/FiscalizationData"
+        legalTexts:
+          type: array
+          description: Exact jurisdictional legal text for structured CHEQI and UBL
+            output. This does not populate the merchant-configured receipt note.
+          items:
+            $ref: "#/components/schemas/JurisdictionLegalText"
+        additionalFields:
+          type: array
+          items:
+            $ref: "#/components/schemas/JurisdictionField"
+      description: "Optional country-specific fiscalization, legal text, and additional\
+        \ issuer fields emitted unchanged by the receipt-template engine."
+    PartyAddress:
+      type: object
+      properties:
+        street:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zipCode:
+          type: string
+        country:
+          type: string
+      description: The addressDto of the receiving party
+    PaymentDetails:
+      type: object
+      properties:
+        paymentMeansCode:
+          type: string
+          description: "Issuer-supplied payment means code, such as 10 for cash, 48\
+            \ for card, or 49 for direct debit."
+          example: "48"
+        description:
+          type: string
+          description: Issuer-supplied display description for the payment method.
+        cardProvider:
+          type: string
+          description: Card scheme or provider when applicable.
+          example: VISA
+        cardLastFour:
+          type: string
+          description: Last four card digits when the issuer is permitted to include
+            them.
+          example: "4242"
+        accountIdentifier:
+          type: string
+          description: Payment-account identifier when applicable.
+        accountIdentifierType:
+          type: string
+          description: Type of the payment-account identifier when applicable.
+          example: IBAN
+        merchantId:
+          type: string
+          description: Merchant identifier assigned by the card acquirer or payment
+            processor.
+          example: MID-from-payment-terminal
+        paymentTerminalId:
+          type: string
+          description: Terminal identifier assigned by the card acquirer or payment
+            processor.
+          example: TID-from-payment-terminal
+        paidAmount:
+          type: number
+          description: "Issuer-supplied amount paid when the receipt was issued, across\
+            \ all payment methods. Required in new ReceiptPayloads, including zero\
+            \ when unpaid. Cheqi never calculates or fills in this value; later payments\
+            \ do not change it."
+          format: decimal
+          example: 50.0
+        amountDue:
+          type: number
+          description: "Issuer-supplied amount still owed after the receipt was issued,\
+            \ for example 0 for a receipt paid in full. Required in every new ReceiptPayload.\
+            \ Must equal totalAmount minus paidAmount plus roundingAmount."
+          format: decimal
+          example: 0.0
+        roundingAmount:
+          type: number
+          description: "Issuer-supplied rounding applied to the amount due, for example\
+            \ cash rounding. Required in new ReceiptPayloads; explicitly send zero\
+            \ when there is no rounding."
+          format: decimal
+          example: -0.01
+        dueDate:
+          type: string
+          description: "Date by which a remaining amountDue must be paid (YYYY-MM-DD).\
+            \ When amountDue is positive, supply dueDate or paymentTerms."
+          format: date
+          example: 2026-11-30
+        paymentTerms:
+          type: string
+          description: Free-text payment terms for a remaining amountDue.
+          example: Pay within 30 days
+        paymentMethods:
+          type: array
+          description: "Split payment only: every payment method used, each with the\
+            \ amount paid with it. Their amounts must add up to paidAmount. When present,\
+            \ leave the single-method fields (paymentMeansCode, card and account fields)\
+            \ empty; a receipt paid with one method uses those fields instead of this\
+            \ list."
+          items:
+            $ref: "#/components/schemas/PaymentMethod"
+      description: Definitive issuer-supplied payment information encrypted as part
+        of the ReceiptPayload. Cheqi never receives this object in plaintext.
+    PaymentMethod:
+      required:
+      - amount
+      type: object
+      properties:
+        amount:
+          type: number
+          description: Issuer-supplied amount paid with this method.
+          format: decimal
+          example: 30.0
+        paymentMeansCode:
+          type: string
+          description: "Issuer-supplied payment means code, such as 10 for cash, 48\
+            \ for card, or 49 for direct debit."
+          example: "48"
+        description:
+          type: string
+          description: Issuer-supplied display description for the payment method.
+        cardProvider:
+          type: string
+          description: Card scheme or provider when applicable.
+          example: VISA
+        cardLastFour:
+          type: string
+          description: Last four card digits when the issuer is permitted to include
+            them.
+          example: "4242"
+        accountIdentifier:
+          type: string
+          description: Payment-account identifier when applicable.
+        accountIdentifierType:
+          type: string
+          description: Type of the payment-account identifier when applicable.
+          example: IBAN
+        merchantId:
+          type: string
+          description: Merchant identifier assigned by the card acquirer or payment
+            processor.
+          example: MID-from-payment-terminal
+        paymentTerminalId:
+          type: string
+          description: Terminal identifier assigned by the card acquirer or payment
+            processor.
+          example: TID-from-payment-terminal
+      description: "One issuer-supplied payment method used for the receipt, with\
+        \ the amount paid with it. Cheqi never receives this object in plaintext."
     Period:
       required:
       - endDate
@@ -1433,12 +2704,10 @@ components:
         in time.
     Product:
       required:
-      - brandName
       - identifier
       - name
       - quantity
       - subtotal
-      - taxes
       - total
       - unitCode
       - unitPrice
@@ -1477,6 +2746,7 @@ components:
         unitPrice:
           type: number
           description: The unit price of this item
+          format: decimal
           example: 10.0
         discounts:
           type: array
@@ -1497,11 +2767,13 @@ components:
           type: number
           description: "The line subtotal, before tax. Typically: quantity * unitPrice\
             \ - discounts + charges (net)."
+          format: decimal
           example: 10.0
         total:
           type: number
           description: "The line total, after tax. Typically: subtotal + tax amounts\
             \ (gross)."
+          format: decimal
           example: 10.0
         barcodes:
           type: array
@@ -1509,149 +2781,83 @@ components:
             $ref: "#/components/schemas/Barcode"
       description: The list of products included in the receipt. Must contain at least
         one product.
-    ReceiptTemplateGenerationRequest:
-      required:
-      - buyerCountryCode
-      - buyerType
-      - formats
-      - receiptTemplateRequest
-      - taxesApplied
+    ReceivingParty:
       type: object
       properties:
-        receiptTemplateRequest:
-          $ref: "#/components/schemas/ReceiptTemplateRequest"
-        formats:
+        companyLegalName:
+          type: string
+          description: The legal name of the receiving company (B2B only). Use this
+            for business recipients.
+          example: Acme Corporation B.V.
+        taxNumber:
+          type: string
+          description: The tax number of the receiving party (B2B only)
+          example: "987654321"
+        companyIdentifiers:
           type: array
-          description: List of formats for the receipt template
+          description: The company identifiers of the receiving party (B2B only)
+          example: 987654321
           items:
-            $ref: "#/components/schemas/ReceiptFormat"
-        buyerCountryCode:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        contactFirstName:
           type: string
-          description: "ISO country code of the buyer, used for tax metadata enrichment"
-        buyerType:
-          $ref: "#/components/schemas/BuyerType"
-        taxesApplied:
-          type: boolean
-          description: "Whether taxes were applied to this transaction. Set to false\
-            \ when no taxes apply (e.g. US sales tax not charged, non-VAT jurisdiction).\
-            \ When false, the taxes list can be empty in the ReceiptTemplateRequest."
-      description: Receipt template request with transaction details
-    ReceiptTemplateRequest:
-      required:
-      - currency
-      - documentNumber
-      - issueDate
-      - products
-      - receiptSubtotal
-      - totalAmount
-      - totalBeforeTax
-      - totalTaxAmount
+          description: The first name of the person who made a B2B purchase on behalf
+            of the receiving company
+          example: John
+        contactLastName:
+          type: string
+          description: The last name of the person who made a B2B purchase on behalf
+            of the receiving company
+          example: Doe
+        consumerName:
+          type: string
+          description: The full name of the consumer (B2C only). Use this for individual
+            recipients.
+          example: John Doe
+        email:
+          type: string
+          description: The email addressDto of the receiving party
+          example: john.doe@example.com
+        phone:
+          type: string
+          description: The phone number of the receiving party
+          example: "+31612345678"
+        address:
+          $ref: "#/components/schemas/PartyAddress"
+        companyRegistration:
+          type: array
+          writeOnly: true
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+      description: Cheqi JSON receiving-party object for the matched customer or customer
+        company. Include this when the recipient accepts the CHEQI JSON receipt format.
+    SellingParty:
       type: object
       properties:
-        childCompanyId:
+        companyName:
           type: string
-          description: "The UUID of the child company (franchisee location or branch\
-            \ store) issuing this receipt. Required for franchise organizations managing\
-            \ multiple locations. If not provided, the receipt will be issued under\
-            \ the parent company."
-          format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        documentNumber:
+          description: The name of the company
+          example: Cheqi
+        companyLegalName:
           type: string
-          description: "This document number is a unique identifier provided by the\
-            \ seller, you use this number to uniquely identify this value in your\
-            \ system."
-          example: "INVOICE-123456, RECEIPT-123456"
+          description: The legal name of the company
+          example: Cheqi B.V.
+        taxNumber:
+          type: string
+          description: The tax number of the selling party
+          example: "123456789"
+        phoneNumber:
+          type: string
+          description: The phone number of the selling party
+          example: +31 20 123 4567
         identifiers:
           type: array
-          description: "A list of identifiers for the receipt. For example order number,\
-            \ purchase order number, etc."
-          example: "ORDER-123456, PURCHASE-ORDER-123456s"
+          description: All company identifiers of the selling party
           items:
-            $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          description: The date when the purchase receipt was issued.
-          format: date-time
-          example: 2022-01-01T00:00:00Z
-        currency:
-          type: string
-          description: The currency in which the purchase receipt is issued.
-          example: "EUR, USD, GBP"
-        receiptSubtotal:
-          type: number
-          description: "The subtotal of the purchase receipt, calculated as the sum\
-            \ of all line items before any overall purchase receipt-level adjustments\
-            \ or taxes. This amount represents the total value of goods or services\
-            \ listed on the invoice."
-          example: 100.0
-        totalBeforeTax:
-          type: number
-          description: "The total amount of the purchase receipt excluding taxes,\
-            \ but including any overall discounts or charges. This amount may differ\
-            \ from the purchase receipt subtotal if there are purchase receipt-level\
-            \ adjustments."
-          example: 100.0
-        totalTaxAmount:
-          type: number
-          description: The total tax amount for the purchase receipt. This should
-            equal the sum of all tax amounts in the taxes list.
-          example: 100.0
-        totalAmount:
-          type: number
-          description: The total amount charged to the customer. Should equal totalBeforeTax
-            + totalTaxAmount.
-          example: 100.0
-        products:
-          type: array
-          description: The list of products included in the purchase receipt. Must
-            contain at least one product.
-          items:
-            $ref: "#/components/schemas/Product"
-        discounts:
-          type: array
-          description: "Overall discounts applied at the purchase receipt level (not\
-            \ product-specific). Examples: \"Loyalty discount\", \"Coupon code\",\
-            \ \"Volume discount\""
-          items:
-            $ref: "#/components/schemas/Discount"
-        charges:
-          type: array
-          description: "Overall charges applied at the purchase receipt level (not\
-            \ product-specific). Examples: \"Delivery fee\", \"Administration free\"\
-            , \"Services charge\""
-          items:
-            $ref: "#/components/schemas/Charge"
-        taxes:
-          type: array
-          description: "Tax breakdown for the purchase receipt. Each Tax entry represents\
-            \ a tax category applied to the purchase receipt (e.g., VAT 21%, VAT 9%).\
-            \ The total tax amount is the sum of all tax amounts in this list."
-          items:
-            $ref: "#/components/schemas/Tax"
-        transactionDate:
-          type: string
-          description: The date when the purchase transaction was initiated. Only
-            needed when different from the issue date.
-          format: date-time
-        purchaseDate:
-          type: string
-          description: The date when the purchase was made. Only needed when different
-            from the issue date.
-          format: date-time
-        period:
-          $ref: "#/components/schemas/Period"
-        note:
-          type: string
-          description: A note that the seller wants to include on the credit note
-        barcodes:
-          type: array
-          description: "Optional list of barcodes or QR codes to embed in the receipt.\
-            \ These can be used for returns, loyalty programs, tickets, or any other\
-            \ scannable codes."
-          items:
-            $ref: "#/components/schemas/Barcode"
-      description: Receipt template request with transaction details
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        address:
+          $ref: "#/components/schemas/PartyAddress"
+      description: The selling party of the receipt.
     Tax:
       required:
       - rate
@@ -1671,16 +2877,39 @@ components:
         amount:
           type: number
           description: The calculated tax amount
+          format: decimal
           example: 10.0
         taxableAmount:
           type: number
           description: The total taxable amount for this tax rate
+          format: decimal
           example: 10.0
         label:
           type: string
           description: The label of the tax
           example: VAT 21%
+        category:
+          $ref: "#/components/schemas/TaxCategoryCode"
+        exemptionReasonCode:
+          type: string
+          description: "Tax exemption reason code, applicable only when category is\
+            \ EXEMPT"
+          example: VATEX-EU-132
+        exemptionReason:
+          type: string
+          description: "Tax exemption reason, applicable only when category is EXEMPT"
+          example: Exempt supply
       description: The list of taxes applied to the receipt
+    TaxCategoryCode:
+      type: string
+      description: Semantic tax category used to map the tax to the correct UBL UNCL5305
+        code
+      example: STANDARD
+      enum:
+      - STANDARD
+      - ZERO_RATED
+      - EXEMPT
+      - OUTSIDE_SCOPE
     UnitCode:
       type: string
       description: Unit of measure codes based on UN/ECE Recommendation 20
@@ -1740,737 +2969,222 @@ components:
       - AD
       - 2P
       - 4L
-    CheqiReceipt:
-      type: object
-      properties:
-        totalAmount:
-          type: number
-          description: The total amount of the receipt
-          example: 10.0
-        documentNumber:
-          type: string
-          description: "The document number of the receipt, given by the seller, for\
-            \ example invoice number."
-          example: INV-12356
-        identifiers:
-          type: array
-          description: "The identifiers for the purchase, given by the seller, for\
-            \ example order reference, transaction number"
-          example: "ORD-12356, TRN-12356"
-          items:
-            $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          description: The issue date of the receipt
-          format: date-time
-          example: 2024-01-01T00:00:00Z
-        currency:
-          type: string
-          description: The currency of the receipt
-          example: EUR
-        receiptSubtotal:
-          type: number
-          description: The subtotal of the receipt
-          example: 10.0
-        totalBeforeTax:
-          type: number
-          description: The total before tax of the receipt
-          example: 10.0
-        totalTaxAmount:
-          type: number
-          description: The total tax amount of the receipt
-          example: 10.0
-        products:
-          type: array
-          description: The list of products included in the receipt. Must contain
-            at least one product.
-          items:
-            $ref: "#/components/schemas/Product"
-        discounts:
-          type: array
-          description: "The list of discounts applied to the receipt on total receipt\
-            \ level. Example: discount on total receipt level, 20% discount on complete\
-            \ order, etc."
-          items:
-            $ref: "#/components/schemas/Discount"
-        charges:
-          type: array
-          description: "The list of charges applied to the receipt on total receipt\
-            \ level. Example: service fee, shipping fee, etc."
-          items:
-            $ref: "#/components/schemas/Charge"
-        taxes:
-          type: array
-          description: The list of taxes applied to the receipt
-          items:
-            $ref: "#/components/schemas/Tax"
-        period:
-          $ref: "#/components/schemas/Period"
-        note:
-          type: string
-          description: The note of the receipt.
-          example: "Thank you for your purchase, have a nice day!"
-        sellingParty:
-          $ref: "#/components/schemas/SellingParty"
-        receivingParty:
-          $ref: "#/components/schemas/ReceivingParty"
-        barcodes:
-          type: array
-          description: Optional list of barcodes or QR codes embedded in the receipt
-          items:
-            $ref: "#/components/schemas/Barcode"
-        receiptUuid:
-          type: string
-          description: The verification nonce of the receipt
-      description: Cheqi JSON receipt payload. Include this when the recipient accepts
-        the CHEQI format.
-    CompanyIdentifierDTO:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Unique identifier of this company identifier entry
-          format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        identifierType:
-          $ref: "#/components/schemas/CompanyIdentifierType"
-        registrationScheme:
-          type: string
-          description: The local registration scheme or registry name. Use a known
-            value or a custom string for unsupported registries.
-          example: KVK
-          enum:
-          - KVK
-          - HRB
-          - HRA
-          - SIREN
-          - SIRET
-          - KBO
-          - COMPANIES_HOUSE
-          - CNPJ
-          - ABN
-          - CIK
-          - OTHER
-        value:
-          type: string
-          description: The actual identifier value
-          example: "12345678"
-        label:
-          type: string
-          description: Human-readable display label for this identifier
-          example: KVK Number
-        countryCode:
-          type: string
-          description: ISO 3166-1 alpha-2 country code
-          example: NL
-        isVerified:
-          type: boolean
-          description: Whether this identifier has been verified by Cheqi
-          example: false
-        verifiedAt:
-          type: string
-          description: Timestamp when this identifier was verified
-          format: date-time
-          example: 2024-01-15T10:30:00Z
-    CompanyIdentifierType:
-      type: string
-      description: The type of identifier for a company
-      example: COMPANY_REGISTRATION
-      enum:
-      - COMPANY_REGISTRATION
-      - VAT
-      - TAX
-      - EIN
-      - DUNS
-      - OTHER
-    PartyAddress:
-      type: object
-      properties:
-        street:
-          type: string
-        city:
-          type: string
-        state:
-          type: string
-        zipCode:
-          type: string
-        country:
-          type: string
-      description: The addressDto of the receiving party
-    ReceiptTemplateResponse:
-      type: object
-      properties:
-        ublPurchaseReceipt:
-          type: string
-          description: "UBL 2.4 XML receipt template as a serialized XML string following\
-            \ the PurchaseReceipt schema. See [UBL XML Receipt Format](https://docs.cheqi.io/receipts/ubl-format)\
-            \ for the full structure and field reference."
-          example: <?xml version="1.0" encoding="UTF-8"?><PurchaseReceipt xmlns="urn:oasis:names:specification:ubl:schema:xsd:PurchaseReceipt-2">...</PurchaseReceipt>
-        ublInvoice:
-          type: string
-          description: UBL 2.4 XML Invoice template as a serialized XML string following
-            the Invoice schema. Widely supported by accounting systems.
-          example: <?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2">...</Invoice>
-        cheqi:
-          $ref: "#/components/schemas/CheqiReceipt"
-        vatMetadata:
-          $ref: "#/components/schemas/VatMetadata"
-    ReceivingParty:
-      type: object
-      properties:
-        companyLegalName:
-          type: string
-          description: The legal name of the receiving company (B2B only). Use this
-            for business recipients.
-          example: Acme Corporation B.V.
-        taxNumber:
-          type: string
-          description: The tax number of the receiving party (B2B only)
-          example: "987654321"
-        companyIdentifiers:
-          type: array
-          description: The company identifiers of the receiving party (B2B only)
-          example: 987654321
-          items:
-            $ref: "#/components/schemas/CompanyIdentifierDTO"
-        consumerName:
-          type: string
-          description: The full name of the consumer (B2C only). Use this for individual
-            recipients.
-          example: John Doe
-        email:
-          type: string
-          description: The email addressDto of the receiving party
-          example: john.doe@example.com
-        phone:
-          type: string
-          description: The phone number of the receiving party
-          example: "+31612345678"
-        address:
-          $ref: "#/components/schemas/PartyAddress"
-        companyRegistration:
-          type: array
-          writeOnly: true
-          items:
-            $ref: "#/components/schemas/CompanyIdentifierDTO"
-      description: Cheqi JSON receiving-party object for the matched customer or customer
-        company. Include this when the recipient accepts the CHEQI JSON receipt format.
-    SellingParty:
-      type: object
-      properties:
-        companyName:
-          type: string
-          description: The name of the company
-          example: Cheqi
-        companyLegalName:
-          type: string
-          description: The legal name of the company
-          example: Cheqi B.V.
-        taxNumber:
-          type: string
-          description: The tax number of the selling party
-          example: "123456789"
-        identifiers:
-          type: array
-          description: All company identifiers of the selling party
-          items:
-            $ref: "#/components/schemas/CompanyIdentifierDTO"
-        address:
-          $ref: "#/components/schemas/PartyAddress"
-      description: The selling party of the receipt.
-    VatMetadata:
-      type: object
-      properties:
-        supplierCountry:
-          type: string
-        buyerCountry:
-          type: string
-        crossBorder:
-          type: boolean
-        buyerType:
-          $ref: "#/components/schemas/BuyerType"
-        vatOnReceipt:
-          type: boolean
-        vatRegime:
-          $ref: "#/components/schemas/VatRegime"
-        taxesApplied:
-          type: boolean
-      description: VAT metadata that accompanies the receipt formats and supports
-        verification and tax handling.
-    VatRegime:
-      type: string
-      description: The VAT regime compute for given selling party and recipient
-      enum:
-      - DOMESTIC
-      - DOMESTIC_NO_VAT
-      - REVERSE_CHARGE_EU
-      - REVERSE_CHARGE_NON_EU
-      - INTRA_EU_VAT_CHARGED
-      - EXPORT
-      - FOREIGN_VAT
-      - TAX_EXEMPT
-    AcknowledgeRequest:
-      type: object
-      properties:
-        receiptIds:
-          uniqueItems: true
-          type: array
-          items:
-            type: string
-    PermanentFailureAcknowledgeRequest:
-      type: object
-      properties:
-        receiptIds:
-          uniqueItems: true
-          type: array
-          items:
-            type: string
-        failureReason:
-          type: string
-    EncryptedReceiptRequest:
+    ClientReceiptDownloadRequest:
       required:
-      - encryptedReceipt
-      - encryptedSymmetricKey
-      - publicKey
-      - recipientId
+      - ciphertext
+      - downloadId
       type: object
       properties:
-        recipientId:
+        downloadId:
+          pattern: "^[A-Za-z0-9_-]{22,64}$"
           type: string
-          description: Temporary recipient identifier returned by recipient resolution
-            for a single matched recipient. This is not the final device or client-application
-            id.
-        encryptedReceipt:
+          description: "Client-generated download identifier: at least 16 CSPRNG bytes\
+            \ encoded as base64url without padding. Must be exactly the id embedded\
+            \ in the QR URL path. Resubmitting the same id with identical payload\
+            \ bytes is an idempotent replay."
+          example: Zk9qYx3vT1KpN8wL2sRd_g
+        ciphertext:
           type: string
-          description: Base64 ciphertext of the receipt envelope.
-        encryptedSymmetricKey:
-          type: string
-          description: Wrapped symmetric content-encryption key for this recipient.
-            Encrypt the content key with the recipient public key and submit the wrapped
-            value here.
-        finalHash:
-          type: string
-          description: Final hash of the canonicalized CHEQI JSON receipt contained
-            in the plaintext envelope. Used for downstream verification and integrity
-            checks.
-        publicKey:
-          type: string
-          description: Recipient public key that was used to encrypt the symmetric
-            content key and ciphertext payload.
-        supplierPartyId:
-          type: string
-          description: The id of the selling party
-          format: uuid
-        notificationDisplayCode:
-          $ref: "#/components/schemas/NotificationDisplayCode"
-      description: Recipient-specific encrypted receipt payloads. Each item contains
-        ciphertext for one recipient envelope plus the wrapped symmetric key and verification
-        metadata.
-    EncryptedReceiptsRequest:
-      required:
-      - encryptedReceiptRequests
-      - matchId
-      - templateHash
-      type: object
-      properties:
-        encryptedReceiptRequests:
-          uniqueItems: true
-          type: array
-          description: Recipient-specific encrypted receipt payloads. Each item contains
-            ciphertext for one recipient envelope plus the wrapped symmetric key and
-            verification metadata.
-          items:
-            $ref: "#/components/schemas/EncryptedReceiptRequest"
-        matchId:
-          type: string
-          description: Match identifier returned by the recipient resolution step.
-            Every recipientId in encryptedReceiptRequests must belong to this match.
+          description: "Base64-encoded AES-256-GCM blob framed as iv || ciphertext\
+            \ || tag (12-byte IV, 128-bit tag) of the receipt envelope, encrypted\
+            \ client-side with the key from the QR URL fragment. Cheqi never receives\
+            \ that key and cannot decrypt this payload."
         templateHash:
           type: string
-          description: Hash of the receipt template basis used when building and encrypting
-            the recipient envelopes. Submit the same hash that was produced during
-            local envelope construction.
-      description: Encrypted receipt request with device-specific encryption
-    NotificationDisplayCode:
-      required:
-      - data
-      - type
-      type: object
-      properties:
-        type:
-          $ref: "#/components/schemas/BarcodeType"
-        data:
+          description: Optional locally computed template hash for audit and reconciliation.
+          nullable: true
+        storeId:
           type: string
-    ReceiptCreatedResponse:
+          description: Issuing store owned by the selected company. Required for a
+            selected-store permission.
+          format: uuid
+      description: Client-encrypted receipt payload
+    ClientReceiptDownloadResponse:
       type: object
       properties:
         cheqiReceiptId:
           type: string
-          description: Stable Cheqi receipt identifier assigned to the submitted receipt.
+          description: "Stable Cheqi receipt identifier minted at upload time, for\
+            \ merchant back-office reconciliation. The customer-facing reference is\
+            \ the download URL itself."
           example: CHQ-12345678-123456-123456
         createdAt:
           type: string
-          description: Timestamp when Cheqi accepted and queued the encrypted receipt
-            submission.
+          description: Timestamp when Cheqi first accepted this upload.
           format: date-time
-        templateHash:
+        expiresAt:
           type: string
-          description: Template hash associated with the locally built recipient envelopes.
-            This should match the templateHash submitted in the request and can be
-            stored for audit and verification.
-    EmailReceiptRequest:
-      required:
-      - cheqiReceipt
-      - customerEmail
+          description: "Always null: client-encrypted download links do not expire."
+          format: date-time
+          nullable: true
+          deprecated: true
+    ClientCredentialsTokenRequest:
       type: object
       properties:
-        customerEmail:
+        scope:
           type: string
-        cheqiReceipt:
-          $ref: "#/components/schemas/CheqiReceipt"
-      description: Email receipt request with customer email and receipt details
-    CreditNoteTemplateGenerationRequest:
-      required:
-      - buyerCountryCode
-      - buyerType
-      - creditNoteTemplateRequest
-      - formats
-      - taxesApplied
+          description: Requested OAuth scope
+          example: receipt:issue
+        grant_type:
+          type: string
+          description: OAuth grant type
+          example: client_credentials
+          enum:
+          - client_credentials
+        client_id:
+          type: string
+          description: Client application identifier
+          example: your_client_id
+        client_secret:
+          type: string
+          description: Client application secret
+          example: your_client_secret
+        grant_id:
+          type: string
+          description: "Company permission for a company-bound token. Applications\
+            \ enabled for POS authentication by Cheqi may omit this field for a shared\
+            \ token with any subset of receipt:issue, company:read, store:read and\
+            \ store:manage."
+          format: uuid
+          example: 9f5968f2-93b7-4b4e-a1c3-7220a92f7d98
+      description: Client credentials token request
+    OAuthTokenExchangeResponse:
       type: object
       properties:
-        creditNoteTemplateRequest:
-          $ref: "#/components/schemas/CreditNoteTemplateRequest"
-        formats:
-          type: array
-          description: List of formats for the receipt template
-          items:
-            $ref: "#/components/schemas/ReceiptFormat"
-        buyerCountryCode:
+        access_token:
           type: string
-          description: "ISO country code of the buyer, used for tax metadata enrichment"
-        buyerType:
-          $ref: "#/components/schemas/BuyerType"
-        taxesApplied:
+        token_type:
+          type: string
+          enum:
+          - authorization_code
+          - client_credentials
+          - refresh_token
+          - bearer
+          - access_token
+        expires_in:
+          type: integer
+          format: int64
+        scope:
+          type: string
+        store_creation:
+          type: string
+          enum:
+          - ALLOWED
+          - APPROVAL_REQUIRED
+          - UNAVAILABLE
+        qr_fallback:
+          $ref: "#/components/schemas/QrFallback"
+    QrFallback:
+      type: object
+      properties:
+        companyId:
+          type: string
+          format: uuid
+        enabled:
           type: boolean
-          description: "Whether taxes were applied to this transaction. Set to false\
-            \ when no taxes apply (e.g. US sales tax not charged, non-VAT jurisdiction).\
-            \ When false, the taxes list can be empty."
-      description: Credit note template request with refund details
-    CreditNoteTemplateRequest:
-      required:
-      - creditNoteSubtotal
-      - currency
-      - documentNumber
-      - issueDate
-      - originatorDocumentReference
-      - products
-      - taxes
-      - totalAmount
-      - totalBeforeTax
-      - totalTaxAmount
+        management:
+          type: string
+          enum:
+          - ALLOWED
+          - APPROVAL_REQUIRED
+          - UNAVAILABLE
+    AuthorizationCodeExchangeRequest:
       type: object
       properties:
-        childCompanyId:
+        client_id:
           type: string
-          description: "The UUID of the child company (franchisee location or branch\
-            \ store) issuing this credit note. Required for franchise organizations\
-            \ managing multiple locations. If not provided, the receipt will be issued\
-            \ under the parent company."
+          description: Client application identifier
+          example: your_client_id
+        client_secret:
+          type: string
+          description: Client application secret
+          example: your_client_secret
+        code:
+          type: string
+          description: One-time authorization code returned by the OAuth redirect
+          example: AUTH_CODE
+        code_verifier:
+          type: string
+          description: PKCE code verifier used to create the authorization request
+          example: VERIFIER
+      description: Authorization code exchange request
+    CompanyAuthorizationResponse:
+      type: object
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanyGrantMetadataResponse"
+        access_token:
+          type: string
+          description: Delegated access token for a sandbox test customer's personal
+            receipt grant.
+        token_type:
+          type: string
+        expires_in:
+          type: integer
+          format: int64
+        refresh_token:
+          type: string
+    CompanyGrantMetadataResponse:
+      type: object
+      properties:
+        grant_id:
+          type: string
           format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
-        documentNumber:
+        grant_version:
+          type: integer
+          format: int64
+        issuer_company_id:
           type: string
-          description: "This document number is a unique identifier provided by the\
-            \ seller, you use this number to uniquely identify this value in your\
-            \ system."
-          example: CREDIT-NOTE-123456
-        originatorDocumentReference:
-          type: string
-          description: This is the document number of the original purchase receipt
-            this credit note refers to.
-          example: RECEIPT-123456
-        identifiers:
-          type: array
-          description: "A list of identifiers for the credit note. For example order\
-            \ number, purchase order number, etc."
-          example: "ORDER-123456, PURCHASE-ORDER-123456s"
-          items:
-            $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          description: The date when the credit note was issued.
-          format: date-time
-          example: 2022-01-01T00:00:00Z
-        currency:
-          type: string
-          description: The currency in which the credit note is issued.
-          example: "EUR, USD, GBP"
-        creditNoteSubtotal:
-          type: number
-          description: "The subtotal of the credit note, calculated as the sum of\
-            \ all line items before any overall credit note-level adjustments or taxes.\
-            \ This amount represents the total value of goods or services listed on\
-            \ the credit note."
-          example: 100.0
-        totalBeforeTax:
-          type: number
-          description: "The total amount of the credit note excluding taxes, but including\
-            \ any overall discounts or charges. This amount may differ from the creditNoteSubtotal\
-            \ if there are invoice-level adjustments."
-          example: 100.0
-        totalTaxAmount:
-          type: number
-          description: The total tax amount for the credit note. This should equal
-            the sum of all tax amounts in the taxes list.
-          example: 100.0
-        totalAmount:
-          type: number
-          description: The total amount charged to the customer. Should equal totalBeforeTax
-            + totalTaxAmount.
-          example: 100.0
-        products:
-          type: array
-          description: The list of products included in the credit note. Must contain
-            at least one product.
-          items:
-            $ref: "#/components/schemas/Product"
-        discounts:
-          type: array
-          description: "Overall discounts applied at the credit note level (not product-specific).\
-            \ Examples: \"Loyalty discount\", \"Coupon code\", \"Volume discount\""
-          items:
-            $ref: "#/components/schemas/Discount"
-        period:
-          $ref: "#/components/schemas/Period"
-        charges:
-          type: array
-          description: "Overall charges applied at the credit note level (not product-specific).\
-            \ Examples: \"Delivery fee\", \"Administration free\", \"Services charge\""
-          items:
-            $ref: "#/components/schemas/Charge"
-        taxes:
-          type: array
-          description: "Tax breakdown for the credit note. Each Tax entry represents\
-            \ a tax category applied to the credit note (e.g., VAT 21%, VAT 9%). The\
-            \ total tax amount is the sum of all tax amounts in this list."
-          items:
-            $ref: "#/components/schemas/Tax"
-        note:
-          type: string
-          description: A note that the seller wants to include on the credit note
-      description: Receipt template request with transaction details
-    CheqiCreditNote:
-      type: object
-      properties:
-        cheqiCreditNoteId:
-          type: string
-          description: The unique identifier of the Cheqi credit note
-          example: CHQ-CN-12345678-123456-123456
-        documentNumber:
-          type: string
-          description: "The document number of the credit note, given by the seller."
-          example: CN-12356
-        originatorDocumentReference:
-          type: string
-          description: The document number of the original purchase receipt this credit
-            note refers to.
-          example: RECEIPT-123456
-        identifiers:
-          type: array
-          description: "The identifiers for the credit note, given by the seller,\
-            \ for example order reference, transaction number"
-          example: "ORD-12356, TRN-12356"
-          items:
-            $ref: "#/components/schemas/Identifier"
-        issueDate:
-          type: string
-          description: The issue date of the credit note
-          format: date-time
-          example: 2024-01-01T00:00:00Z
-        currency:
-          type: string
-          description: The currency of the credit note
-          example: EUR
-        creditNoteSubtotal:
-          type: number
-          description: "The subtotal of the credit note, calculated as the sum of\
-            \ all line items before any overall credit note-level adjustments or taxes."
-          example: 10.0
-        totalBeforeTax:
-          type: number
-          description: "The total before tax of the credit note, including any overall\
-            \ discounts or charges."
-          example: 10.0
-        totalTaxAmount:
-          type: number
-          description: The total tax amount of the credit note
-          example: 10.0
-        totalAmount:
-          type: number
-          description: The total amount of the credit note
-          example: 10.0
-        products:
-          type: array
-          description: The list of products included in the credit note. Must contain
-            at least one product.
-          items:
-            $ref: "#/components/schemas/Product"
-        discounts:
-          type: array
-          description: The list of discounts applied to the credit note on total credit
-            note level.
-          items:
-            $ref: "#/components/schemas/Discount"
-        charges:
-          type: array
-          description: The list of charges applied to the credit note on total credit
-            note level.
-          items:
-            $ref: "#/components/schemas/Charge"
-        taxes:
-          type: array
-          description: The list of taxes applied to the credit note
-          items:
-            $ref: "#/components/schemas/Tax"
-        period:
-          $ref: "#/components/schemas/Period"
-        note:
-          type: string
-          description: A note included on the credit note.
-          example: Refund for returned items
-        sellingParty:
-          $ref: "#/components/schemas/SellingParty"
-        receivingParty:
-          $ref: "#/components/schemas/ReceivingParty"
-        receiptUuid:
-          type: string
-          description: The verification nonce of the credit note
-      description: "Cheqi JSON credit note template object. This contains a complete\
-        \ CheqiCreditNote structure with products, taxes, parties, and all credit\
-        \ note details."
-    CreditNoteTemplateResponse:
-      type: object
-      properties:
-        ublCreditNote:
-          type: string
-          description: "UBL XML credit note template as a serialized XML string following\
-            \ the CreditNote schema. See [UBL XML Credit Note Format](https://docs.cheqi.io/creditNote/ubl-format)\
-            \ for the full structure and field reference."
-        cheqi:
-          $ref: "#/components/schemas/CheqiCreditNote"
-    EncryptedCreditNoteInitiationRequest:
-      type: object
-      properties:
-        cheqiReceiptId:
-          type: string
-          description: The Cheqi receipt ID for the original receipt
-        publicKey:
-          type: string
-          description: The public key of the requesting device
-        encryptedCreditNoteInitiationRequest:
-          type: string
-          description: The encrypted credit note initiation request payload
-        encryptedSymmetricKey:
-          type: string
-          description: The AES symmetric key encrypted with the recipient's RSA public
-            key
-      description: Encrypted credit note initiation request from a customer's device
-    EncryptedCreditNote:
-      required:
-      - encryptedCreditNote
-      - encryptedCustomerAesKey
-      - encryptedCustomerDetails
-      - encryptedSymmetricKey
-      - publicKey
-      - supplierPartyId
-      type: object
-      properties:
-        recipientId:
-          type: string
-          description: The recipient ID of the credit note
-          example: UUID
-        creditNoteId:
-          type: string
-          description: The credit note ID
-          example: UUID
-        originalReceiptId:
-          type: string
-          description: The original receipt ID
-          example: UUID
-        encryptedCreditNote:
-          type: string
-          description: The encrypted credit note
-          example: encryptedCreditNote
-        encryptedSymmetricKey:
-          type: string
-          description: Base64-encoded device-specific encrypted symmetric key
-        encryptedCustomerDetails:
-          type: string
-          description: Base64-encoded encrypted customer details.
-        encryptedCustomerAesKey:
-          type: string
-          description: Base64-encoded encrypted customer details AES key
-        finalHash:
-          type: string
-        publicKey:
-          type: string
-          description: Base64-encoded public key used to encrypt the request
-        supplierPartyId:
-          type: string
-          description: Supplier party ID for storage
           format: uuid
-      description: Recipient-specific encrypted credit-note payloads. Each item contains
-        ciphertext for one locally assembled recipient envelope plus the wrapped symmetric
-        key and verification metadata.
-    EncryptedCreditNotesRequest:
+        company_legal_name:
+          type: string
+        tax_id:
+          type: string
+        scopes:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+        store_ids:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+            format: uuid
+        store_access_mode:
+          type: string
+          enum:
+          - ALL_STORES
+          - SELECTED_STORES
+      description: Company Grant metadata returned after authorization-code exchange
+    EncryptedCreditNoteEnvelope:
       required:
-      - encryptedCreditNotes
+      - deviceDeliveries
       - matchId
       - parentCheqiReceiptId
-      - templateHash
       type: object
       properties:
         matchId:
           type: string
-          description: The match id that you received during customer matching
-          example: match_123456789
+          description: Device-processing match ID returned by POST /recipient/resolve.
+        childCompanyId:
+          type: string
+          format: uuid
+          deprecated: true
+        storeId:
+          type: string
+          format: uuid
         parentCheqiReceiptId:
           type: string
-          description: The parent Cheqi this credit note refers to
-          example: CHQ-1234567-123456-123456
-        encryptedCreditNotes:
-          uniqueItems: true
+          description: Cheqi receipt ID that this credit note reverses.
+        deviceDeliveries:
           type: array
-          description: Recipient-specific encrypted credit-note payloads. Each item
-            contains ciphertext for one locally assembled recipient envelope plus
-            the wrapped symmetric key and verification metadata.
           items:
-            $ref: "#/components/schemas/EncryptedCreditNote"
-        templateHash:
-          type: string
-          description: Hash of the credit-note template basis used when building and
-            encrypting the recipient envelopes.
-      description: Encrypted credit note request with device-specific encryption
-    CreditNoteCreatedResponse:
-      type: object
-      properties:
-        cheqiReceiptId:
-          type: string
-          description: The Cheqi receipt ID of the credit note
-          example: CHQ-CREDIT-12345678-123456-123456
-        parentCheqiReceiptId:
-          type: string
-          description: The Cheqi receipt ID of the parent receipt
-          example: CHQ-12345678-123456-123456
-        templateHash:
-          type: string
-          description: The hash of the credit note template
-          example: 9a39f25618892cc6d2ca6cd651af864543a34e7ee5b5c3efff6b0de3437a8383
-        createdAt:
-          type: string
-          description: The timestamp of the credit note creation
-          format: date-time
-          example: 1970-01-01T00:00:00Z
+            $ref: "#/components/schemas/EncryptedReceiptPayload"
+      description: Independently encrypted credit-note generation request for every
+        owner device
     CompanyCreationRequest:
       required:
       - address
@@ -2481,18 +3195,14 @@ components:
       properties:
         companyName:
           type: string
-          description: Display name of the company
+          description: "Display name of the company; trimmed, 1–255 characters without\
+            \ control characters"
           example: Example Coffee Shop
         companyLegalName:
           type: string
-          description: Legal registered name of the company
+          description: "Legal registered name of the company; trimmed, 1–255 characters\
+            \ without control characters"
           example: Example Coffee Shop B.V.
-        taxNumber:
-          type: string
-          description: Legacy tax identification number of the company. Prefer identifiers
-            for new integrations.
-          nullable: true
-          example: NL123456789B01
         address:
           $ref: "#/components/schemas/AddressDTO"
         companyEmail:
@@ -2542,6 +3252,11 @@ components:
           description: Whether receipts may fall back to PDF email delivery when recipient
             matching does not find a Cheqi recipient
           nullable: true
+        downloadFallbackEnabled:
+          type: boolean
+          description: Whether receipts may fall back to QR-code download delivery
+            when recipient matching does not find a Cheqi recipient
+          nullable: true
       description: Request payload for creating or provisioning a company.
     ContactDetailDto:
       type: object
@@ -2574,145 +3289,90 @@ components:
       enum:
       - MANUAL
       - AUTOMATED
-    CompanyResponseBody:
+    ApiError:
+      type: object
+      properties:
+        path:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer
+          format: int32
+        localDateTime:
+          type: string
+          format: date-time
+        errorCode:
+          type: string
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: string
+            description: "Optional validation messages keyed by request field. Company\
+              \ identifiers use stable keys identifiers.TYPE or identifiers.TYPE.SCHEME\
+              \ (upper-case), rather than collection indexes."
+          description: "Optional validation messages keyed by request field. Company\
+            \ identifiers use stable keys identifiers.TYPE or identifiers.TYPE.SCHEME\
+            \ (upper-case), rather than collection indexes."
+    CompanyResponse:
       type: object
       properties:
         id:
           type: string
-          description: Unique company identifier
           format: uuid
-          example: 550e8400-e29b-41d4-a716-446655440000
         companyName:
           type: string
-          description: Display name of the company
-          example: Example Coffee Shop
         companyLegalName:
           type: string
-          description: Legal registered name of the company
-          example: Example Coffee Shop B.V.
-        taxNumber:
-          type: string
-          description: Tax identification number of the company
-          example: NL123456789B01
         address:
           $ref: "#/components/schemas/AddressDTO"
         companyEmail:
           type: string
-          description: Primary company email address
-          example: finance@example.com
         phoneNumber:
           type: string
-          description: Primary company phone number
-          nullable: true
-          example: +31 20 123 4567
-        contactDetails:
-          uniqueItems: true
-          type: array
-          description: Additional contact details configured for the company
-          items:
-            $ref: "#/components/schemas/ContactDetailDto"
         identifiers:
           uniqueItems: true
           type: array
-          description: Registration identifiers associated with the company
           items:
             $ref: "#/components/schemas/CompanyIdentifierDTO"
         website:
           type: string
-          description: Public company website
-          nullable: true
-        returnDays:
-          type: integer
-          description: Default return window in days
-          format: int32
-          nullable: true
-        companyReceiptText:
-          type: string
-          description: Custom receipt text configured for the company
-          nullable: true
-        companyLogoUrl:
-          type: string
-          description: Pre-signed URL for the company logo
-          nullable: true
-        companyLogoUrlExpiresAt:
-          type: string
-          description: UTC timestamp when the pre-signed logo URL expires
-          format: date-time
-          nullable: true
-        returnProcessingMode:
-          $ref: "#/components/schemas/ReturnProcessingMode"
-        userRole:
-          $ref: "#/components/schemas/CompanyRole"
-        accountPaused:
-          type: boolean
-          description: Whether the company account is currently paused
-          nullable: true
-        accountPausedReason:
-          type: string
-          description: "Reason the company account is paused, when applicable"
-          nullable: true
-        notificationCodeEnabled:
-          type: boolean
-          description: Whether notification-code based receipt retrieval is enabled
-          nullable: true
-        emailFallbackEnabled:
-          type: boolean
-          description: Whether receipts may fall back to PDF email delivery when recipient
-            matching does not find a Cheqi recipient
-          nullable: true
-      description: Company response body returned by company creation endpoints.
-    CompanyRole:
-      type: string
-      description: The role of a user in a company
-      nullable: true
-      example: COMPANY_ADMIN
-      enum:
-      - COMPANY_ADMIN
-      - COMPANY_USER
-    CreateStoreRequest:
+    InviteEmployeeRequest:
       required:
-      - addressDto
-      - storeCode
-      - storeName
+      - emails
       type: object
       properties:
-        storeName:
-          maxLength: 255
-          minLength: 0
-          type: string
-        storeCode:
-          maxLength: 50
-          minLength: 0
-          type: string
-        addressDto:
-          $ref: "#/components/schemas/AddressDTO"
-        phoneNumber:
-          maxLength: 20
-          minLength: 0
-          type: string
+        emails:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+        resendPending:
+          type: boolean
+      description: Invitation request with email addresses
+    ExistingMember:
+      type: object
+      properties:
         email:
-          maxLength: 255
-          minLength: 0
           type: string
-        openingHours:
-          maxLength: 500
-          minLength: 0
-          type: string
-    WebhookSecretRotationResponse:
-      type: object
-      properties:
-        ownerId:
+        userId:
           type: string
           format: uuid
-        ownerType:
-          type: string
-        webhookSecret:
-          type: string
-        rotatedAt:
-          type: string
-          format: date-time
-        message:
-          type: string
+    InviteEmployeesResponse:
+      type: object
+      properties:
+        existingMembers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExistingMember"
+        invitedEmails:
+          type: array
+          items:
+            type: string
+        pendingEmails:
+          type: array
+          items:
+            type: string
     KeyAlgorithm:
       type: string
       description: Key algorithm for encryption
@@ -2730,89 +3390,274 @@ components:
         keyAlgorithm:
           $ref: "#/components/schemas/KeyAlgorithm"
       description: Public key upload request with key data and algorithm
+    ClientApplicationPublicKeyRequest:
+      required:
+      - client_id
+      - keyAlgorithm
+      - publicKey
+      type: object
+      properties:
+        client_secret:
+          maxLength: 512
+          minLength: 0
+          type: string
+          description: Active client secret. May be omitted when using the owning
+            company API key.
+          writeOnly: true
+        publicKey:
+          maxLength: 16384
+          minLength: 0
+          type: string
+          description: Base64-encoded PEM public encryption key. Never include a private
+            key.
+        keyAlgorithm:
+          $ref: "#/components/schemas/KeyAlgorithm"
+        client_id:
+          maxLength: 256
+          minLength: 0
+          type: string
+    UpdateSubscriptionRequest:
+      type: object
+      properties:
+        notificationUrl:
+          type: string
+    UpdateCreditNoteRequestStatusRequest:
+      required:
+      - status
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - PENDING
+          - ACCEPTED
+          - PARTIALLY_ACCEPTED
+          - REJECTED
+          - COMPLETED
+          - CANCELLED
+    EncryptedCreditNoteInitiationRequestResponse:
+      type: object
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        cheqiReceiptId:
+          type: string
+        encryptedSymmetricKey:
+          type: string
+        publicKey:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - ACCEPTED
+          - PARTIALLY_ACCEPTED
+          - REJECTED
+          - COMPLETED
+          - CANCELLED
+        createdAt:
+          type: string
+          format: date-time
+        encryptedCreditNoteInitiationRequest:
+          type: string
+      description: Encrypted customer return request awaiting action by the original
+        receipt issuer.
     DocumentType:
       type: string
       description: Type of document for this receipt
       enum:
       - RECEIPT
       - CREDIT_NOTE
-    ReceiptQueueDto:
+      - SELF_BILLED_INVOICE
+    EncryptedReceiptDeliveryResponse:
       type: object
       properties:
         cheqiReceiptId:
           type: string
-          description: Stable Cheqi identifier of the queued receipt or credit note.
-          example: CHQ-12345678-123456-123456
         parentCheqiReceiptId:
           type: string
-          description: "For credit notes, the original receipt being credited. Null\
-            \ for regular receipts."
-          example: CHQ-87654321-654321-654321
         documentType:
           $ref: "#/components/schemas/DocumentType"
-        deviceId:
+        encryptedEnvelope:
           type: string
-          description: Target recipient device id when this queue item is addressed
-            to a device.
-          format: uuid
-        clientApplicationId:
+        encryptedEnvelopeKey:
           type: string
-          description: Target client application id when this queue item is addressed
-            to a client application.
-          format: uuid
-        companyId:
-          type: string
-          description: Owning company id when this queue item is addressed to a company
-            context.
-          format: uuid
-        encryptedReceipt:
-          type: string
-          description: Base64 ciphertext of the receipt envelope.
-        encryptedSymmetricKey:
-          type: string
-          description: Wrapped symmetric content-encryption key for encryptedReceipt.
         publicKey:
           type: string
-          description: Recipient public key that was used to wrap the symmetric key
-            for encryptedReceipt.
-        encryptedCustomerDetails:
+        recipientKeyAlgorithm:
           type: string
-          description: Encrypted customer context envelope containing receiving-party
-            and payment-means details for this matched recipient context.
-        encryptedCustomerAesKey:
+        receiptGeneratorVersion:
           type: string
-          description: Wrapped symmetric key for encryptedCustomerDetails.
-        customerUserId:
+        envelopeVersion:
+          type: integer
+          format: int32
+        finalHash:
           type: string
-          description: Matched customer user id when the resolved customer context
-            is a user.
+        deliveryPurpose:
+          type: string
+          enum:
+          - COMPANY_EXPENSE
+        expenseSubmissionId:
+          type: string
           format: uuid
-        customerCompanyId:
+        submittedByUserId:
           type: string
-          description: Matched customer company id when the resolved customer context
-            is a company.
           format: uuid
-        matchingId:
-          type: string
-          description: Recipient-resolution match id associated with this queued delivery.
-        routingIdentifier:
-          $ref: "#/components/schemas/RoutingIdentifier"
-        receiptFormats:
-          type: array
-          description: Receipt formats included inside the encrypted payload.
-          items:
-            $ref: "#/components/schemas/ReceiptFormat"
         supplierPartyId:
           type: string
-          description: Supplier party id associated with the merchant side of the
-            document.
           format: uuid
         creationDate:
           type: string
-          description: Timestamp when the queue item was created.
           format: date-time
-      description: "Queued encrypted receipt or credit note delivery payload for a\
-        \ device, client application, or company consumer."
+      description: Encrypted receipt or credit-note delivery envelope returned to
+        an authorized recipient.
+    OAuthGrantCompanyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyName:
+          type: string
+        companyLegalName:
+          type: string
+        address:
+          $ref: "#/components/schemas/AddressDTO"
+        identifiers:
+          uniqueItems: true
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanyIdentifierDTO"
+        website:
+          type: string
+    OAuthGrantDetailsResponse:
+      type: object
+      properties:
+        grant_id:
+          type: string
+          format: uuid
+        grant_version:
+          type: integer
+          format: int64
+        company:
+          $ref: "#/components/schemas/OAuthGrantCompanyResponse"
+        stores:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreDTO"
+        scopes:
+          uniqueItems: true
+          type: array
+          items:
+            type: string
+        store_access_mode:
+          type: string
+          enum:
+          - ALL_STORES
+          - SELECTED_STORES
+    PageWebhookCompanyInvitationAccepted:
+      type: object
+      properties:
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/WebhookCompanyInvitationAccepted"
+        number:
+          type: integer
+          format: int32
+        pageable:
+          $ref: "#/components/schemas/PageableObject"
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        numberOfElements:
+          type: integer
+          format: int32
+        first:
+          type: boolean
+        last:
+          type: boolean
+        empty:
+          type: boolean
+    PageableObject:
+      type: object
+      properties:
+        offset:
+          type: integer
+          format: int64
+        pageNumber:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        paged:
+          type: boolean
+        sort:
+          $ref: "#/components/schemas/SortObject"
+        unpaged:
+          type: boolean
+    SortObject:
+      type: object
+      properties:
+        empty:
+          type: boolean
+        sorted:
+          type: boolean
+        unsorted:
+          type: boolean
+    WebhookCompanyInvitationAccepted:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        companyId:
+          type: string
+          format: uuid
+        invitedEmail:
+          type: string
+        cheqiUserId:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+        cheqiReceiptId:
+          type: string
+      description: A company invitation accepted after membership was committed. The
+        eventId is stable across retries.
+    DestinationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        publicKey:
+          type: string
+        keyAlgorithm:
+          type: string
+        active:
+          type: boolean
+        acceptsEmployeeSubmissions:
+          type: boolean
+        formatPreferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceiptFormat"
     RoutingIdentifier:
       type: object
       properties:
@@ -2832,96 +3677,54 @@ components:
       - CARD
       - EMAIL
       - CASH
-    EncryptedCreditNoteDto:
-      required:
-      - encryptedCreditNote
-      - encryptedCustomerAesKey
-      - encryptedCustomerDetails
-      - encryptedSymmetricKey
-      - publicKey
-      - recipientId
-      - supplierPartyId
+    WebhookReceiptEnvelope:
       type: object
       properties:
-        recipientId:
+        companyId:
           type: string
-          description: The recipient ID of the credit note
           format: uuid
-        creditNoteId:
+        userId:
           type: string
-          description: The credit note ID
-          example: UUID
-        originalReceiptId:
+          format: uuid
+        deliveryPurpose:
           type: string
-          description: The original receipt ID
-          example: UUID
-        receiverType:
-          type: string
-          description: Type of receiver for this receipt
-          example: WEBHOOK/DEVICE
           enum:
-          - DEVICE
-          - CLIENT_APPLICATION
-          - COMPANY
-          - EMAIL_FALLBACK
-        encryptedCreditNote:
+          - COMPANY_EXPENSE
+        expenseSubmissionId:
           type: string
-          description: The encrypted credit note
-          example: encryptedCreditNote
-        encryptedSymmetricKey:
+          format: uuid
+        submittedByUserId:
           type: string
-          description: Base64-encoded device-specific encrypted symmetric key
-        encryptedCustomerDetails:
+          format: uuid
+        cheqiReceiptId:
           type: string
-          description: Base64-encoded encrypted customer details.
-        encryptedCustomerAesKey:
+        routingIdentifier:
+          $ref: "#/components/schemas/RoutingIdentifier"
+        encryptedEnvelope:
           type: string
-          description: Base64-encoded encrypted customer details AES key
-        finalHash:
+        encryptedEnvelopeKey:
           type: string
         publicKey:
           type: string
-          description: Base64-encoded public key used to encrypt the request
-        supplierPartyId:
+        recipientKeyAlgorithm:
           type: string
-          description: Supplier party ID for storage
-          format: uuid
-    CompanyReceiptDeliverySettingsResponse:
-      type: object
-      properties:
-        receiptRecipient:
-          type: boolean
-        devices:
-          type: array
-          items:
-            $ref: "#/components/schemas/CompanyReceiptDeliveryDeviceDto"
-    CompanyIdentifierRequirement:
-      type: object
-      properties:
-        identifierType:
-          $ref: "#/components/schemas/CompanyIdentifierType"
-        registrationScheme:
+        envelopeVersion:
+          type: integer
+          format: int32
+        receiptGeneratorVersion:
           type: string
-          description: Optional registry or local scheme
+        finalHash:
+          type: string
+        clientId:
+          type: string
+          description: Public OAuth client ID of the client application that owns
+            the webhook subscription.
           nullable: true
-          example: KVK
-        label:
+        created_at:
           type: string
-          description: User-facing label
-          example: KVK number
-        placeholder:
-          type: string
-          description: Input placeholder
-          example: e.g. 12345678
-        required:
-          type: boolean
-          description: Whether this identifier should be collected for this country
-        receiptRelevant:
-          type: boolean
-          description: Whether this identifier is typically printed on receipts or
-            invoices
-      description: Country-specific company identifier option for onboarding and company
-        creation.
+          format: date-time
+      description: Recipient-specific encrypted receipt or credit-note envelope delivered
+        by webhook.
     PublicKeyResponse:
       type: object
       properties:
@@ -2951,8 +3754,6 @@ components:
         companyName:
           type: string
         companyLegalName:
-          type: string
-        taxNumber:
           type: string
         identifiers:
           type: array
@@ -3012,48 +3813,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AuthorizedEmailDTO"
-    EncryptedReceiptDto:
-      type: object
-      properties:
-        additionalProperties:
-          type: object
-          additionalProperties:
-            type: object
-        recipientId:
-          type: string
-          format: uuid
-        receiptId:
-          type: string
-        receiverType:
-          type: string
-          description: Type of receiver for this receipt
-          enum:
-          - DEVICE
-          - CLIENT_APPLICATION
-          - COMPANY
-          - EMAIL_FALLBACK
-        encryptedReceipt:
-          type: string
-        encryptedSymmetricKey:
-          type: string
-        encryptedCustomerDetails:
-          type: string
-        encryptedCustomerAesKey:
-          type: string
-        finalHash:
-          type: string
-        publicKey:
-          type: string
-        supplierPartyId:
-          type: string
-          format: uuid
-        receiptFormats:
-          type: array
-          items:
-            $ref: "#/components/schemas/ReceiptFormat"
-        notificationDisplayCode:
-          $ref: "#/components/schemas/NotificationDisplayCode"
-    WebhookEventDTO:
+    WebhookCreditNoteInitiationRequest:
       type: object
       properties:
         companyId:
@@ -3062,103 +3822,310 @@ components:
         userId:
           type: string
           format: uuid
+        cheqiReceiptId:
+          type: string
+        publicKey:
+          type: string
+        encryptedCreditNoteInitiationRequest:
+          type: string
+        encryptedSymmetricKey:
+          type: string
+        clientId:
+          type: string
+          description: Public OAuth client ID of the client application that owns
+            the webhook subscription.
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      description: Encrypted customer return request routed to the original receipt
+        issuer.
+    WebhookData:
+      type: object
+      properties:
+        companyInvitationAccepted:
+          $ref: "#/components/schemas/WebhookCompanyInvitationAccepted"
+        encryptedReceipt:
+          $ref: "#/components/schemas/WebhookReceiptEnvelope"
+        encryptedCreditNote:
+          $ref: "#/components/schemas/WebhookReceiptEnvelope"
+        encryptedSelfBilledInvoice:
+          $ref: "#/components/schemas/WebhookReceiptEnvelope"
+        creditNoteInitiationRequest:
+          $ref: "#/components/schemas/WebhookCreditNoteInitiationRequest"
+      description: Container for the event-specific webhook object.
+    WebhookEvent:
+      type: object
+      properties:
         event:
           type: string
           enum:
           - RECEIPT_CREATED
-          - RECEIPT_FINALIZED
           - RETURN_REQUESTED
           - CREDIT_NOTE_CREATED
-          - CREDIT_NOTE_FINALIZED
-        created_at:
-          type: string
-          format: date-time
-        cheqiReceiptId:
-          type: string
-        routingIdentifier:
-          $ref: "#/components/schemas/RoutingIdentifier"
-        encryptedReceipt:
-          $ref: "#/components/schemas/EncryptedReceiptDto"
-        encryptedCreditNoteInitiationRequest:
-          $ref: "#/components/schemas/EncryptedCreditNoteInitiationRequest"
-        encryptedCreditNoteDto:
-          $ref: "#/components/schemas/EncryptedCreditNoteDto"
-        finalHash:
-          type: string
-        finalizedAt:
-          type: string
-          format: date-time
-        deviceId:
-          type: string
-          format: uuid
+          - COMPANY_INVITATION_ACCEPTED
+          - SELF_BILLED_INVOICE_CREATED
+        data:
+          $ref: "#/components/schemas/WebhookData"
       description: Payload delivered to registered webhook notification URLs when
         subscribed events occur.
+    ExpenseSubmissionEnvelope:
+      required:
+      - expenseSubmissionId
+      - submittedAt
+      - submittedByUserId
+      - targetCompanyId
+      type: object
+      properties:
+        expenseSubmissionId:
+          type: string
+          description: Unique company-expense submission identifier.
+          format: uuid
+        targetCompanyId:
+          type: string
+          description: Company receiving the receipt as an employee expense.
+          format: uuid
+        submittedByUserId:
+          type: string
+          description: Cheqi user who submitted the company expense.
+          format: uuid
+        submittedAt:
+          type: string
+          description: Server-issued time at which the expense submission was created.
+          format: date-time
+        reason:
+          type: string
+          description: Optional private expense reason supplied by the submitting
+            user.
+          nullable: true
+      description: Optional company-expense attribution carried inside the encrypted
+        receipt envelope.
+      nullable: true
+    ReceiptDocumentProfile:
+      type: string
+      description: Versioned document-generation profile. EN16931_CORE_2017_V1 uses
+        EN 16931-1:2017+A1:2019 and its UBL 2.1 binding; no network-specific rules.
+      enum:
+      - EN16931_CORE_2017_V1
     ReceiptEnvelope:
+      required:
+      - cheqiReceiptId
+      - documents
+      - envelopeVersion
+      - receiptGeneratorVersion
+      - receiptUuid
       type: object
       properties:
-        cheqi:
-          $ref: "#/components/schemas/CheqiReceipt"
-        ublPurchaseReceipt:
+        cheqiReceiptId:
           type: string
-          description: Serialized UBL PurchaseReceipt XML payload. Include this when
-            the recipient accepts UBL_PURCHASE_RECEIPT.
-          example: <?xml version="1.0" encoding="UTF-8"?><PurchaseReceipt xmlns="urn:oasis:names:specification:ubl:schema:xsd:PurchaseReceipt-2">...</PurchaseReceipt>
-        ublInvoice:
+          description: Stable Cheqi receipt or credit-note identifier.
+          example: CHQ-20260724-135304-36DEC3
+        documents:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ReceiptEnvelopeDocument"
+          description: "Version 1 holds generated CHEQI/UBL documents. Version 2 download\
+            \ envelopes hold RECEIPT_PAYLOAD or CREDIT_NOTE_PAYLOAD generation input\
+            \ and optional IDENTIFICATION_DETAILS. Each document's content is serialized\
+            \ JSON or XML, not a nested parsed document."
+        envelopeVersion:
+          maximum: 2
+          minimum: 1
+          type: integer
+          description: Schema version of this encrypted plaintext envelope. Version
+            2 download envelopes carry RECEIPT_PAYLOAD or CREDIT_NOTE_PAYLOAD generation
+            input instead of a generated CHEQI document.
+          format: int32
+          example: 1
+        expenseSubmission:
+          $ref: "#/components/schemas/ExpenseSubmissionEnvelope"
+        receiptGeneratorVersion:
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._+\\-]{0,63}$"
           type: string
-          description: Serialized UBL Invoice XML payload. Include this when the recipient
-            accepts UBL_INVOICE.
-          example: <?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2">...</Invoice>
-        vatMetaData:
-          $ref: "#/components/schemas/VatMetadata"
-      description: "Receipt envelope, that is the encrypted receipt content"
-    PaymentMeansEnvelope:
+          description: Generated-document engine version for version 1; payload schema
+            marker for version 2 download envelopes.
+          example: 0.3.1
+        receiptUuid:
+          type: string
+          description: Shared UUID embedded in every generated representation of this
+            receipt.
+          format: uuid
+          example: 2a061905-30da-430d-b6b9-0be2189a6902
+        documentProfiles:
+          type: array
+          description: Versioned profiles of documents inside this encrypted envelope.
+            Recipients validate their decrypted documents against these profiles.
+          items:
+            $ref: "#/components/schemas/ReceiptDocumentProfile"
+      description: Versioned plaintext receipt package encrypted independently for
+        one recipient.
+      x-tags:
+      - Receipt Management
+    ReceiptEnvelopeDocument:
+      required:
+      - content
+      - mediaType
       type: object
       properties:
-        paymentMeansCode:
+        content:
           type: string
-          description: UBL payment means code describing the matched payment method.
-          example: "48"
-        description:
+          description: Complete generated JSON or XML document serialized as a string.
+            Parse this value according to mediaType after parsing the outer envelope.
+          example: "{\"documentNumber\":\"INV-2026-000042\",\"currency\":\"EUR\",\"\
+            totalAmount\":121.0}"
+        mediaType:
           type: string
-          description: Human-readable description of the matched payment method.
-          example: Card payment
-        cardProvider:
+          description: Media type of content.
+          example: application/json
+          enum:
+          - application/json
+          - application/xml
+      description: One generated document inside a recipient receipt envelope.
+      x-tags:
+      - Receipt Management
+    BarcodeType:
+      type: string
+      description: The type of barcode or scannable code
+      example: QR_CODE
+      enum:
+      - QR_CODE
+      - EAN_13
+      - EAN_8
+      - CODE_128
+      - UPC_A
+      - DATA_MATRIX
+    ReceiptPayload:
+      required:
+      - currency
+      - documentNumber
+      - issueDate
+      - paymentDetails
+      - products
+      - receiptSubtotal
+      - taxes
+      - taxesApplied
+      - totalAmount
+      - totalBeforeTax
+      - totalTaxAmount
+      type: object
+      properties:
+        documentNumber:
           type: string
-          description: Card network or provider when the match resolved to a card
-            payment.
-          example: VISA
-        cardLastFour:
+          description: Issuer-assigned receipt number.
+          example: RECEIPT-123456
+        identifiers:
+          type: array
+          description: Additional issuer-supplied receipt references.
+          items:
+            $ref: "#/components/schemas/Identifier"
+        issueDate:
           type: string
-          description: Last four digits of the matched card when available.
-          example: "4242"
-        accountIdentifier:
+          description: Date and time at which the issuer issued the receipt.
+          format: date-time
+        currency:
+          pattern: "[A-Z]{3}"
           type: string
-          description: "Matched bank-account identifier when the payment means is\
-            \ account-based, for example an IBAN."
-          example: NL91ABNA0417164300
-        accountIdentifierType:
+          description: ISO 4217 currency code.
+          example: EUR
+        receiptSubtotal:
+          type: number
+          description: Issuer-supplied receipt subtotal.
+          format: decimal
+        totalBeforeTax:
+          type: number
+          description: Issuer-supplied total excluding tax.
+          format: decimal
+        totalTaxAmount:
+          type: number
+          description: Issuer-supplied total tax amount.
+          format: decimal
+        totalAmount:
+          type: number
+          description: Issuer-supplied final receipt total.
+          format: decimal
+        totalDiscountAmount:
+          type: number
+          description: Issuer-supplied sum of the receipt-level discounts. Cheqi never
+            calculates or fills in this value; it only checks it against the discounts.
+            Required whenever receipt-level discounts are present.
+          format: decimal
+          example: 1.0
+        totalChargeAmount:
+          type: number
+          description: Issuer-supplied sum of the receipt-level charges. Cheqi never
+            calculates or fills in this value; it only checks it against the charges.
+            Required whenever receipt-level charges are present.
+          format: decimal
+          example: 2.0
+        taxesApplied:
+          type: boolean
+          description: Issuer-supplied indication whether taxes apply to this receipt.
+        products:
+          maxItems: 1024
+          minItems: 1
+          type: array
+          description: "Issuer-supplied receipt line items. Each line must have exactly\
+            \ one VAT entry with an explicit category and tax amount, including zero\
+            \ tax."
+          items:
+            $ref: "#/components/schemas/Product"
+        discounts:
+          maxItems: 256
+          minItems: 0
+          type: array
+          description: Issuer-supplied receipt-level discounts.
+          items:
+            $ref: "#/components/schemas/Discount"
+        charges:
+          maxItems: 256
+          minItems: 0
+          type: array
+          description: Issuer-supplied receipt-level charges.
+          items:
+            $ref: "#/components/schemas/Charge"
+        taxes:
+          maxItems: 64
+          minItems: 1
+          type: array
+          description: "Issuer-supplied VAT breakdown, including zero tax. Each entry\
+            \ must state category, rate, taxableAmount and amount."
+          items:
+            $ref: "#/components/schemas/Tax"
+        transactionDate:
           type: string
-          description: "Type of account identifier, for example IBAN."
-          example: IBAN
-        xmlPaymentMeans:
+          description: Transaction date when it differs from the issue date.
+          format: date-time
+        purchaseDate:
           type: string
-          description: Serialized UBL XML payment means fragment that corresponds
-            to this payment method. Include it when the final encrypted envelope contains
-            a UBL receipt format.
-          example: <cac:PaymentMeans><cbc:PaymentMeansCode>48</cbc:PaymentMeansCode></cac:PaymentMeans>
-      description: Payment means data derived from the customer match. This metadata
-        is generated by Cheqi and combined into the customer context envelope before
-        encryption.
-    ReceiptContextEnvelope:
+          description: Purchase date when it differs from the issue date.
+          format: date-time
+        period:
+          $ref: "#/components/schemas/Period"
+        barcodes:
+          type: array
+          description: Issuer-supplied receipt-level barcodes or QR-code payloads.
+          items:
+            $ref: "#/components/schemas/Barcode"
+        paymentDetails:
+          $ref: "#/components/schemas/PaymentDetails"
+        jurisdictionalData:
+          $ref: "#/components/schemas/JurisdictionalData"
+      description: "Definitive merchant-supplied receipt values encrypted independently\
+        \ for each matched owner device. Cheqi never receives this object in plaintext.\
+        \ All monetary, tax, fiscalization, signature, sequence, and QR values must\
+        \ be provided by the issuer. Every new payload must satisfy the shared issuer\
+        \ validator, regardless of receiver formats; no financial values are inferred\
+        \ or repaired."
+      x-tags:
+      - Receipt Management
+    CreditNoteContextEnvelope:
       type: object
       properties:
         receivingParty:
           $ref: "#/components/schemas/ReceivingPartyEnvelope"
-        paymentMeans:
-          $ref: "#/components/schemas/PaymentMeansEnvelope"
-      description: Receipt context envelope that is combined with the receipt template
-        before encrypting the final recipient payload. This object is generated by
-        Cheqi from the resolved customer match and must not be supplied by merchants
+      description: Credit note context envelope that is combined with the credit note
+        template before encrypting the final recipient payload. This object is generated
+        by Cheqi from the resolved customer match and must not be supplied by merchants
         directly.
     ReceivingPartyEnvelope:
       type: object
@@ -3172,25 +4139,178 @@ components:
           $ref: "#/components/schemas/ReceivingParty"
       description: Receiving-party context in XML and Cheqi JSON forms for the resolved
         recipient.
-    CreditNoteContextEnvelope:
+    EncryptedCreditNoteInitiationRequest:
+      required:
+      - cheqiReceiptId
+      - encryptedCreditNoteInitiationRequest
+      - encryptedSymmetricKey
+      - publicKey
       type: object
       properties:
-        receivingParty:
-          $ref: "#/components/schemas/ReceivingPartyEnvelope"
-        paymentMeans:
-          $ref: "#/components/schemas/PaymentMeansEnvelope"
-      description: Credit note context envelope that is combined with the credit note
-        template before encrypting the final recipient payload. This object is generated
-        by Cheqi from the resolved customer match and must not be supplied by merchants
-        directly.
+        cheqiReceiptId:
+          type: string
+          description: The Cheqi receipt ID for the original receipt
+        publicKey:
+          type: string
+          description: The public key of the requesting device
+        encryptedCreditNoteInitiationRequest:
+          type: string
+          description: Base64-encoded ciphertext containing the plaintext contract
+            documented as `CreditNoteInitiationRequest` in `components/schemas`
+        encryptedSymmetricKey:
+          type: string
+          description: The AES symmetric key encrypted with the recipient's RSA public
+            key
+      description: Encrypted credit note initiation request from a customer's device
+      x-tags:
+      - Credit Note Management
+    CreditNoteInitiationRequest:
+      required:
+      - cheqiReceiptId
+      - lineItems
+      - receiptId
+      - refundPreference
+      type: object
+      properties:
+        cheqiReceiptId:
+          type: string
+          description: Cheqi identifier of the original receipt
+        receiptId:
+          type: string
+          description: Issuer-supplied identifier of the original receipt
+        customerNote:
+          maxLength: 1000
+          minLength: 0
+          type: string
+          description: Optional note about the return request
+        lineItems:
+          type: array
+          description: Requested return quantities and reasons. Multiple entries may
+            use the same productId when different quantities have different reasons.
+          items:
+            $ref: "#/components/schemas/ReturnLineItem"
+        refundPreference:
+          $ref: "#/components/schemas/RefundPreference"
+        refundBankAccount:
+          $ref: "#/components/schemas/RefundBankAccount"
+      description: Plaintext customer return request encrypted for the original receipt
+        issuer. Cheqi routes the ciphertext and never receives or validates this object
+        in plaintext.
+      x-tags:
+      - Credit Note Management
+    RefundBankAccount:
+      required:
+      - accountHolder
+      - iban
+      type: object
+      properties:
+        iban:
+          type: string
+          description: IBAN of the bank account
+        bic:
+          type: string
+          description: BIC/SWIFT code of the bank
+        accountHolder:
+          type: string
+          description: Name of the account holder
+      description: Bank account details for refund via bank transfer
+    RefundPreference:
+      type: string
+      description: The preferred refund method
+      enum:
+      - ORIGINAL_PAYMENT_METHOD
+      - BANK_TRANSFER
+      - STORE_CREDIT
+    ReturnLineItem:
+      required:
+      - productId
+      - quantity
+      - reasonCode
+      type: object
+      properties:
+        productId:
+          maxLength: 255
+          minLength: 0
+          type: string
+          description: Merchant-supplied identifier of the product being returned
+        quantity:
+          minimum: 0
+          exclusiveMinimum: true
+          type: number
+          description: Quantity being returned. Multiple entries may reference the
+            same productId when quantities have different reasons.
+        reasonCode:
+          $ref: "#/components/schemas/ReturnReasonCode"
+        reasonDescription:
+          maxLength: 1000
+          minLength: 0
+          type: string
+          description: Optional explanation for this return reason
+      description: A line item being returned as part of a credit note request
+    ReturnReasonCode:
+      type: string
+      description: Customer-provided reason for returning a product quantity
+      enum:
+      - DEFECTIVE
+      - DAMAGED
+      - WRONG_ITEM
+      - NOT_AS_DESCRIBED
+      - UNWANTED
+      - EXPIRED
+      - INCOMPLETE
   securitySchemes:
     cheqi_oauth:
       type: oauth2
+      description: "OAuth 2.0 for company integrations. Authorization creates explicit\
+        \ company grants. POS-enabled applications using client_credentials with receipt:issue,\
+        \ company:read, store:read or store:manage can omit grant_id and select an\
+        \ authorized issuer per request using Cheqi-Company-Id. Providing grant_id\
+        \ returns a company-bound token."
       flows:
-        implicit:
-          authorizationUrl: https://test.api.cheqi.io/oauth2/authorize
+        clientCredentials:
+          tokenUrl: https://sandbox.api.cheqi.io/oauth2/token
           scopes:
-            write_receipts: Write receipts
-            read_receipts: Read receipts
-            manage_client_applications: Manage client applications
-            read_client_applications: Read client applications
+            receipt:read: "Receive receipts automatically from the companies, payment\
+              \ accounts, or email addresses a user authorizes"
+            receipt:read:user-shared: Allow users to share individual receipts with
+              connected applications and company integrations
+            receipt:issue: Issue digital receipts on behalf of an authorized company
+            receipt:qr-fallback:manage: Turn QR receipt fallback on or off for the
+              entire authorized company
+            store:read: View store and location information for an authorized company
+            store:manage: Create and manage stores and locations for an authorized
+              company
+            company:read: View profile and authorization metadata for an authorized
+              company
+            company:members:invite: Invite ordinary members to an authorized company
+        authorizationCode:
+          authorizationUrl: https://api.cheqi.io/oauth2/authorize
+          tokenUrl: https://sandbox.api.cheqi.io/oauth2/token
+          scopes:
+            receipt:read: "Receive receipts automatically from the companies, payment\
+              \ accounts, or email addresses a user authorizes"
+            receipt:read:user-shared: Allow users to share individual receipts with
+              connected applications and company integrations
+            receipt:issue: Issue digital receipts on behalf of an authorized company
+            receipt:qr-fallback:manage: Turn QR receipt fallback on or off for the
+              entire authorized company
+            store:read: View store and location information for an authorized company
+            store:manage: Create and manage stores and locations for an authorized
+              company
+            company:read: View profile and authorization metadata for an authorized
+              company
+            company:members:invite: Invite ordinary members to an authorized company
+    cheqi_pos_client:
+      type: http
+      description: "A Cheqi platform administrator must first enable POS authentication\
+        \ for the approved confidential application. Connect each retailer through\
+        \ OAuth consent and save the returned issuer_company_id. On each eligible\
+        \ HTTPS request, use HTTP Basic with the client ID as username and client\
+        \ secret as password. Send the legal issuer in Cheqi-Company-Id. Cheqi checks\
+        \ POS enablement, the active retailer grant and the operation’s scope on every\
+        \ request. Store creation requires all-stores consent."
+      scheme: basic
+    cheqi_api_key:
+      type: http
+      description: "Company API key. Send it as `Authorization: Bearer sk_...`."
+      scheme: bearer

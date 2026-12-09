@@ -4,23 +4,24 @@ import "fmt"
 
 // Error codes for SDK exceptions.
 const (
-	ErrorCodeValidation         = "VALIDATION_ERROR"
-	ErrorCodeAuthFailed         = "AUTHENTICATION_FAILED"
-	ErrorCodeCustomerNotFound   = "CUSTOMER_NOT_FOUND"
-	ErrorCodeEncryptionFailed   = "ENCRYPTION_FAILED"
-	ErrorCodeDecryptionFailed   = "DECRYPTION_FAILED"
-	ErrorCodeNetworkError       = "NETWORK_ERROR"
-	ErrorCodeInvalidRequest     = "INVALID_REQUEST"
-	ErrorCodeUnknown            = "UNKNOWN_ERROR"
+	ErrorCodeValidation       = "VALIDATION_ERROR"
+	ErrorCodeAuthFailed       = "AUTHENTICATION_FAILED"
+	ErrorCodeCustomerNotFound = "CUSTOMER_NOT_FOUND"
+	ErrorCodeEncryptionFailed = "ENCRYPTION_FAILED"
+	ErrorCodeDecryptionFailed = "DECRYPTION_FAILED"
+	ErrorCodeNetworkError     = "NETWORK_ERROR"
+	ErrorCodeInvalidRequest   = "INVALID_REQUEST"
+	ErrorCodeUnknown          = "UNKNOWN_ERROR"
 )
 
 // SDKError is the base error type for the Cheqi SDK.
 type SDKError struct {
-	Message       string
-	ErrorCode     string
-	HTTPStatus    int
-	CorrelationID string
-	Cause         error
+	ValidationReport *InvoiceValidationReport
+	Message          string
+	ErrorCode        string
+	HTTPStatus       int
+	CorrelationID    string
+	Cause            error
 }
 
 func (e *SDKError) Error() string {
@@ -46,12 +47,13 @@ func NewSDKError(message, errorCode string, httpStatus int, cause error) *SDKErr
 
 // APIError represents an HTTP API error.
 type APIError struct {
-	Message       string
-	ErrorCode     string
-	HTTPStatus    int
-	CorrelationID string
-	Retryable     bool
-	Cause         error
+	RetryAfterSeconds *int32
+	Message           string
+	ErrorCode         string
+	HTTPStatus        int
+	CorrelationID     string
+	Retryable         bool
+	Cause             error
 }
 
 func (e *APIError) Error() string {
@@ -71,7 +73,7 @@ func NewAPIError(message string, httpStatus int, errorCode string, cause error) 
 		Message:    message,
 		ErrorCode:  errorCode,
 		HTTPStatus: httpStatus,
-		Retryable:  httpStatus == 429 || httpStatus >= 500,
+		Retryable:  httpStatus == 408 || httpStatus == 429 || httpStatus >= 500,
 		Cause:      cause,
 	}
 }

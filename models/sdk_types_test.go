@@ -52,3 +52,12 @@ func TestDeref_NilBool(t *testing.T) {
 		t.Errorf("Deref(nil bool) = %v, want false", result)
 	}
 }
+
+func TestDecimalKeepsScaleInPlainNotation(t *testing.T) {
+	for input, want := range map[Decimal]string{"1.2300e1": "12.300", "0.001E2": "0.1", "1e-3": "0.001", "-0.00": "0.00", "-0.000e2": "0.0", "-3.10E2": "-310", "90.00": "90.00"} {
+		got, err := input.MarshalJSON()
+		if err != nil || string(got) != want {
+			t.Errorf("%s became %s, expected %s (%v)", input, got, want, err)
+		}
+	}
+}

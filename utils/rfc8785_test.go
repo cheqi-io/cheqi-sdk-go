@@ -76,7 +76,8 @@ func TestRFC8785Canonicalize_IntegerNumbers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("canonicalize failed: %v", err)
 	}
-	want := `{"a":1,"b":42}`
+	// Java preserves the decimal point of floating JSON nodes.
+	want := `{"a":1.0,"b":42}`
 	if got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}

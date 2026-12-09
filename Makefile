@@ -1,17 +1,17 @@
-ENV ?= test
+ENV ?= $(if $(env),$(env),test)
 
 SPEC_LOCAL_URL := http://localhost:8080/v3/api-docs.yaml
 SPEC_TEST_URL := https://test.api.cheqi.io/v3/api-docs.yaml
 SPEC_SANDBOX_URL := https://sandbox.api.cheqi.io/v3/api-docs.yaml
 SPEC_PROD_URL := https://api.cheqi.io/v3/api-docs.yaml
 
-ifeq ($(ENV),local)
+ifneq (,$(filter local LOCAL,$(ENV)))
 SPEC_URL := $(SPEC_LOCAL_URL)
-else ifeq ($(ENV),test)
+else ifneq (,$(filter test TEST,$(ENV)))
 SPEC_URL := $(SPEC_TEST_URL)
-else ifeq ($(ENV),sandbox)
+else ifneq (,$(filter sandbox SANDBOX,$(ENV)))
 SPEC_URL := $(SPEC_SANDBOX_URL)
-else ifeq ($(ENV),prod)
+else ifneq (,$(filter prod PROD,$(ENV)))
 SPEC_URL := $(SPEC_PROD_URL)
 else
 $(error Unsupported ENV '$(ENV)'. Use one of: local, test, sandbox, prod)

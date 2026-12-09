@@ -59,7 +59,7 @@ func hasValidIdentifiers(details *models.IdentificationDetails) bool {
 	if details == nil {
 		return false
 	}
-	return hasCardDetails(details) ||
+	return details.PaymentType != nil || hasCardDetails(details) ||
 		hasPaymentAccountDetails(details) ||
 		ptrNotEmpty(details.RecipientEmail) ||
 		ptrNotEmpty(details.PairingCode) ||

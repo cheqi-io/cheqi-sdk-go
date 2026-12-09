@@ -1,8 +1,6 @@
 package decryption
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -12,13 +10,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/cheqi-io/cheqi-sdk-go/internal/cryptoutil"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
-)
-
-const (
-	gcmIVLength = 12
-	gcmTagSize  = 16
 )
 
 // Service provides hybrid decryption for receipts and credit notes.
@@ -33,7 +27,7 @@ func NewService() *Service {
 type DecryptedReceipt struct {
 	ReceiptContent  string
 	CustomerDetails string
-	ReceiptEnvelope *models.ReceiptEnvelope
+	ReceiptEnvelope *models.LegacyReceiptEnvelope
 }
 
 // DecryptedCreditNote contains the decrypted credit note content.
@@ -43,10 +37,10 @@ type DecryptedCreditNote struct {
 
 // DecryptedDeliveredCreditNote contains the decrypted delivered credit note and optional context envelope.
 type DecryptedDeliveredCreditNote struct {
-	CreditNoteContent       string
-	CreditNoteContext       string
-	CreditNoteEnvelope      *models.CreditNoteEnvelope
-	CreditNoteContextEnvelope *models.CreditNoteContextEnvelope
+	CreditNoteContent         string
+	CreditNoteContext         string
+	CreditNoteEnvelope        *models.CreditNoteEnvelope
+	CreditNoteContextEnvelope *models.LegacyCreditNoteContextEnvelope
 }
 
 // DecryptReceipt decrypts a hybrid-encrypted receipt using the client's private key.
@@ -90,7 +84,7 @@ func (s *Service) DecryptReceipt(encryptedReceipt *models.EncryptedReceipt, priv
 	}
 
 	// Parse receipt envelope
-	var envelope models.ReceiptEnvelope
+	var envelope models.LegacyReceiptEnvelope
 	_ = json.Unmarshal([]byte(receiptContent), &envelope)
 
 	return &DecryptedReceipt{
@@ -108,19 +102,19 @@ func (s *Service) DecryptCreditNote(encrypted *models.EncryptedCreditNoteInitiat
 	if strings.TrimSpace(privateKeyBase64) == "" {
 		return nil, &models.DecryptionError{Message: "private key cannot be empty"}
 	}
-	if strings.TrimSpace(models.Deref(encrypted.EncryptedSymmetricKey)) == "" {
+	if strings.TrimSpace(encrypted.EncryptedSymmetricKey) == "" {
 		return nil, &models.DecryptionError{Message: "encrypted symmetric key cannot be empty"}
 	}
-	if strings.TrimSpace(models.Deref(encrypted.EncryptedCreditNoteInitiationRequest)) == "" {
+	if strings.TrimSpace(encrypted.EncryptedCreditNoteInitiationRequest) == "" {
 		return nil, &models.DecryptionError{Message: "encrypted credit note content cannot be empty"}
 	}
 
-	aesKey, err := rsaDecryptKey(models.Deref(encrypted.EncryptedSymmetricKey), privateKeyBase64)
+	aesKey, err := rsaDecryptKey(encrypted.EncryptedSymmetricKey, privateKeyBase64)
 	if err != nil {
 		return nil, &models.DecryptionError{Message: "failed to decrypt AES key", Cause: err}
 	}
 
-	content, err := aesDecrypt(models.Deref(encrypted.EncryptedCreditNoteInitiationRequest), aesKey)
+	content, err := aesDecrypt(encrypted.EncryptedCreditNoteInitiationRequest, aesKey)
 	if err != nil {
 		return nil, &models.DecryptionError{Message: "failed to decrypt credit note content", Cause: err}
 	}
@@ -159,7 +153,7 @@ func (s *Service) DecryptDeliveredCreditNote(encrypted *models.EncryptedCreditNo
 	}
 
 	var contextContent string
-	var contextEnvelope *models.CreditNoteContextEnvelope
+	var contextEnvelope *models.LegacyCreditNoteContextEnvelope
 	if strings.TrimSpace(encrypted.EncryptedCustomerDetails) != "" &&
 		strings.TrimSpace(encrypted.EncryptedCustomerAesKey) != "" {
 		contextAESKey, err := rsaDecryptKey(encrypted.EncryptedCustomerAesKey, privateKeyBase64)
@@ -172,7 +166,7 @@ func (s *Service) DecryptDeliveredCreditNote(encrypted *models.EncryptedCreditNo
 			return nil, &models.DecryptionError{Message: "failed to decrypt customer context", Cause: err}
 		}
 
-		var parsed models.CreditNoteContextEnvelope
+		var parsed models.LegacyCreditNoteContextEnvelope
 		if err := json.Unmarshal([]byte(contextContent), &parsed); err != nil {
 			return nil, &models.DecryptionError{Message: "failed to parse credit note context envelope", Cause: err}
 		}
@@ -189,41 +183,7 @@ func (s *Service) DecryptDeliveredCreditNote(encrypted *models.EncryptedCreditNo
 
 // aesDecrypt decrypts AES-GCM encrypted data. Input is base64(IV + ciphertext + tag).
 func aesDecrypt(encryptedBase64 string, aesKey []byte) (string, error) {
-	combined, err := base64.StdEncoding.DecodeString(encryptedBase64)
-	if err != nil {
-		return "", fmt.Errorf("failed to decode base64: %w", err)
-	}
-
-	if len(combined) < gcmIVLength+gcmTagSize {
-		return "", fmt.Errorf("encrypted data too short")
-	}
-
-	// Extract IV, ciphertext, tag
-	iv := combined[:gcmIVLength]
-	ciphertext := combined[gcmIVLength : len(combined)-gcmTagSize]
-	tag := combined[len(combined)-gcmTagSize:]
-
-	// Reconstruct ciphertext+tag for Go's GCM (expects tag appended)
-	ciphertextWithTag := make([]byte, len(ciphertext)+len(tag))
-	copy(ciphertextWithTag, ciphertext)
-	copy(ciphertextWithTag[len(ciphertext):], tag)
-
-	block, err := aes.NewCipher(aesKey)
-	if err != nil {
-		return "", fmt.Errorf("failed to create AES cipher: %w", err)
-	}
-
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", fmt.Errorf("failed to create GCM: %w", err)
-	}
-
-	plaintext, err := gcm.Open(nil, iv, ciphertextWithTag, nil)
-	if err != nil {
-		return "", fmt.Errorf("AES-GCM decryption failed: %w", err)
-	}
-
-	return string(plaintext), nil
+	return cryptoutil.Decrypt(encryptedBase64, aesKey)
 }
 
 // rsaDecryptKey decrypts an RSA-OAEP encrypted AES key.
@@ -260,4 +220,70 @@ func rsaDecryptKey(encryptedKeyBase64, privateKeyBase64 string) ([]byte, error) 
 	}
 
 	return decrypted, nil
+}
+
+// DecryptDelivery opens a complete encrypted API delivery envelope.
+func (s *Service) DecryptDelivery(d *models.EncryptedReceiptDeliveryResponse, privateKey string) (*models.ReceiptEnvelope, error) {
+	if d == nil {
+		return nil, &models.DecryptionError{Message: "delivery is required"}
+	}
+	return s.decryptEnvelope(models.Deref(d.EncryptedEnvelope), models.Deref(d.EncryptedEnvelopeKey), privateKey)
+}
+func (s *Service) DecryptWebhookReceipt(d *models.WebhookReceiptEnvelope, privateKey string) (*models.ReceiptEnvelope, error) {
+	if d == nil {
+		return nil, &models.DecryptionError{Message: "webhook delivery is required"}
+	}
+	return s.decryptEnvelope(models.Deref(d.EncryptedEnvelope), models.Deref(d.EncryptedEnvelopeKey), privateKey)
+}
+func (s *Service) decryptEnvelope(data, key, privateKey string) (*models.ReceiptEnvelope, error) {
+	plaintext, err := decryptPayload(data, key, privateKey)
+	if err != nil {
+		return nil, err
+	}
+	var envelope models.ReceiptEnvelope
+	if err = json.Unmarshal([]byte(plaintext), &envelope); err != nil {
+		return nil, &models.DecryptionError{Message: "invalid receipt envelope", Cause: err}
+	}
+	return &envelope, nil
+}
+func decryptPayload(data, key, privateKey string) (string, error) {
+	aesKey, err := rsaDecryptKey(key, privateKey)
+	if err != nil {
+		return "", &models.DecryptionError{Message: "failed to decrypt symmetric key", Cause: err}
+	}
+	plaintext, err := aesDecrypt(data, aesKey)
+	if err != nil {
+		return "", &models.DecryptionError{Message: "failed to decrypt content", Cause: err}
+	}
+	return plaintext, nil
+}
+
+// CreditNoteInitiation carries encrypted return instructions in API and webhook messages.
+type CreditNoteInitiation interface {
+	CreditNoteCiphertext() (ciphertext, wrappedKey string)
+}
+
+func (s *Service) DecryptCreditNoteInitiation(r CreditNoteInitiation, privateKey string) (string, error) {
+	if r == nil {
+		return "", &models.DecryptionError{Message: "credit-note initiation request is required"}
+	}
+	data, key := r.CreditNoteCiphertext()
+	if strings.TrimSpace(data) == "" || strings.TrimSpace(key) == "" {
+		return "", &models.DecryptionError{Message: "encrypted credit-note request and key are required"}
+	}
+	return decryptPayload(data, key, privateKey)
+}
+func (s *Service) DecryptCreditNoteInitiationRequest(r CreditNoteInitiation, privateKey string) (*models.CreditNoteInitiationRequest, error) {
+	plaintext, err := s.DecryptCreditNoteInitiation(r, privateKey)
+	if err != nil {
+		return nil, err
+	}
+	var req models.CreditNoteInitiationRequest
+	if err = json.Unmarshal([]byte(plaintext), &req); err == nil {
+		err = req.Validate()
+	}
+	if err != nil {
+		return nil, &models.DecryptionError{Message: "invalid credit-note initiation request", Cause: err}
+	}
+	return &req, nil
 }

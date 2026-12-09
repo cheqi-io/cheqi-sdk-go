@@ -3,11 +3,12 @@ package utils
 import (
 	"encoding/json"
 	"fmt"
-	"math"
-	"math/big"
+	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 )
 
 // RFC8785Canonicalize canonicalizes a JSON string according to RFC 8785.
@@ -17,10 +18,15 @@ func RFC8785Canonicalize(jsonStr string) (string, error) {
 	}
 
 	var node interface{}
-	if err := json.Unmarshal([]byte(jsonStr), &node); err != nil {
+	decoder := json.NewDecoder(strings.NewReader(jsonStr))
+	decoder.UseNumber()
+	if err := decoder.Decode(&node); err != nil {
 		return "", fmt.Errorf("failed to parse JSON: %w", err)
 	}
 
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return "", fmt.Errorf("unexpected trailing JSON")
+	}
 	return canonicalizeNode(node), nil
 }
 
@@ -50,8 +56,6 @@ func canonicalizeNode(node interface{}) string {
 		return canonicalizeArray(v)
 	case string:
 		return canonicalizeString(v)
-	case float64:
-		return canonicalizeNumber(v)
 	case json.Number:
 		return canonicalizeJSONNumber(v)
 	case bool:
@@ -71,7 +75,9 @@ func canonicalizeObject(obj map[string]interface{}) string {
 	for k := range obj {
 		keys = append(keys, k)
 	}
-	sort.Strings(keys)
+	sort.Slice(keys, func(i, j int) bool {
+		return slices.Compare(utf16.Encode([]rune(keys[i])), utf16.Encode([]rune(keys[j]))) < 0
+	})
 
 	var sb strings.Builder
 	sb.WriteByte('{')
@@ -131,30 +137,25 @@ func canonicalizeString(s string) string {
 	return sb.String()
 }
 
-func canonicalizeNumber(f float64) string {
-	if f == 0 {
-		return "0"
-	}
-	if math.IsInf(f, 0) || math.IsNaN(f) {
-		return "null"
-	}
-
-	// Check if it's an integer value
-	if f == math.Trunc(f) && math.Abs(f) < 1e20 {
-		return strconv.FormatInt(int64(f), 10)
-	}
-
-	// Use big.Float for precision
-	bf := new(big.Float).SetFloat64(f)
-	return bf.Text('f', -1)
-}
-
 func canonicalizeJSONNumber(n json.Number) string {
-	if i, err := n.Int64(); err == nil {
-		return strconv.FormatInt(i, 10)
+	// Jackson preserves arbitrarily large integral nodes and renders floating
+	// nodes through BigDecimal.valueOf(double).toPlainString().
+	if !strings.ContainsAny(n.String(), ".eE") {
+		if n == "-0" {
+			return "0"
+		}
+		return n.String()
 	}
-	if f, err := n.Float64(); err == nil {
-		return canonicalizeNumber(f)
+	f, err := n.Float64()
+	if err != nil {
+		return n.String()
 	}
-	return n.String()
+	if f == 0 {
+		return "0.0"
+	}
+	plain := strconv.FormatFloat(f, 'f', -1, 64)
+	if !strings.Contains(plain, ".") && f < 1e7 && f > -1e7 {
+		return plain + ".0"
+	}
+	return plain
 }
