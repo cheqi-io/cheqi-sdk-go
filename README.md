@@ -1,6 +1,6 @@
 # Cheqi Go SDK
 
-Issue receipts and credit notes from Go, encrypt receipt downloads, and manage stores and receipt destinations. The SDK validates the issuer’s definitive receipt values locally and encrypts the validated JSON for each matched device.
+Issue receipts and credit notes from Go, encrypt receipt downloads, and manage stores and receipt destinations. The SDK validates the issuer’s definitive receipt values locally and encrypts the validated JSON for each matched recipient.
 
 ## Installation
 
@@ -47,6 +47,8 @@ if !report.Valid {
 Validation works offline. To check raw JSON, including malformed input, use `validation.ValidateJSON(ctx, receiptJSON)`. Issuance runs validation automatically. A rejected payload produces a `*models.SDKError` with the full `ValidationReport` before the SDK contacts Cheqi.
 
 ## Issue and recover receipts
+
+For digital receipts and credit notes, the SDK embeds the seller returned by Cheqi in `supplierParty` before encrypting each wallet or Direct copy. The matched seller replaces any seller supplied by the caller. When rebuilding a receipt from a recovered match, the SDK uses that match’s seller. Download fallback needs no seller lookup.
 
 ```go
 details := &models.IdentificationDetails{PairingCode: models.Ptr(pairingCode)}

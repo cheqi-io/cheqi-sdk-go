@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/cheqi-io/cheqi-sdk-go/download"
+	"github.com/cheqi-io/cheqi-sdk-go/internal/document"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/google/uuid"
 )
@@ -52,7 +53,11 @@ func (s *Service) IssueCreditNote(ctx context.Context, details *models.Identific
 	if strings.TrimSpace(models.Deref(m.MatchId)) == "" {
 		return nil, models.NewSDKError("missing match ID", models.ErrorCodeValidation, 400, nil)
 	}
-	deliveries, err := s.encryptionService.EncryptForDevices(string(data), models.Deref(m.Recipients))
+	body, err := document.WithSupplierParty(data, m.SupplierParty)
+	if err != nil {
+		return nil, err
+	}
+	deliveries, err := s.encryptionService.EncryptForDevices(string(body), models.Deref(m.Recipients))
 	if err != nil {
 		return nil, err
 	}

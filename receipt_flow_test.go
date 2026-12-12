@@ -99,6 +99,31 @@ func TestInvalidPayloadStopsBeforeHTTP(t *testing.T) {
 		t.Fatal(paths)
 	}
 }
+func decryptDocument(t *testing.T, d models.EncryptedReceiptPayload, private *rsa.PrivateKey) map[string]json.RawMessage {
+	t.Helper()
+	key, err := base64.StdEncoding.DecodeString(d.EncryptedAesKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aesKey, err := rsa.DecryptOAEP(sha256.New(), rand.Reader, private, key, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := cryptoutil.Decrypt(d.EncryptedContent, aesKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(got), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if string(doc["supplierParty"]) != `{"companyName":"Seller"}` {
+		t.Fatal("missing matched seller")
+	}
+	delete(doc, "supplierParty")
+	return doc
+}
+
 func TestIssueReceiptEncryptsValidatedSnapshotAndRecoversOriginalSubmission(t *testing.T) {
 	p := payload(t)
 	original, err := validation.RequireValidJSON(t.Context(), p)
@@ -119,7 +144,7 @@ func TestIssueReceiptEncryptsValidatedSnapshotAndRecoversOriginalSubmission(t *t
 		}
 		recipients = append(recipients, models.MatchedRecipient{Id: models.Ptr(id), PublicKey: models.Ptr(base64.StdEncoding.EncodeToString(pub))})
 	}
-	match, _ := json.Marshal(models.RecipientResolutionResponse{RouteFound: models.Ptr(true), MatchId: models.Ptr("match/1"), Recipients: &recipients})
+	match, _ := json.Marshal(models.RecipientResolutionResponse{RouteFound: models.Ptr(true), SupplierParty: &models.ReceiptSupplierParty{CompanyName: models.Ptr("Seller")}, MatchId: models.Ptr("match/1"), Recipients: &recipients})
 	storeID := uuid.New()
 	sdk := client(t, step{"/recipient/resolve", 200, string(match), func(b []byte) { p.DocumentNumber = "changed after validation" }}, step{"/receipt/encrypted", 202, `{"state":"IN_PROGRESS","retryAfterSeconds":7}`, func(b []byte) {
 		var envelope models.EncryptedReceiptEnvelope
@@ -130,17 +155,10 @@ func TestIssueReceiptEncryptsValidatedSnapshotAndRecoversOriginalSubmission(t *t
 			t.Fatal("incorrect device submission")
 		}
 		for _, d := range envelope.DeviceDeliveries {
-			key, err := base64.StdEncoding.DecodeString(d.EncryptedAesKey)
-			if err != nil {
-				t.Fatal(err)
-			}
-			aesKey, err := rsa.DecryptOAEP(sha256.New(), rand.Reader, keys[d.DeviceRecipientId], key, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, err := cryptoutil.Decrypt(d.EncryptedContent, aesKey)
-			if err != nil || got != string(original) {
-				t.Fatalf("unexpected encrypted snapshot: %v", err)
+			doc := decryptDocument(t, d, keys[d.DeviceRecipientId])
+			var want map[string]json.RawMessage
+			if err := json.Unmarshal(original, &want); err != nil || !reflect.DeepEqual(doc, want) {
+				t.Fatal("validated fields changed")
 			}
 		}
 	}}, step{"/recipient/matches/match%2F1", 200, `{"matchId":"match/1","state":"SUBMITTED","submission":{"matchId":"match/1","cheqiReceiptId":"accepted"}}`, nil})
@@ -325,11 +343,15 @@ func TestIssueCreditNotePostsOnlyEncryptedDeviceDeliveries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	match, _ := json.Marshal(models.RecipientResolutionResponse{RouteFound: models.Ptr(true), MatchId: models.Ptr("match"), Recipients: &[]models.MatchedRecipient{{Id: models.Ptr("one"), PublicKey: models.Ptr(base64.StdEncoding.EncodeToString(pub))}}})
+	match, _ := json.Marshal(models.RecipientResolutionResponse{RouteFound: models.Ptr(true), SupplierParty: &models.ReceiptSupplierParty{CompanyName: models.Ptr("Seller")}, MatchId: models.Ptr("match"), Recipients: &[]models.MatchedRecipient{{Id: models.Ptr("one"), PublicKey: models.Ptr(base64.StdEncoding.EncodeToString(pub))}}})
 	sdk := client(t, step{"/recipient/resolve", 200, string(match), nil}, step{"/credit-note/encrypted", 200, `{"matchId":"match","cheqiReceiptId":"child"}`, func(body []byte) {
 		var e models.EncryptedCreditNoteEnvelope
 		if err := json.Unmarshal(body, &e); err != nil || e.ParentCheqiReceiptId != "parent" || len(e.DeviceDeliveries) != 1 || e.DeviceDeliveries[0].DeviceRecipientId != "one" || strings.Contains(string(body), "private-document") {
 			t.Fatal("unexpected credit-note submission")
+		}
+		doc := decryptDocument(t, e.DeviceDeliveries[0], key)
+		if string(doc["documentNumber"]) != `"private-document"` {
+			t.Fatal("credit note changed")
 		}
 	}})
 	result, err := sdk.CreditNoteService().IssueCreditNote(t.Context(), &models.IdentificationDetails{CheqiReceiptId: models.Ptr("parent")}, "parent", map[string]string{"documentNumber": "private-document"}, nil)

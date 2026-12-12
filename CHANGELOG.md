@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Embed the matched seller in encrypted receipts and credit notes and expose the generated credit note payload model.
+
 ### Changed
 
 - Added opt-in SDK logging via `WithLogger(...)`.

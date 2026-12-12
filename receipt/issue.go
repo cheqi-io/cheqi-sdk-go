@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/cheqi-io/cheqi-sdk-go/download"
+	"github.com/cheqi-io/cheqi-sdk-go/internal/document"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/utils"
 	"github.com/cheqi-io/cheqi-sdk-go/validation"
@@ -87,7 +88,7 @@ func (s *Service) IssueReceipt(ctx context.Context, details *models.Identificati
 		}
 		return s.deliverDownload(ctx, id, data, details)
 	}
-	result, err := s.submitDigital(ctx, id, match.Recipients, data, storeID)
+	result, err := s.submitDigital(ctx, id, match.Recipients, match.SupplierParty, data, storeID)
 	if err != nil {
 		return s.digitalFailure(id, err, data)
 	}
@@ -142,8 +143,8 @@ func accepted(id string, r *models.ReceiptSubmissionResponse) (*ReceiptResult, e
 	}
 	return &ReceiptResult{State: DigitalSubmitted, DeliveryRouteType: "DIGITAL", CheqiReceiptID: *r.CheqiReceiptId, MatchID: id, Submission: r, Status: r.Status, CreatedAt: r.CreatedAt}, nil
 }
-func (s *Service) submitDigital(ctx context.Context, id string, recipients *[]models.MatchedRecipient, data []byte, storeID *uuid.UUID) (*ReceiptResult, error) {
-	envelope, err := s.envelope(id, recipients, data, storeID)
+func (s *Service) submitDigital(ctx context.Context, id string, recipients *[]models.MatchedRecipient, supplier *models.ReceiptSupplierParty, data []byte, storeID *uuid.UUID) (*ReceiptResult, error) {
+	envelope, err := s.envelope(id, recipients, supplier, data, storeID)
 	if err != nil {
 		return nil, err
 	}
@@ -153,11 +154,15 @@ func (s *Service) submitDigital(ctx context.Context, id string, recipients *[]mo
 	}
 	return accepted(id, response)
 }
-func (s *Service) envelope(id string, recipients *[]models.MatchedRecipient, data []byte, storeID *uuid.UUID) (*models.EncryptedReceiptEnvelope, error) {
+func (s *Service) envelope(id string, recipients *[]models.MatchedRecipient, supplier *models.ReceiptSupplierParty, data []byte, storeID *uuid.UUID) (*models.EncryptedReceiptEnvelope, error) {
 	if strings.TrimSpace(id) == "" {
 		return nil, invalid("match ID is required")
 	}
-	deliveries, err := s.encryptionService.EncryptForDevices(string(data), models.Deref(recipients))
+	body, err := document.WithSupplierParty(data, supplier)
+	if err != nil {
+		return nil, err
+	}
+	deliveries, err := s.encryptionService.EncryptForDevices(string(body), models.Deref(recipients))
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +180,7 @@ func (s *Service) GenerateEncryptedReceiptEnvelope(ctx context.Context, m *model
 	if err != nil {
 		return nil, err
 	}
-	return s.envelope(*m.MatchId, m.Recipients, data, storeID)
+	return s.envelope(*m.MatchId, m.Recipients, m.SupplierParty, data, storeID)
 }
 func (s *Service) GenerateEncryptedReceiptEnvelopeFromMatch(ctx context.Context, m *models.MatchStatusResponse, p *models.ReceiptPayload, storeID *uuid.UUID) (*models.EncryptedReceiptEnvelope, error) {
 	if m == nil || models.Deref(m.State) != "MATCHED" || models.Deref(m.Route) != "DIGITAL" {
@@ -185,7 +190,7 @@ func (s *Service) GenerateEncryptedReceiptEnvelopeFromMatch(ctx context.Context,
 	if err != nil {
 		return nil, err
 	}
-	return s.envelope(models.Deref(m.MatchId), m.Recipients, data, storeID)
+	return s.envelope(models.Deref(m.MatchId), m.Recipients, m.SupplierParty, data, storeID)
 }
 
 // ResumeReceipt recovers by opaque match ID without matching the customer again.
@@ -215,7 +220,7 @@ func (s *Service) ResumeReceipt(ctx context.Context, id string, p *models.Receip
 		if models.Deref(m.Route) != "DIGITAL" {
 			return nil, invalid("digital match is required")
 		}
-		result, err := s.submitDigital(ctx, id, m.Recipients, data, storeID)
+		result, err := s.submitDigital(ctx, id, m.Recipients, m.SupplierParty, data, storeID)
 		if err != nil {
 			return s.digitalFailure(id, err, nil)
 		}

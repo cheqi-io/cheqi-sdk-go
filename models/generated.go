@@ -567,6 +567,7 @@ func (e ReceiptEnvelopeDocumentMediaType) Valid() bool {
 // Defines values for ReceiptFormat.
 const (
 	CHEQI                         ReceiptFormat = "CHEQI"
+	CHEQIJSONDIRECT               ReceiptFormat = "CHEQI_JSON_DIRECT"
 	UBLCREDITNOTE                 ReceiptFormat = "UBL_CREDIT_NOTE"
 	UBLINVOICE                    ReceiptFormat = "UBL_INVOICE"
 	UBLINVOICE21EN16931CORE2017V1 ReceiptFormat = "UBL_INVOICE_2_1_EN16931_CORE_2017_V1"
@@ -577,6 +578,8 @@ const (
 func (e ReceiptFormat) Valid() bool {
 	switch e {
 	case CHEQI:
+		return true
+	case CHEQIJSONDIRECT:
 		return true
 	case UBLCREDITNOTE:
 		return true
@@ -710,10 +713,11 @@ func (e ReturnReasonCode) Valid() bool {
 
 // Defines values for RoutingIdentifierType.
 const (
-	RoutingIdentifierTypeCARD           RoutingIdentifierType = "CARD"
-	RoutingIdentifierTypeCASH           RoutingIdentifierType = "CASH"
-	RoutingIdentifierTypeEMAIL          RoutingIdentifierType = "EMAIL"
-	RoutingIdentifierTypePAYMENTACCOUNT RoutingIdentifierType = "PAYMENT_ACCOUNT"
+	RoutingIdentifierTypeCARD                RoutingIdentifierType = "CARD"
+	RoutingIdentifierTypeCASH                RoutingIdentifierType = "CASH"
+	RoutingIdentifierTypeEMAIL               RoutingIdentifierType = "EMAIL"
+	RoutingIdentifierTypePAYMENTACCOUNT      RoutingIdentifierType = "PAYMENT_ACCOUNT"
+	RoutingIdentifierTypeRECEIPTSHARINGGRANT RoutingIdentifierType = "RECEIPT_SHARING_GRANT"
 )
 
 // Valid indicates whether the value is a known member of the RoutingIdentifierType enum.
@@ -726,6 +730,8 @@ func (e RoutingIdentifierType) Valid() bool {
 	case RoutingIdentifierTypeEMAIL:
 		return true
 	case RoutingIdentifierTypePAYMENTACCOUNT:
+		return true
+	case RoutingIdentifierTypeRECEIPTSHARINGGRANT:
 		return true
 	default:
 		return false
@@ -1305,12 +1311,13 @@ type ClientReceiptDownloadResponse struct {
 
 // CompanyAuthorizationResponse defines model for CompanyAuthorizationResponse.
 type CompanyAuthorizationResponse struct {
-	// AccessToken Delegated access token for a sandbox test customer's personal receipt grant.
-	AccessToken  *string                         `json:"access_token,omitempty"`
-	ExpiresIn    *int64                          `json:"expires_in,omitempty"`
-	Grants       *[]CompanyGrantMetadataResponse `json:"grants,omitempty"`
-	RefreshToken *string                         `json:"refresh_token,omitempty"`
-	TokenType    *string                         `json:"token_type,omitempty"`
+	// AccessToken Delegated access token for an approved personal receipt grant.
+	AccessToken           *string                         `json:"access_token,omitempty"`
+	ExpiresIn             *int64                          `json:"expires_in,omitempty"`
+	Grants                *[]CompanyGrantMetadataResponse `json:"grants,omitempty"`
+	ReceiptSharingGrantId *openapi_types.UUID             `json:"receipt_sharing_grant_id,omitempty"`
+	RefreshToken          *string                         `json:"refresh_token,omitempty"`
+	TokenType             *string                         `json:"token_type,omitempty"`
 }
 
 // CompanyCreationRequest Request payload for creating or provisioning a company.
@@ -1471,6 +1478,46 @@ type CreditNoteInitiationRequest struct {
 	RefundPreference RefundPreference `json:"refundPreference"`
 }
 
+// CreditNotePayload Issuer-supplied credit note. The issuer encrypts this document independently for each matched recipient. Cheqi receives only the encrypted content.
+type CreditNotePayload struct {
+	// CreditNoteDetails Issuer-supplied correction with positive credited amounts.
+	CreditNoteDetails CreditNoteDetails `json:"creditNoteTemplateRequest"`
+
+	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+	SupplierParty *ReceiptSupplierParty `json:"supplierParty,omitempty"`
+	TaxesApplied  bool                  `json:"taxesApplied"`
+}
+
+// CreditNoteDetails Issuer-supplied correction with positive credited amounts.
+type CreditNoteDetails struct {
+	Charges            *[]Charge     `json:"charges,omitempty"`
+	CreditNoteSubtotal Decimal       `json:"creditNoteSubtotal"`
+	Currency           string        `json:"currency"`
+	Discounts          *[]Discount   `json:"discounts,omitempty"`
+	DocumentNumber     string        `json:"documentNumber"`
+	Identifiers        *[]Identifier `json:"identifiers,omitempty"`
+	IssueDate          time.Time     `json:"issueDate"`
+
+	// JurisdictionalData Optional country-specific fiscalization, legal text, and additional issuer fields emitted unchanged by the receipt-template engine.
+	JurisdictionalData *JurisdictionalData `json:"jurisdictionalData,omitempty"`
+
+	// OriginatorDocumentReference Original issuer-assigned document number. The encrypted submission carries the Cheqi receipt ID separately as parentCheqiReceiptId.
+	OriginatorDocumentReference string `json:"originatorDocumentReference"`
+
+	// PaymentDetails Definitive issuer-supplied payment information encrypted as part of the ReceiptPayload. Cheqi never receives this object in plaintext.
+	PaymentDetails *PaymentDetails `json:"paymentDetails,omitempty"`
+
+	// Period The billing or service period covered by this receipt. Use this when the purchase covers a specific time range rather than a single point in time.
+	Period              *Period   `json:"period,omitempty"`
+	Products            []Product `json:"products"`
+	Taxes               *[]Tax    `json:"taxes,omitempty"`
+	TotalAmount         Decimal   `json:"totalAmount"`
+	TotalBeforeTax      Decimal   `json:"totalBeforeTax"`
+	TotalChargeAmount   *Decimal  `json:"totalChargeAmount,omitempty"`
+	TotalDiscountAmount *Decimal  `json:"totalDiscountAmount,omitempty"`
+	TotalTaxAmount      Decimal   `json:"totalTaxAmount"`
+}
+
 // DestinationResponse defines model for DestinationResponse.
 type DestinationResponse struct {
 	AcceptsEmployeeSubmissions *bool               `json:"acceptsEmployeeSubmissions,omitempty"`
@@ -1549,7 +1596,10 @@ type EncryptedCreditNoteInitiationRequestResponseStatus string
 
 // EncryptedReceiptDeliveryResponse Encrypted receipt or credit-note delivery envelope returned to an authorized recipient.
 type EncryptedReceiptDeliveryResponse struct {
-	CheqiReceiptId  *string                                          `json:"cheqiReceiptId,omitempty"`
+	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
+
+	// ContentType Direct deliveries use receipt-payload for ReceiptPayload and credit-note-payload for CreditNotePayload.
+	ContentType     *string                                          `json:"contentType,omitempty"`
 	CreationDate    *time.Time                                       `json:"creationDate,omitempty"`
 	DeliveryPurpose *EncryptedReceiptDeliveryResponseDeliveryPurpose `json:"deliveryPurpose,omitempty"`
 
@@ -1563,9 +1613,11 @@ type EncryptedReceiptDeliveryResponse struct {
 	ParentCheqiReceiptId    *string             `json:"parentCheqiReceiptId,omitempty"`
 	PublicKey               *string             `json:"publicKey,omitempty"`
 	ReceiptGeneratorVersion *string             `json:"receiptGeneratorVersion,omitempty"`
+	ReceiptSharingGrantId   *openapi_types.UUID `json:"receiptSharingGrantId,omitempty"`
 	RecipientKeyAlgorithm   *string             `json:"recipientKeyAlgorithm,omitempty"`
 	SubmittedByUserId       *openapi_types.UUID `json:"submittedByUserId,omitempty"`
 	SupplierPartyId         *openapi_types.UUID `json:"supplierPartyId,omitempty"`
+	SupplierPartyName       *string             `json:"supplierPartyName,omitempty"`
 }
 
 // EncryptedReceiptDeliveryResponseDeliveryPurpose defines model for EncryptedReceiptDeliveryResponse.DeliveryPurpose.
@@ -1577,7 +1629,7 @@ type EncryptedReceiptEnvelope struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	ChildCompanyId *openapi_types.UUID `json:"childCompanyId,omitempty"`
 
-	// DeviceDeliveries Independently encrypted copies of the definitive receipt payload for the matched devices.
+	// DeviceDeliveries One independently encrypted copy per matched device. Application recipients marked optional may be omitted. A sharing-only submission requires at least one eligible copy.
 	DeviceDeliveries []EncryptedReceiptPayload `json:"deviceDeliveries"`
 
 	// MatchId Device-processing match ID returned by POST /recipient/resolve.
@@ -1764,6 +1816,9 @@ type MatchStatusResponse struct {
 
 	// Submission Acknowledgement of an accepted encrypted receipt payload submission.
 	Submission *ReceiptSubmissionResponse `json:"submission,omitempty"`
+
+	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+	SupplierParty *ReceiptSupplierParty `json:"supplierParty,omitempty"`
 }
 
 // MatchStatusResponseRoute defines model for MatchStatusResponse.Route.
@@ -1779,6 +1834,9 @@ type MatchedRecipient struct {
 
 	// KeyAlgorithm Algorithm used for the public key (e.g., "RSA", "RSA_2048").
 	KeyAlgorithm *string `json:"keyAlgorithm,omitempty"`
+
+	// Optional True when the issuer may omit this encrypted copy. Every matched device still requires a copy.
+	Optional *bool `json:"optional,omitempty"`
 
 	// PublicKey Public key for encrypting receipts for this recipient.
 	PublicKey *string `json:"publicKey,omitempty"`
@@ -2076,10 +2134,10 @@ type ReceiptEnvelopeDocument struct {
 // ReceiptEnvelopeDocumentMediaType Media type of content.
 type ReceiptEnvelopeDocumentMediaType string
 
-// ReceiptFormat Receipt output selection. Choose at most one invoice format: UBL_INVOICE (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas) or UBL_INVOICE_2_1_EN16931_CORE_2017_V1 (EN 16931:2017 core invoice, UBL 2.1 binding).
+// ReceiptFormat CHEQI selects wallet-generated JSON. CHEQI_JSON_DIRECT selects the issuer payload for direct application delivery. Choose at most one invoice format: UBL_INVOICE (generic UBL 2.1, valid against the UBL 2.1-2.5 schemas) or UBL_INVOICE_2_1_EN16931_CORE_2017_V1 (EN 16931:2017 core invoice, UBL 2.1 binding).
 type ReceiptFormat string
 
-// ReceiptPayload Definitive merchant-supplied receipt values encrypted independently for each matched owner device. Cheqi never receives this object in plaintext. All monetary, tax, fiscalization, signature, sequence, and QR values must be provided by the issuer. Every new payload must satisfy the shared issuer validator, regardless of receiver formats; no financial values are inferred or repaired.
+// ReceiptPayload Definitive merchant-supplied receipt values encrypted independently for each recipient or for a download. Cheqi never receives this object in plaintext. All monetary, tax, fiscalization, signature, sequence, and QR values must be provided by the issuer. Every new payload must satisfy the shared issuer validator, regardless of receiver formats; no financial values are inferred or repaired.
 type ReceiptPayload struct {
 	// Barcodes Issuer-supplied receipt-level barcodes or QR-code payloads.
 	Barcodes *[]Barcode `json:"barcodes,omitempty"`
@@ -2120,6 +2178,9 @@ type ReceiptPayload struct {
 	// ReceiptSubtotal Issuer-supplied receipt subtotal.
 	ReceiptSubtotal Decimal `json:"receiptSubtotal"`
 
+	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+	SupplierParty *ReceiptSupplierParty `json:"supplierParty,omitempty"`
+
 	// Taxes Issuer-supplied VAT breakdown, including zero tax. Each entry must state category, rate, taxableAmount and amount.
 	Taxes []Tax `json:"taxes"`
 
@@ -2158,6 +2219,18 @@ type ReceiptSubmissionResponse struct {
 
 // ReceiptSubmissionResponseStatus Processing status of an encrypted receipt payload submission.
 type ReceiptSubmissionResponseStatus string
+
+// ReceiptSupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+type ReceiptSupplierParty struct {
+	Address            *SupplierAddress        `json:"address,omitempty"`
+	CompanyEmail       *string                 `json:"companyEmail,omitempty"`
+	CompanyLegalForm   *string                 `json:"companyLegalForm,omitempty"`
+	CompanyLegalName   *string                 `json:"companyLegalName,omitempty"`
+	CompanyName        *string                 `json:"companyName,omitempty"`
+	CompanyReceiptText *string                 `json:"companyReceiptText,omitempty"`
+	Identifiers        *[]CompanyIdentifierDTO `json:"identifiers,omitempty"`
+	PhoneNumber        *string                 `json:"phoneNumber,omitempty"`
+}
 
 // ReceivingParty Cheqi JSON receiving-party object for the matched customer or customer company. Include this when the recipient accepts the CHEQI JSON receipt format.
 type ReceivingParty struct {
@@ -2221,6 +2294,9 @@ type RecipientResolutionResponse struct {
 
 	// RouteFound Indicates if Cheqi found a delivery route for the receipt
 	RouteFound *bool `json:"routeFound,omitempty"`
+
+	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+	SupplierParty *ReceiptSupplierParty `json:"supplierParty,omitempty"`
 }
 
 // RecipientResolutionResponseDeliveryRouteType The selected receipt delivery route
@@ -2332,6 +2408,17 @@ type StoreDTO struct {
 	StoreCode    string              `json:"storeCode"`
 	StoreName    string              `json:"storeName"`
 	UpdatedAt    *time.Time          `json:"updatedAt,omitempty"`
+}
+
+// SupplierAddress defines model for SupplierAddress.
+type SupplierAddress struct {
+	AdditionalStreetName *string `json:"additionalStreetName,omitempty"`
+	AddressLine          *string `json:"addressLine,omitempty"`
+	CityName             *string `json:"cityName,omitempty"`
+	CountryIsoCode       *string `json:"countryIsoCode,omitempty"`
+	PostalZone           *string `json:"postalZone,omitempty"`
+	Region               *string `json:"region,omitempty"`
+	StreetName           *string `json:"streetName,omitempty"`
 }
 
 // Tax The list of taxes applied to the receipt
@@ -2467,8 +2554,11 @@ type WebhookReceiptEnvelope struct {
 	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
 
 	// ClientId Public OAuth client ID of the client application that owns the webhook subscription.
-	ClientId                *string                                `json:"clientId,omitempty"`
-	CompanyId               *openapi_types.UUID                    `json:"companyId,omitempty"`
+	ClientId  *string             `json:"clientId,omitempty"`
+	CompanyId *openapi_types.UUID `json:"companyId,omitempty"`
+
+	// ContentType For direct sharing, receipt-payload identifies merchant ReceiptPayload JSON and credit-note-payload identifies CreditNotePayload JSON.
+	ContentType             *string                                `json:"contentType,omitempty"`
 	CreatedAt               *time.Time                             `json:"created_at,omitempty"`
 	DeliveryPurpose         *WebhookReceiptEnvelopeDeliveryPurpose `json:"deliveryPurpose,omitempty"`
 	EncryptedEnvelope       *string                                `json:"encryptedEnvelope,omitempty"`
@@ -2476,6 +2566,7 @@ type WebhookReceiptEnvelope struct {
 	EnvelopeVersion         *int32                                 `json:"envelopeVersion,omitempty"`
 	ExpenseSubmissionId     *openapi_types.UUID                    `json:"expenseSubmissionId,omitempty"`
 	FinalHash               *string                                `json:"finalHash,omitempty"`
+	ParentCheqiReceiptId    *string                                `json:"parentCheqiReceiptId,omitempty"`
 	PublicKey               *string                                `json:"publicKey,omitempty"`
 	ReceiptGeneratorVersion *string                                `json:"receiptGeneratorVersion,omitempty"`
 	RecipientKeyAlgorithm   *string                                `json:"recipientKeyAlgorithm,omitempty"`
@@ -2483,6 +2574,12 @@ type WebhookReceiptEnvelope struct {
 	// RoutingIdentifier Identifier that was used to route or resolve the recipient context for this queued receipt.
 	RoutingIdentifier *RoutingIdentifier  `json:"routingIdentifier,omitempty"`
 	SubmittedByUserId *openapi_types.UUID `json:"submittedByUserId,omitempty"`
+
+	// SupplierPartyId Cheqi identifier of the issuing company for a directly shared document.
+	SupplierPartyId *openapi_types.UUID `json:"supplierPartyId,omitempty"`
+
+	// SupplierPartyName Issuing company name at direct delivery.
+	SupplierPartyName *string             `json:"supplierPartyName,omitempty"`
 	UserId            *openapi_types.UUID `json:"userId,omitempty"`
 }
 

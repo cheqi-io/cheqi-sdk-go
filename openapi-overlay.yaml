@@ -16,3 +16,7 @@ actions:
   - target: "$.components.schemas.ReturnLineItem.properties.quantity"
     update:
       x-go-type: Decimal
+  # Keep the existing template API type intact while generating the digital document model.
+  - target: "$.components.schemas.CreditNoteTemplateRequest"
+    update:
+      x-go-name: CreditNoteDetails
