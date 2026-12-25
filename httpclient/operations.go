@@ -10,6 +10,7 @@ import (
 
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 type RequestOptions struct {
@@ -110,6 +111,34 @@ func (c *Client) RequestAccessToken(ctx context.Context, r *models.ClientCredent
 		return nil, models.NewAPIError("missing access token", 0, "INVALID_RESPONSE", nil)
 	}
 	return token, err
+}
+
+// ConfirmInvoicePayment records that the issuer received the full payment on the calendar date of paidAt.
+func (c *Client) ConfirmInvoicePayment(ctx context.Context, cheqiReceiptID string, paidAt time.Time) error {
+	if paidAt.IsZero() {
+		return invalidRequest("payment date is required")
+	}
+	path, err := invoicePaymentPath(cheqiReceiptID)
+	if err != nil {
+		return err
+	}
+	return c.doRequest(ctx, "PUT", path, models.ConfirmInvoicePaymentRequest{PaidAt: openapi_types.Date{Time: paidAt}}, nil, "")
+}
+
+// WithdrawInvoicePayment removes an earlier payment confirmation.
+func (c *Client) WithdrawInvoicePayment(ctx context.Context, cheqiReceiptID string) error {
+	path, err := invoicePaymentPath(cheqiReceiptID)
+	if err != nil {
+		return err
+	}
+	return c.doRequest(ctx, "DELETE", path, nil, nil, "")
+}
+
+func invoicePaymentPath(cheqiReceiptID string) (string, error) {
+	if strings.TrimSpace(cheqiReceiptID) == "" {
+		return "", invalidRequest("Cheqi receipt ID is required")
+	}
+	return "/invoices/" + url.PathEscape(cheqiReceiptID) + "/payment", nil
 }
 
 const destinations = "/company/receipt-destinations"

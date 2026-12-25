@@ -63,6 +63,7 @@ func hasValidIdentifiers(details *models.IdentificationDetails) bool {
 		hasPaymentAccountDetails(details) ||
 		ptrNotEmpty(details.RecipientEmail) ||
 		ptrNotEmpty(details.PairingCode) ||
+		details.InvoiceGrantId != nil ||
 		ptrNotEmpty(details.CheqiReceiptId)
 }
 

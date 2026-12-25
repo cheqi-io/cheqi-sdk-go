@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cheqi-io/cheqi-sdk-go/config"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
@@ -204,6 +205,13 @@ func TestCompanyDestinationAndWebhookContract(t *testing.T) {
 		}},
 		{"GET", dest + "/receipts/queue", "", "[]", func(c *Client, ctx context.Context) error { _, err := c.GetPendingReceipts(ctx, id); return err }},
 		{"POST", dest + "/receipts/queue/acknowledge", `{"receiptIds":["a"]}`, "", func(c *Client, ctx context.Context) error { return c.AcknowledgeReceipts(ctx, id, []string{"a", "a"}) }},
+		{"PUT", "/invoices/CHQ-1/payment", `{"paidAt":"2027-01-28"}`, "", func(c *Client, ctx context.Context) error {
+			// Just after midnight in Amsterdam is still the previous day in UTC.
+			return c.ConfirmInvoicePayment(ctx, "CHQ-1", time.Date(2027, 1, 28, 0, 30, 0, 0, time.FixedZone("CET", 3600)))
+		}},
+		{"DELETE", "/invoices/CHQ-1/payment", "", "", func(c *Client, ctx context.Context) error {
+			return c.WithdrawInvoicePayment(ctx, "CHQ-1")
+		}},
 		{"DELETE", dest, "", "", func(c *Client, ctx context.Context) error { return c.DeactivateReceiptDestination(ctx, id) }},
 		{"PATCH", "/webhook/subscription/" + id.String(), `{"notificationUrl":"https://example.test/events"}`, "{}", func(c *Client, ctx context.Context) error {
 			_, err := c.UpdateWebhookSubscriptionURL(ctx, id, "https://example.test/events")

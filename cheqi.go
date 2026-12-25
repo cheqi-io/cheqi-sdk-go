@@ -14,6 +14,7 @@ import (
 	"github.com/cheqi-io/cheqi-sdk-go/download"
 	"github.com/cheqi-io/cheqi-sdk-go/encryption"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
+	"github.com/cheqi-io/cheqi-sdk-go/invoice"
 	"github.com/cheqi-io/cheqi-sdk-go/matching"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
 	"github.com/cheqi-io/cheqi-sdk-go/oauth"
@@ -138,4 +139,5 @@ func WithHTTPClient(client *http.Client) Option {
 }
 func (s *SDK) DownloadService() *download.Service { return &download.Service{} }
 func (s *SDK) OAuthService() *oauth.Service       { return oauth.NewService(s.apiClient) }
+func (s *SDK) InvoiceService() *invoice.Service   { return invoice.NewService(s.apiClient) }
 func (s *SDK) WebhookService() *webhook.Service   { return webhook.NewService(s.apiClient) }
