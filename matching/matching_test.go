@@ -7,6 +7,7 @@ import (
 	"github.com/cheqi-io/cheqi-sdk-go/config"
 	"github.com/cheqi-io/cheqi-sdk-go/httpclient"
 	"github.com/cheqi-io/cheqi-sdk-go/models"
+	"github.com/google/uuid"
 )
 
 func TestMatchCustomerRejectsMissingIdentifiers(t *testing.T) {
@@ -29,5 +30,12 @@ func TestMatchCustomerRejectsMissingIdentifiers(t *testing.T) {
 	}
 	if sdkErr.ErrorCode != models.ErrorCodeValidation {
 		t.Fatalf("unexpected error code: %s", sdkErr.ErrorCode)
+	}
+}
+
+func TestInvoiceGrantIdentifiesTheBuyerOnItsOwn(t *testing.T) {
+	grant := uuid.New()
+	if !hasValidIdentifiers(&models.IdentificationDetails{InvoiceGrantId: &grant}) {
+		t.Fatal("invoice grant must be accepted")
 	}
 }

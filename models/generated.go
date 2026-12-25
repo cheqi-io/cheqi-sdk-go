@@ -1311,13 +1311,16 @@ type ClientReceiptDownloadResponse struct {
 
 // CompanyAuthorizationResponse defines model for CompanyAuthorizationResponse.
 type CompanyAuthorizationResponse struct {
-	// AccessToken Delegated access token for an approved personal receipt grant.
-	AccessToken           *string                         `json:"access_token,omitempty"`
-	ExpiresIn             *int64                          `json:"expires_in,omitempty"`
-	Grants                *[]CompanyGrantMetadataResponse `json:"grants,omitempty"`
-	ReceiptSharingGrantId *openapi_types.UUID             `json:"receipt_sharing_grant_id,omitempty"`
-	RefreshToken          *string                         `json:"refresh_token,omitempty"`
-	TokenType             *string                         `json:"token_type,omitempty"`
+	// AccessToken Delegated access token for approved personal receipt or invoice access.
+	AccessToken *string                         `json:"access_token,omitempty"`
+	ExpiresIn   *int64                          `json:"expires_in,omitempty"`
+	Grants      *[]CompanyGrantMetadataResponse `json:"grants,omitempty"`
+
+	// InvoiceGrantId Reusable buyer routing reference for the authorized invoice issuer.
+	InvoiceGrantId        *openapi_types.UUID `json:"invoice_grant_id,omitempty"`
+	ReceiptSharingGrantId *openapi_types.UUID `json:"receipt_sharing_grant_id,omitempty"`
+	RefreshToken          *string             `json:"refresh_token,omitempty"`
+	TokenType             *string             `json:"token_type,omitempty"`
 }
 
 // CompanyCreationRequest Request payload for creating or provisioning a company.
@@ -1424,6 +1427,12 @@ type CompanyResponse struct {
 	Website          *string                 `json:"website,omitempty"`
 }
 
+// ConfirmInvoicePaymentRequest defines model for ConfirmInvoicePaymentRequest.
+type ConfirmInvoicePaymentRequest struct {
+	// PaidAt Date the issuer received the full payment (YYYY-MM-DD).
+	PaidAt openapi_types.Date `json:"paidAt"`
+}
+
 // ContactDetailDto Optional additional contact details for the company
 type ContactDetailDto struct {
 	ContactType  *string `json:"contactType,omitempty"`
@@ -1521,6 +1530,7 @@ type CreditNoteDetails struct {
 // DestinationResponse defines model for DestinationResponse.
 type DestinationResponse struct {
 	AcceptsEmployeeSubmissions *bool               `json:"acceptsEmployeeSubmissions,omitempty"`
+	AcceptsSourceDeliveries    *bool               `json:"acceptsSourceDeliveries,omitempty"`
 	Active                     *bool               `json:"active,omitempty"`
 	FormatPreferences          *[]ReceiptFormat    `json:"formatPreferences,omitempty"`
 	Id                         *openapi_types.UUID `json:"id,omitempty"`
@@ -1594,6 +1604,12 @@ type EncryptedCreditNoteInitiationRequestResponse struct {
 // EncryptedCreditNoteInitiationRequestResponseStatus defines model for EncryptedCreditNoteInitiationRequestResponse.Status.
 type EncryptedCreditNoteInitiationRequestResponseStatus string
 
+// EncryptedDeliveryData defines model for EncryptedDeliveryData.
+type EncryptedDeliveryData struct {
+	Ciphertext *string `json:"ciphertext,omitempty"`
+	WrappedKey *string `json:"wrappedKey,omitempty"`
+}
+
 // EncryptedReceiptDeliveryResponse Encrypted receipt or credit-note delivery envelope returned to an authorized recipient.
 type EncryptedReceiptDeliveryResponse struct {
 	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
@@ -1623,13 +1639,13 @@ type EncryptedReceiptDeliveryResponse struct {
 // EncryptedReceiptDeliveryResponseDeliveryPurpose defines model for EncryptedReceiptDeliveryResponse.DeliveryPurpose.
 type EncryptedReceiptDeliveryResponseDeliveryPurpose string
 
-// EncryptedReceiptEnvelope Encrypted definitive receipt payloads submitted for on-device formatting.
+// EncryptedReceiptEnvelope Encrypted definitive receipt payloads submitted for recipient-side formatting.
 type EncryptedReceiptEnvelope struct {
 	// ChildCompanyId Deprecated compatibility field. It may only equal the company in the authentication context and no longer grants parent-to-child issuance.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	ChildCompanyId *openapi_types.UUID `json:"childCompanyId,omitempty"`
 
-	// DeviceDeliveries One independently encrypted copy per matched device. Application recipients marked optional may be omitted. A sharing-only submission requires at least one eligible copy.
+	// DeviceDeliveries One independently encrypted copy per matched recipient. Application recipients marked optional may be omitted. A sharing-only submission requires at least one eligible copy.
 	DeviceDeliveries []EncryptedReceiptPayload `json:"deviceDeliveries"`
 
 	// MatchId Device-processing match ID returned by POST /recipient/resolve.
@@ -1639,15 +1655,15 @@ type EncryptedReceiptEnvelope struct {
 	StoreId *openapi_types.UUID `json:"storeId,omitempty"`
 }
 
-// EncryptedReceiptPayload One encrypted definitive receipt payload addressed to an owner device.
+// EncryptedReceiptPayload One encrypted definitive payload addressed to a matched recipient.
 type EncryptedReceiptPayload struct {
-	// DeviceRecipientId Temporary device recipient ID returned by the recipient-resolution endpoint.
+	// DeviceRecipientId Temporary recipient ID returned by the recipient-resolution endpoint.
 	DeviceRecipientId string `json:"deviceRecipientId"`
 
-	// EncryptedAesKey Base64-encoded AES content key encrypted with this device's public key.
+	// EncryptedAesKey Base64-encoded AES content key encrypted with this recipient's public key.
 	EncryptedAesKey string `json:"encryptedAesKey"`
 
-	// EncryptedContent Base64-encoded AES-256-GCM ciphertext for this device. After decryption, the plaintext JSON must conform to the ReceiptPayload schema shown under Receipt Management. Cheqi never receives or decrypts that plaintext.
+	// EncryptedContent Base64-encoded AES-256-GCM ciphertext for this recipient. After decryption, the plaintext JSON must conform to the ReceiptPayload schema shown under Receipt Management. Cheqi never receives or decrypts that plaintext.
 	EncryptedContent string `json:"encryptedContent"`
 }
 
@@ -1710,6 +1726,9 @@ type IdentificationDetails struct {
 
 	// CheqiReceiptId The Cheqi receipt ID, only needed for credit notes
 	CheqiReceiptId *string `json:"cheqiReceiptId,omitempty"`
+
+	// InvoiceGrantId Approved invoice delivery grant for the authenticated issuer. Supply this field alone.
+	InvoiceGrantId *openapi_types.UUID `json:"invoiceGrantId,omitempty"`
 
 	// PairingCode A temporary 8-digit pairing code generated by the receipt recipient.
 	PairingCode *string `json:"pairingCode,omitempty"`
@@ -1826,7 +1845,6 @@ type MatchStatusResponseRoute string
 
 // MatchedRecipient defines model for MatchedRecipient.
 type MatchedRecipient struct {
-	// AcceptedFormats Receipt formats this recipient accepts (e.g., CHEQI, UBL_PURCHASE_RECEIPT).
 	AcceptedFormats *[]ReceiptFormat `json:"acceptedFormats,omitempty"`
 
 	// Id Temporary opaque recipient identifier for this match session.
@@ -1835,7 +1853,7 @@ type MatchedRecipient struct {
 	// KeyAlgorithm Algorithm used for the public key (e.g., "RSA", "RSA_2048").
 	KeyAlgorithm *string `json:"keyAlgorithm,omitempty"`
 
-	// Optional True when the issuer may omit this encrypted copy. Every matched device still requires a copy.
+	// Optional True when the issuer may omit this encrypted copy. Supply one copy for every other recipient.
 	Optional *bool `json:"optional,omitempty"`
 
 	// PublicKey Public key for encrypting receipts for this recipient.
@@ -1928,7 +1946,7 @@ type PaymentAccountDetails struct {
 
 // PaymentDetails Definitive issuer-supplied payment information encrypted as part of the ReceiptPayload. Cheqi never receives this object in plaintext.
 type PaymentDetails struct {
-	// AccountIdentifier Payment-account identifier when applicable.
+	// AccountIdentifier Payment-account identifier when applicable. For an unpaid invoice with code 30 or 58, supply the IBAN you want to be paid on. You can add paymentUrl as well.
 	AccountIdentifier *string `json:"accountIdentifier,omitempty"`
 
 	// AccountIdentifierType Type of the payment-account identifier when applicable.
@@ -1955,7 +1973,7 @@ type PaymentDetails struct {
 	// PaidAmount Issuer-supplied amount paid when the receipt was issued, across all payment methods. Required in new ReceiptPayloads, including zero when unpaid. Cheqi never calculates or fills in this value; later payments do not change it.
 	PaidAmount *Decimal `json:"paidAmount,omitempty"`
 
-	// PaymentMeansCode Issuer-supplied payment means code, such as 10 for cash, 48 for card, or 49 for direct debit.
+	// PaymentMeansCode Issuer-supplied payment means code, such as 10 for cash, 30 for bank transfer, 48 for card, 49 for direct debit or 58 for SEPA transfer.
 	PaymentMeansCode *string `json:"paymentMeansCode,omitempty"`
 
 	// PaymentMethods Split payment only: every payment method used, each with the amount paid with it. Their amounts must add up to paidAmount. When present, leave the single-method fields (paymentMeansCode, card and account fields) empty; a receipt paid with one method uses those fields instead of this list.
@@ -1966,6 +1984,9 @@ type PaymentDetails struct {
 
 	// PaymentTerms Free-text payment terms for a remaining amountDue.
 	PaymentTerms *string `json:"paymentTerms,omitempty"`
+
+	// PaymentUrl Optional issuer-supplied HTTPS checkout URL for this invoice, in addition to the account to be paid on.
+	PaymentUrl *string `json:"paymentUrl,omitempty"`
 
 	// RoundingAmount Issuer-supplied rounding applied to the amount due, for example cash rounding. Required in new ReceiptPayloads; explicitly send zero when there is no rounding.
 	RoundingAmount *Decimal `json:"roundingAmount,omitempty"`
@@ -2115,6 +2136,9 @@ type ReceiptEnvelope struct {
 	// ExpenseSubmission Optional company-expense attribution carried inside the encrypted receipt envelope.
 	ExpenseSubmission *ExpenseSubmissionEnvelope `json:"expenseSubmission,omitempty"`
 
+	// PaymentUrl Optional issuer-supplied HTTPS checkout URL for this invoice.
+	PaymentUrl *string `json:"paymentUrl,omitempty"`
+
 	// ReceiptGeneratorVersion Generated-document engine version for version 1; payload schema marker for version 2 download envelopes.
 	ReceiptGeneratorVersion string `json:"receiptGeneratorVersion"`
 
@@ -2204,6 +2228,12 @@ type ReceiptPayload struct {
 
 	// TransactionDate Transaction date when it differs from the issue date.
 	TransactionDate *time.Time `json:"transactionDate,omitempty"`
+}
+
+// ReceiptSourceEnvelope The original issuer payload and independently sealed buyer profile. For a correction with null encryptedCustomerData, use the authorized parent's profile.
+type ReceiptSourceEnvelope struct {
+	EncryptedCustomerData *EncryptedDeliveryData `json:"encryptedCustomerData,omitempty"`
+	EncryptedReceiptData  *EncryptedDeliveryData `json:"encryptedReceiptData,omitempty"`
 }
 
 // ReceiptSubmissionResponse Acknowledgement of an accepted encrypted receipt payload submission.
@@ -2319,11 +2349,14 @@ type RefundPreference string
 
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
-	AcceptsEmployeeSubmissions *bool            `json:"acceptsEmployeeSubmissions,omitempty"`
-	FormatPreferences          *[]ReceiptFormat `json:"formatPreferences,omitempty"`
-	KeyAlgorithm               string           `json:"keyAlgorithm"`
-	Name                       string           `json:"name"`
-	PublicKey                  string           `json:"publicKey"`
+	AcceptsEmployeeSubmissions *bool `json:"acceptsEmployeeSubmissions,omitempty"`
+
+	// AcceptsSourceDeliveries Advertise support for encrypted supplier sources and buyer profiles. Requires separate company admin approval before activation. Omit to keep the current setting.
+	AcceptsSourceDeliveries *bool            `json:"acceptsSourceDeliveries,omitempty"`
+	FormatPreferences       *[]ReceiptFormat `json:"formatPreferences,omitempty"`
+	KeyAlgorithm            string           `json:"keyAlgorithm"`
+	Name                    string           `json:"name"`
+	PublicKey               string           `json:"publicKey"`
 }
 
 // RegisterResponse defines model for RegisterResponse.
@@ -2392,6 +2425,51 @@ type SortObject struct {
 	Empty    *bool `json:"empty,omitempty"`
 	Sorted   *bool `json:"sorted,omitempty"`
 	Unsorted *bool `json:"unsorted,omitempty"`
+}
+
+// SourceCapability defines model for SourceCapability.
+type SourceCapability struct {
+	DestinationId *openapi_types.UUID `json:"destinationId,omitempty"`
+	Enabled       *bool               `json:"enabled,omitempty"`
+}
+
+// SourceInboxDelivery One supplier payload and an independently encrypted buyer profile for a company destination. Decrypt each object locally. The supplier party snapshot is a fallback for older payloads.
+type SourceInboxDelivery struct {
+	CheqiReceiptId *string    `json:"cheqiReceiptId,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+
+	// CustomerRevision Buyer profile revision pinned at the original purchase.
+	CustomerRevision *int64              `json:"customerRevision,omitempty"`
+	DeliveryId       *openapi_types.UUID `json:"deliveryId,omitempty"`
+	DestinationId    *openapi_types.UUID `json:"destinationId,omitempty"`
+
+	// DocumentType Type of document for this receipt
+	DocumentType *DocumentType       `json:"documentType,omitempty"`
+	EnrollmentId *openapi_types.UUID `json:"enrollmentId,omitempty"`
+
+	// Envelope The original issuer payload and independently sealed buyer profile. For a correction with null encryptedCustomerData, use the authorized parent's profile.
+	Envelope              *ReceiptSourceEnvelope `json:"envelope,omitempty"`
+	ExpiresAt             *time.Time             `json:"expiresAt,omitempty"`
+	ParentCheqiReceiptId  *string                `json:"parentCheqiReceiptId,omitempty"`
+	PublicKey             *string                `json:"publicKey,omitempty"`
+	ReceiptUuid           *openapi_types.UUID    `json:"receiptUuid,omitempty"`
+	RecipientKeyAlgorithm *string                `json:"recipientKeyAlgorithm,omitempty"`
+
+	// Store Optional issuing location included by the receipt-template engine.
+	Store   *StoreDTO           `json:"store,omitempty"`
+	StoreId *openapi_types.UUID `json:"storeId,omitempty"`
+
+	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+	SupplierParty   *ReceiptSupplierParty `json:"supplierParty,omitempty"`
+	SupplierPartyId *openapi_types.UUID   `json:"supplierPartyId,omitempty"`
+}
+
+// SourceInboxPage defines model for SourceInboxPage.
+type SourceInboxPage struct {
+	Deliveries *[]SourceInboxDelivery `json:"deliveries,omitempty"`
+
+	// NextCursor Pass as after to continue this scan. Restart without after when polling again.
+	NextCursor *openapi_types.UUID `json:"nextCursor,omitempty"`
 }
 
 // StoreDTO Optional issuing location included by the receipt-template engine.
@@ -2609,6 +2687,12 @@ type RefreshReceiptDestinationParams struct {
 	XDestinationSecret *string `json:"X-Destination-Secret,omitempty"`
 }
 
+// FetchSourceDeliveriesParams defines parameters for FetchSourceDeliveries.
+type FetchSourceDeliveriesParams struct {
+	After *openapi_types.UUID `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int32              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // List1Params defines parameters for List1.
 type List1Params struct {
 	After time.Time `form:"after" json:"after"`
@@ -2659,6 +2743,9 @@ type AuthorizeParams struct {
 
 	// CompanyId Requested company context
 	CompanyId *openapi_types.UUID `form:"company_id,omitempty" json:"company_id,omitempty"`
+
+	// IssuerCompanyId Invoice issuer for invoice:send. Defaults to the application owner. Other issuers require an active issuance grant.
+	IssuerCompanyId *openapi_types.UUID `form:"issuer_company_id,omitempty" json:"issuer_company_id,omitempty"`
 }
 
 // GetCompanyProfileParams defines parameters for GetCompanyProfile.
@@ -2677,6 +2764,17 @@ type UploadClientEncryptedReceiptParams struct {
 type SubmitEncryptedReceiptParams struct {
 	// CheqiCompanyId Legal issuer's issuer_company_id from OAuth consent. Required for direct client credentials and shared application issuance tokens. The application must have POS access and the retailer must grant `receipt:issue`. For a company-bound credential, omit or supply its own company ID.
 	CheqiCompanyId *openapi_types.UUID `json:"Cheqi-Company-Id,omitempty"`
+}
+
+// FetchApplicationSourcesParams defines parameters for FetchApplicationSources.
+type FetchApplicationSourcesParams struct {
+	After *openapi_types.UUID `form:"after,omitempty" json:"after,omitempty"`
+	Limit *int32              `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SetSourceCapabilityParams defines parameters for SetSourceCapability.
+type SetSourceCapabilityParams struct {
+	Enabled bool `form:"enabled" json:"enabled"`
 }
 
 // GetMatchParams defines parameters for GetMatch.
@@ -2726,6 +2824,15 @@ type SubmitEncryptedReceipt1JSONRequestBody = EncryptedCreditNoteEnvelope
 
 // UpdateRequestStatusJSONRequestBody defines body for UpdateRequestStatus for application/json ContentType.
 type UpdateRequestStatusJSONRequestBody = UpdateCreditNoteRequestStatusRequest
+
+// FailInvoicesJSONRequestBody defines body for FailInvoices for application/json ContentType.
+type FailInvoicesJSONRequestBody = PermanentFailureAcknowledgeRequest
+
+// AcknowledgeInvoicesJSONRequestBody defines body for AcknowledgeInvoices for application/json ContentType.
+type AcknowledgeInvoicesJSONRequestBody = AcknowledgeRequest
+
+// ConfirmJSONRequestBody defines body for Confirm for application/json ContentType.
+type ConfirmJSONRequestBody = ConfirmInvoicePaymentRequest
 
 // ExchangeAuthorizationCodeJSONRequestBody defines body for ExchangeAuthorizationCode for application/json ContentType.
 type ExchangeAuthorizationCodeJSONRequestBody = AuthorizationCodeExchangeRequest

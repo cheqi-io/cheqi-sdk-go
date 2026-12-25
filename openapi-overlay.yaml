@@ -16,6 +16,13 @@ actions:
   - target: "$.components.schemas.ReturnLineItem.properties.quantity"
     update:
       x-go-type: Decimal
+  # The current API no longer returns this field; the older template helpers still read it.
+  - target: "$.components.schemas.MatchedRecipient.properties"
+    update:
+      acceptedFormats:
+        type: array
+        items:
+          $ref: "#/components/schemas/ReceiptFormat"
   # Keep the existing template API type intact while generating the digital document model.
   - target: "$.components.schemas.CreditNoteTemplateRequest"
     update:

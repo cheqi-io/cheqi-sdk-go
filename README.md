@@ -72,6 +72,33 @@ Use `IssueDownloadReceipt` with payment details for an explicit download without
 
 For lower-level digital delivery, use `GetMatch`, `GenerateEncryptedReceiptEnvelope` (or `GenerateEncryptedReceiptEnvelopeFromMatch` for a retrieved match), and `SubmitEncryptedReceipt`. Automatic retries apply to match resolution and retrieval. The caller owns submission recovery.
 
+## Send an unpaid invoice
+
+An unpaid invoice is a normal receipt with an amount still due. The buyer approves you once through Cheqi OAuth with the `invoice:send` scope. Exchanging the authorization code returns `invoice_grant_id`. Store it and use it, without other identifiers, for every invoice to that buyer.
+
+```go
+invoice, err := sdk.ReceiptService().IssueReceipt(ctx,
+    &models.IdentificationDetails{InvoiceGrantId: &invoiceGrantID}, payload, nil)
+```
+
+Set these payment details:
+
+- `PaidAmount` and `AmountDue`: what was paid and what is still due.
+- `PaymentMeansCode` `58` (SEPA transfer) or `30` (bank transfer), with your IBAN in `AccountIdentifier`.
+- `DueDate`, and `PaymentTerms` for extra conditions.
+- `PaymentUrl`: an optional HTTPS payment link. Buyers see it alongside your IBAN.
+
+Issuance fails with a customer-not-found error if the buyer withdrew approval or has no wallet or app that can receive invoices.
+
+When you have received the full payment, confirm it so the buyer sees the invoice as paid. Do not send a second receipt. Both calls are safe to repeat.
+
+```go
+err = sdk.InvoiceService().ConfirmPayment(ctx, cheqiReceiptID, paidAt)
+
+// After a reversal or a mistake:
+err = sdk.InvoiceService().WithdrawPayment(ctx, cheqiReceiptID)
+```
+
 ## Authentication and other services
 
 Use the configured API key or attach a company OAuth token to a call.

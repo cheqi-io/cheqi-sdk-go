@@ -20,7 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-const userAgent = "CheqiSDK-Go/0.3.0"
+const userAgent = "CheqiSDK-Go/0.4.0"
 
 // Endpoint paths for the Cheqi API.
 const (
