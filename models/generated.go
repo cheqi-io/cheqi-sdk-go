@@ -1899,6 +1899,45 @@ type OAuthTokenExchangeResponseStoreCreation string
 // OAuthTokenExchangeResponseTokenType defines model for OAuthTokenExchangeResponse.TokenType.
 type OAuthTokenExchangeResponseTokenType string
 
+// OriginalReceiptDelivery One supplier payload and an independently encrypted buyer profile for a company destination. Decrypt each object locally. The supplier party snapshot is a fallback for older payloads.
+type OriginalReceiptDelivery struct {
+	CheqiReceiptId *string    `json:"cheqiReceiptId,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+
+	// CustomerRevision Buyer profile revision pinned at the original purchase.
+	CustomerRevision *int64              `json:"customerRevision,omitempty"`
+	DeliveryId       *openapi_types.UUID `json:"deliveryId,omitempty"`
+	DestinationId    *openapi_types.UUID `json:"destinationId,omitempty"`
+
+	// DocumentType Type of document for this receipt
+	DocumentType *DocumentType       `json:"documentType,omitempty"`
+	EnrollmentId *openapi_types.UUID `json:"enrollmentId,omitempty"`
+
+	// Envelope The original issuer payload and independently sealed buyer profile. For a correction with null encryptedCustomerData, use the authorized parent's profile.
+	Envelope              *ReceiptSourceEnvelope `json:"envelope,omitempty"`
+	ExpiresAt             *time.Time             `json:"expiresAt,omitempty"`
+	ParentCheqiReceiptId  *string                `json:"parentCheqiReceiptId,omitempty"`
+	PublicKey             *string                `json:"publicKey,omitempty"`
+	ReceiptUuid           *openapi_types.UUID    `json:"receiptUuid,omitempty"`
+	RecipientKeyAlgorithm *string                `json:"recipientKeyAlgorithm,omitempty"`
+
+	// Store Optional issuing location included by the receipt-template engine.
+	Store   *StoreDTO           `json:"store,omitempty"`
+	StoreId *openapi_types.UUID `json:"storeId,omitempty"`
+
+	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
+	SupplierParty   *ReceiptSupplierParty `json:"supplierParty,omitempty"`
+	SupplierPartyId *openapi_types.UUID   `json:"supplierPartyId,omitempty"`
+}
+
+// OriginalReceiptDeliveryPage defines model for OriginalReceiptDeliveryPage.
+type OriginalReceiptDeliveryPage struct {
+	Deliveries *[]OriginalReceiptDelivery `json:"deliveries,omitempty"`
+
+	// NextCursor Pass as after to continue this scan. Restart without after when polling again.
+	NextCursor *openapi_types.UUID `json:"nextCursor,omitempty"`
+}
+
 // PageWebhookCompanyInvitationAccepted defines model for PageWebhookCompanyInvitationAccepted.
 type PageWebhookCompanyInvitationAccepted struct {
 	Content          *[]WebhookCompanyInvitationAccepted `json:"content,omitempty"`
@@ -2431,45 +2470,6 @@ type SortObject struct {
 type SourceCapability struct {
 	DestinationId *openapi_types.UUID `json:"destinationId,omitempty"`
 	Enabled       *bool               `json:"enabled,omitempty"`
-}
-
-// SourceInboxDelivery One supplier payload and an independently encrypted buyer profile for a company destination. Decrypt each object locally. The supplier party snapshot is a fallback for older payloads.
-type SourceInboxDelivery struct {
-	CheqiReceiptId *string    `json:"cheqiReceiptId,omitempty"`
-	CreatedAt      *time.Time `json:"createdAt,omitempty"`
-
-	// CustomerRevision Buyer profile revision pinned at the original purchase.
-	CustomerRevision *int64              `json:"customerRevision,omitempty"`
-	DeliveryId       *openapi_types.UUID `json:"deliveryId,omitempty"`
-	DestinationId    *openapi_types.UUID `json:"destinationId,omitempty"`
-
-	// DocumentType Type of document for this receipt
-	DocumentType *DocumentType       `json:"documentType,omitempty"`
-	EnrollmentId *openapi_types.UUID `json:"enrollmentId,omitempty"`
-
-	// Envelope The original issuer payload and independently sealed buyer profile. For a correction with null encryptedCustomerData, use the authorized parent's profile.
-	Envelope              *ReceiptSourceEnvelope `json:"envelope,omitempty"`
-	ExpiresAt             *time.Time             `json:"expiresAt,omitempty"`
-	ParentCheqiReceiptId  *string                `json:"parentCheqiReceiptId,omitempty"`
-	PublicKey             *string                `json:"publicKey,omitempty"`
-	ReceiptUuid           *openapi_types.UUID    `json:"receiptUuid,omitempty"`
-	RecipientKeyAlgorithm *string                `json:"recipientKeyAlgorithm,omitempty"`
-
-	// Store Optional issuing location included by the receipt-template engine.
-	Store   *StoreDTO           `json:"store,omitempty"`
-	StoreId *openapi_types.UUID `json:"storeId,omitempty"`
-
-	// SupplierParty Seller snapshot returned by recipient resolution for matched digital copies.
-	SupplierParty   *ReceiptSupplierParty `json:"supplierParty,omitempty"`
-	SupplierPartyId *openapi_types.UUID   `json:"supplierPartyId,omitempty"`
-}
-
-// SourceInboxPage defines model for SourceInboxPage.
-type SourceInboxPage struct {
-	Deliveries *[]SourceInboxDelivery `json:"deliveries,omitempty"`
-
-	// NextCursor Pass as after to continue this scan. Restart without after when polling again.
-	NextCursor *openapi_types.UUID `json:"nextCursor,omitempty"`
 }
 
 // StoreDTO Optional issuing location included by the receipt-template engine.
